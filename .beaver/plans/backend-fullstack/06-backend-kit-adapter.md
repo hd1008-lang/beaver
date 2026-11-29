@@ -1,7 +1,7 @@
 ---
 phase: 06
 title: Backend kit adapter (Go and Node write-scopes)
-status: pending
+status: in-progress
 depends_on: [01, 04]
 ---
 
@@ -11,14 +11,39 @@ depends_on: [01, 04]
 actually write the stack's real directories — verified by running the emitted validator
 inside a real fixture, not by reading the render.
 
+> **Progress 2026-11-29: Node half done, Go half pending (waits on Phase 05).** Steps that
+> include Go stay unticked below; the Node part of each is annotated "Node done".
+> Corrections applied to the Node half (they win over the table below):
+> - `devWriteScope` also lists `package-lock.json`, `vitest.config.ts`, `.env.example`,
+>   `.gitignore`, `.dockerignore`, `README.md`; it never lists `scripts/` (`kb()` rewrites it to
+>   `.beaver/scripts/`, which would let dev edit the guard), `.env`, or `data/` (data only through
+>   the Repository). `scripts/docker-entrypoint.sh` is therefore main-session only (said in the
+>   dev agent text). The guard matches every entry by **prefix** (`rel.startsWith`), so
+>   `package.json` also covers `package.json.bak`, `README.md` covers `README.mdx`,
+>   `Dockerfile` covers `Dockerfile.prod`.
+> - `testWriteScope` is `['test/']` only; `testing: 'NOT_USING'` emits neither test-writer nor
+>   the test-author skill.
+> - Slug is `lowercase`, `_` to `-`, leading/trailing `-` stripped, empty becomes `app`
+>   (`backendSlug`, also used by the `--ai` skeleton).
+> - No Go branch yet (Simplicity First): the Go params (layer enum, Go write scope, no
+>   test-writer per R1) land with/after Phase 05.
+> - Tests live in `test/backend-kit.test.ts` (new, own snapshot), not in
+>   `test/backend-filemap.test.ts`; Go renders are not covered yet.
+> - `beaver --ai` Backend skeleton is language-neutral (the flow asks no language): union dev
+>   scope (`src/ internal/ cmd/ ... go.mod go.sum ...`), `auth` flow/layer always present, no
+>   test-writer (no testing question), no stack named in its text.
+> - Found, not fixed: kit assets say `node scripts/...` while scaffolds emit `.beaver/scripts/`
+>   (see `backlog/0027`).
+
 ## Steps
 
-- [ ] Read `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` before editing — the
+- [x] Read `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` before editing — the
       adapter contract (`KitParams`, flow/layer enums, seed docs) is specified there.
 - [ ] `src/scaffold/backend/templates/kit-setup.ts` — new file exporting
       `getBackendKitFileMap(cart: BackendCore): FileMap`, which calls
       `buildKitFileMap` with the Phase 01 `devWriteScope` / `testWriteScope` params.
-- [ ] Parameterise per language:
+      **Node done**, Go params pending Phase 05.
+- [ ] Parameterise per language (**Node done**, Go column pending):
       | Param | Go | Node |
       |---|---|---|
       | `flowEnum` | `api, data, [auth], infra, architecture, onboarding, _meta` | same |
@@ -29,17 +54,21 @@ inside a real fixture, not by reading the render.
 - [ ] `conventionsSkill` content (both languages): never touch `data/db.json` directly — all
       access goes through the Repository interface; the error envelope shape; configuration
       only via env. State the JSON store's single-process limitation here too.
+      **Node done** (Go text pending Phase 05).
 - [ ] Wire `getBackendKitFileMap` into `getBackendFileMap` behind
       `cart.ai !== 'NOT_USING'`, mirroring the conditional spread at
-      `src/scaffold/react-vite/templates/fsd-layout.ts:31`.
-- [ ] `src/options/kit-only/constants/index.ts` — add a `Backend` row to
+      `src/scaffold/react-vite/templates/fsd-layout.ts:31`. **Node case done** (the wiring lives
+      in `src/scaffold/backend/templates/backend-map.ts`); the `GO_FIBER` case still throws.
+- [x] `src/options/kit-only/constants/index.ts` — add a `Backend` row to
       `KIT_MENU_PROJECT_TYPE` (the `beaver --ai` path).
-- [ ] `src/scaffold/kit-only/index.ts` — add the `Backend` case to `getFileMap`, pointing at a new
+- [x] `src/scaffold/kit-only/index.ts` — add the `Backend` case to `getFileMap`, pointing at a new
       `src/scaffold/kit-only/templates/backend-skeleton.ts`, modelled on
       `generic-skeleton.ts` (118 lines). The skeleton `AGENTS.md` **must** include the Agent
       Routing table and the PARK RULE section (they come from the shared asset — stubs are
       minimal only for conventions/stack detail).
-- [ ] `test/backend-filemap.test.ts` — path-list snapshots for all 8 renders
+- [ ] (**Node done** in `test/backend-kit.test.ts`: four AI-on renders, exact kit path lists,
+      one fixed-clock full-content snapshot, scopes, guard behaviour, emitted validators run for
+      real; Go renders pending) `test/backend-filemap.test.ts` — path-list snapshots for all 8 renders
       (`{GO_FIBER, NODE_EXPRESS} × {auth on/off} × {testing on/off}`), plus **one**
       full-content snapshot for a single combo (same discipline as the
       `testing: full content` test in `test/filemap-snapshots.test.ts`). Invariants: no duplicate `relativePath`;
@@ -49,12 +78,16 @@ inside a real fixture, not by reading the render.
 ## Verify
 
 - [ ] `npm run typecheck` + `npm test` green; `test/backend-filemap.test.ts` passes with all
-      8 path-list snapshots plus the full-content combo.
+      8 path-list snapshots plus the full-content combo. (Node: typecheck, build and
+      `vitest run` 233 tests green on 2026-11-29; Go renders pending.)
 - [ ] **Run the emitted validator for real** (this is the only acceptable proof for R1):
       scaffold a Go fixture with `ai` on and `testing: 'STANDARD'`, then from inside it run
       `node .beaver/scripts/validate-structure.mjs` — exit code 0, no
       "share the same primary owned directory" error. Repeat for a Node fixture with the same
-      settings.
+      settings. (**Node done 2026-11-29**: JWT/STANDARD and NOT_USING/NOT_USING fixtures with
+      `ai: CLAUDE` pass validate-structure, validate-plans, lint-docs-frontmatter,
+      build-docs-index, build-memory-index, `npm install`, `npm run build`, and `npm run test:run`
+      where testing is on. Go fixture pending Phase 05.)
 - [ ] Inside the Go fixture, confirm the emitted
       `scripts/agent-guard-core.mjs` `WRITE_SCOPES` actually lists `internal/`, `cmd/`,
       `go.mod` for `dev` (wired in Phase 01).

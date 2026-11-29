@@ -24,12 +24,12 @@ const newProject = (): string => {
   return dir;
 };
 
-const cartFor = (dir: string): KitOnlyCore =>
+const cartFor = (dir: string, projectType = 'GENERIC'): KitOnlyCore =>
   ({
     type: 'KIT_ONLY',
     targetDirectory: dir,
     projectName: 'rerun-demo',
-    projectType: 'GENERIC',
+    projectType,
     productDescription: 'demo',
   }) as unknown as KitOnlyCore;
 
@@ -164,5 +164,20 @@ describe('scaffoldKitOnly rerun keeps agent memory indexes', () => {
     put(dir, '.agents/memory/dev', 'not a directory');
     await expect(scaffoldKitOnly(cartFor(dir))).rejects.toThrow('process.exit(1)');
     expect(exitSpy).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('scaffoldKitOnly Backend project type keeps agent memory indexes on rerun', () => {
+  it('first run writes the Backend kit; rerun keeps a legacy index byte-identical and the validator exits 0', async () => {
+    const dir = newProject();
+    await scaffoldKitOnly(cartFor(dir, 'BACKEND'));
+    expect(read(dir, '.claude/skills/rerun-demo-conventions/SKILL.md')).toContain('rerun-demo');
+    expect(read(dir, memIndex('dev'))).toContain('_(no entries yet)_');
+    const legacy = '# dev\r\n\r\n- old bullet\r\n';
+    put(dir, memIndex('dev'), legacy);
+    await scaffoldKitOnly(cartFor(dir, 'BACKEND'));
+    expect(readFileSync(join(dir, memIndex('dev'))).equals(Buffer.from(legacy, 'utf-8'))).toBe(true);
+    const validate = node(dir, '.beaver/scripts/validate-structure.mjs');
+    expect(validate.status, validate.stdout + validate.stderr).toBe(0);
   });
 });

@@ -2,6 +2,7 @@ import { BackendCore } from '@src/types';
 import { FileMap } from '@src/scaffold/utils';
 import { ScaffoldError } from '@src/scaffold/errors';
 import { getNodeFileMap } from './node-layout';
+import { getBackendKitFileMap } from './kit-setup';
 
 // Single entry point shared by the standalone Backend API project type and,
 // from Phase 07, by Fullstack (which prefixes this map's output into server/).
@@ -10,7 +11,10 @@ import { getNodeFileMap } from './node-layout';
 export const getBackendFileMap = (cart: BackendCore): FileMap => {
   switch (cart.language) {
     case 'NODE_EXPRESS':
-      return getNodeFileMap(cart);
+      // Fullstack passes ai: 'NOT_USING' (its kit is composed at the root, Phase 07).
+      return cart.ai !== 'NOT_USING'
+        ? [...getNodeFileMap(cart), ...getBackendKitFileMap(cart)]
+        : getNodeFileMap(cart);
     case 'GO_FIBER':
       throw new ScaffoldError('Go + Fiber backend scaffolding is not implemented yet (Phase 05).');
     default: {

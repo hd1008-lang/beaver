@@ -11,6 +11,12 @@ export const KIT_MENU_PROJECT_TYPE = {
         description: 'Chrome Extension project',
         disabled: false,
     },
+    Backend: {
+        display: 'Backend API',
+        value: 'BACKEND',
+        description: 'Backend API project (Node or Go)',
+        disabled: false,
+    },
     Generic: {
         display: 'Other (Generic)',
         value: 'GENERIC',
