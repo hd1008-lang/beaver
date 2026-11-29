@@ -4,7 +4,9 @@
 
 An interactive CLI tool for scaffolding modern web projects and applying the Beaver Kit for AI-assisted development. Select your project type, configure your stack through a guided menu, and get a production-ready project generated on disk with pinned library versions.
 
-**Current Version:** 2.0.4
+**Current Version:** 3.0.0
+
+3.0.0 removes Codex support; existing `.codex/` files are left in place.
 
 ## Getting Started
 

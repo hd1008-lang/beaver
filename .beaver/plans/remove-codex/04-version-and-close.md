@@ -1,7 +1,7 @@
 ---
 phase: 04
 title: Amend backend-fullstack, bump to 3.0.0, final verification
-status: pending
+status: done
 depends_on: [01, 02, 03]
 ---
 
@@ -13,23 +13,23 @@ No pending plan can reintroduce Codex, the version is 3.0.0, and the packed CLI 
 
 ## Steps
 
-- [ ] **[dev]** Amend `.beaver/plans/backend-fullstack/00-overview.md`: replace the non-goal "Refactoring
+- [x] **[dev]** Amend `.beaver/plans/backend-fullstack/00-overview.md`: replace the non-goal "Refactoring
   `aiToProvider`" with "Reintroducing a provider choice: plan 0021 removed `KitParams.provider` and
   `aiToProvider`; adapters call `buildKitFileMap` directly." Touch nothing else there
   (phase 01-03 rows, the phase-04 row and Risks stay).
-- [ ] **[dev]** Amend `06-backend-kit-adapter.md`: delete the "Duplicate `aiToProvider` verbatim ..." sentence; in
+- [x] **[dev]** Amend `06-backend-kit-adapter.md`: delete the "Duplicate `aiToProvider` verbatim ..." sentence; in
   Verify delete the `.codex/agents/dev.toml` `scopeList` half (and "both consumers"), keeping the
   guard check. Retarget `KIT_MENU_PROJECT_TYPE`, `getFileMap`, `TEST_WRITER_DEF` and the
   full-content snapshot anchors by symbol, since line numbers moved.
-- [ ] **[dev]** Amend `08-fullstack-kit-adapter.md`: drop the `\.codex/` alternative from the path regex; delete the
+- [x] **[dev]** Amend `08-fullstack-kit-adapter.md`: drop the `\.codex/` alternative from the path regex; delete the
   `.codex/agents/dev.toml` half of Verify; same symbol anchors. Phases 05, 07, 09, 10 need no
   Codex edit (their "both" is ordinary English); re-grep to confirm. Step totals stay equal.
-- [ ] **[dev]** File the backlog entry of 00-overview "First-touch dev tasks" (next free id).
-- [ ] **[dev]** `npm version 3.0.0 --no-git-tag-version`; `package.json` and `package-lock.json` agree.
+- [x] **[dev]** File the backlog entry of 00-overview "First-touch dev tasks" (next free id).
+- [x] **[dev]** `npm version 3.0.0 --no-git-tag-version`; `package.json` and `package-lock.json` agree.
   If the version is no longer 2.1.0, report before bumping.
-- [ ] **[main]** `README.md`: "Current Version" (now 2.0.4) becomes 3.0.0, plus one line: "3.0.0 removes Codex
+- [x] **[main]** `README.md`: "Current Version" (now 2.0.4) becomes 3.0.0, plus one line: "3.0.0 removes Codex
   support; existing `.codex/` files are left in place." Do not publish.
-- [ ] **[main]** Packed-tarball smoke (below), then fill in the Completion handoff.
+- [x] **[main]** Packed-tarball smoke (below), then fill in the Completion handoff.
 
 ## Verify
 
@@ -75,6 +75,11 @@ Commit messages (human): `docs(plans): drop Codex from pending backend-fullstack
 `chore!: bump to 3.0.0`.
 
 ## Completion handoff
+
+Smoke record (2026-11-29, main session, packed 3.0.0 tarball, scripted keys): --ai 4 prompts, 31 files, validator passed;
+rerun kept .codex/hooks.json and dev/MEMORY.md; React + Vite with Claude and testing passed the validator; Chrome
+Extension with Not Using emitted no kit; Backend and Fullstack offer Not Using and Claude only (stopped at that prompt).
+Not covered: real-terminal rendering, installing and running the scaffolded apps.
 
 All phases done — this plan is ready to close. To finish:
 1. Stage the changes (one commit per phase; messages at the end of each phase file).

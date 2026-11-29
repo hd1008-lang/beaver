@@ -1,6 +1,6 @@
 {
   "name": "beaver-build",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Interactive CLI tool for scaffolding modern web projects with production-ready configurations",
   "main": "dist/index.js",
   "type": "module",
@@ -36,7 +36,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hd1008-lang/beaver.git"
+    "url": "git+https://github.com/hd1008-lang/beaver.git"
   },
   "homepage": "https://github.com/hd1008-lang/beaver",
   "bugs": {
@@ -55,5 +55,8 @@
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "vitest": "^4.1.9"
+  },
+  "directories": {
+    "test": "test"
   }
 }
