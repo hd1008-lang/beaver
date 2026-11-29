@@ -6,7 +6,7 @@ layer: scaffold
 status: active
 lang: en
 related: [architecture/agent-workflow.en.md, features/kit-only/kit-only.spec.en.md]
-keywords: [agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase]
+keywords: [agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex]
 updated: 2026-11-29
 ---
 
@@ -81,10 +81,10 @@ Agent models: dev = sonnet, docs-writer = haiku, planner = sonnet (inherit), adv
 Read-only agents are constrained by their `tools:` allowlist (advisor/scout have no `Write`/`Edit`). `planner` needs `Write`/`Edit` to author plans, so a path allowlist alone can't bound it — it is double-guarded: (a) a `tools:` allowlist with no `Bash`, and (b) a `PreToolUse` hook (`.claude/scripts/agent-guard.mjs`, matcher `Write|Edit|MultiEdit`) that hard-denies any write where `agent_type == "planner"` and the target is outside `plans/` (or `.agents/memory/planner/`). This stops the "planner drifts into coding" failure mode that prose rules alone can't prevent.
 
 ### Product Description Field
-When Beaver Kit is enabled, users are prompted: "Describe your project. What is it?" (or equivalent in their language). This **required** field captures a one-line product summary and is rendered into the scaffolded `AGENTS.md` file's `## Project Overview` section as the opening sentence.
+Each flow asks `Describe your project (one line):` (`src/options/{react-vite,chrome-extension,backend,fullstack,kit-only}/index.ts`). Empty input is rejected with "Description cannot be empty". This **required** field captures a one-line product summary and is rendered into the scaffolded `AGENTS.md` file's `## Project Overview` section as the opening sentence.
 
 **Behavior:**
-- Capture: At menu time, when user selects "Enable Beaver Kit", prompt them for `productDescription` (required input).
+- Capture: asked in each flow's menu. There is no "Enable Beaver Kit" choice. The kit is chosen in the "Choose an AI setup" menu (values CLAUDE, CODEX, BOTH). react-vite, chrome-extension, backend and fullstack ask the description only when that choice is not "Not Using". kit-only ("Choose an AI provider:") always asks it, since `KIT_MENU_AI` has no "Not Using" option.
 - Render: In the generated AGENTS.md, the `## Project Overview` section begins with the product description on its first line, followed by the project architecture/stack details.
 - Example: User enters "B2B invoicing dashboard for SMEs" → `## Project Overview` opens with "B2B invoicing dashboard for SMEs" followed by the technology summary.
 - Applies to: All project types where Beaver Kit is offered (react-vite, chrome-extension, kit-only skeletons, and future project types).
@@ -99,8 +99,8 @@ Agents are defined declaratively in a single source-of-truth table (`AGENTS` at 
 |---|---|---|
 | `name` | string | Agent identifier (e.g., `dev`, `advisor`) |
 | `model` | string | Model choice: `sonnet`, `haiku`, `opus`, or `inherit` |
-| `writeScope` | string[] | Path prefixes the agent may write (e.g., `["src/", "package.json"]`). Empty = read-only; `.agents/memory/<name>/` is always implicitly allowed |
-| `memory` | boolean | Whether to seed `.agents/memory/<name>/MEMORY.md` on first run |
+| `writeScope` | string[] | Path prefixes the agent may write (e.g., `["src/", "package.json"]`). Empty = read-only; `.agents/memory/<name>/` is always implicitly allowed and covers every entry file under it |
+| `memory` | boolean | Whether to seed the agent's memory dir with an empty generated `MEMORY.md` index on first run; facts are `<slug>.md` files beside it |
 
 **Derived invariants** (enforced mechanically, NOT re-declared):
 - **Read-only constraint**: if `writeScope` is empty, the agent's emitted `tools:` list must NOT include `Write` or `Edit` — violations are flagged by a runtime validator.
@@ -117,7 +117,7 @@ The minimality trade-off: agent registries can grow unbounded with features (rol
 2. Derivation rules (read-only → no write tools, planner guard → parameterized) eliminate hand-maintained copies that drift.
 3. The validator prevents misconfigurations that prose rules can't catch.
 
-The `tools:` list and `Bash` allowance are implementation details (HOW), not part of the registry — derived from model choice and `writeScope`.
+The emitted `tools:` list is an implementation detail (HOW), not part of the registry. `agentTools()` in `src/scaffold/shared/kit-setup.ts` emits a `tools:` line only for planner, advisor and scout. Planner (non-empty `writeScope`) gets `Read, Grep, Glob, Write, Edit, Skill, TodoWrite`. Advisor and scout (empty `writeScope`) take their lists from the internal `TOOL_OVERRIDES` map: advisor `Read, Grep, Glob, Bash, WebFetch, WebSearch, Skill, TodoWrite`; scout `Read, Grep, Glob, Skill`. A read-only agent without an override would fall back to the scout list. The dev, docs-writer and test-writer agent files emit no `tools:` line.
 
 ### Agent Workflow & Backlog Integration
 Scaffolded projects now emit three coordinated artifact trees (see [[architecture/agent-workflow.en.md]]):
@@ -145,7 +145,7 @@ The `provider` field in `KitParams` accepts `'claude' | 'codex' | 'both'`, contr
 - `'codex'` — Codex provider only: AGENTS.md, .codex/, .agents/skills/, Codex-specific hook scripts
 - `'both'` — Full dual-provider: both sets above
 
-Shared files are emitted for any provider choice: docs tooling, agent-guard-core.mjs, docs-first-reminder.sh, .agents/memory/, knowledge base (plans/, backlog/, docs/).
+Shared files are emitted for any provider choice: docs tooling, build-memory-index.mjs, agent-guard-core.mjs, docs-first-reminder.sh, .agents/memory/, knowledge base (plans/, backlog/, docs/).
 
 ## Shared Kit Output
 
@@ -166,13 +166,14 @@ Shared files are emitted for any provider choice: docs tooling, agent-guard-core
 | `.beaver/docs/<feature-specs>` | Seed docs passed in via `KitParams.seedDocs` |
 | `.beaver/scripts/_docs-shared.mjs` | Shared frontmatter schema helpers for docs tooling |
 | `.beaver/scripts/build-docs-index.mjs` | Regenerates `docs/INDEX.md` from frontmatter |
+| `.beaver/scripts/build-memory-index.mjs` | Regenerates each `.agents/memory/<agent>/MEMORY.md` index from the per-file entries; never overwrites a legacy (marker-less) index |
 | `.beaver/scripts/lint-docs-frontmatter.mjs` | Validates doc frontmatter completeness and correctness |
-| `.beaver/scripts/validate-structure.mjs` | Validator: checks agents' `tools` lists respect `writeScope` constraints + memory budget (warn > 15 bullets/100 lines, fail at 2×) |
+| `.beaver/scripts/validate-structure.mjs` | Validator: checks agents' `tools` lists respect `writeScope` constraints + per-file memory checks (frontmatter, entry and per-agent budgets, stale index, legacy WARN; see "Agent Memory Lifecycle") |
 | `.beaver/scripts/validate-plans.mjs` | Validator: checks plan/backlog consistency (ordered phases, bidirectional links, backlog ID format) |
 | `.beaver/scripts/docs-first-reminder.sh` | Hook script; logs reminder to read docs before opening source files (triggered by symbol name) |
 | `.beaver/scripts/agent-guard-core.mjs` | Core ACL implementation; imported by both Claude (`agent-guard.mjs`) and Codex (`agent-guard-codex.mjs`) adapters |
-| `.agents/memory/<agent>/MEMORY.md` (root) | Per-agent short-term memory seeds (`dev`, `docs-writer`, `planner`, `advisor`, and optionally `test-writer`) — see "Agent Memory Lifecycle" |
-| `.agents/skills/<slug>-memory-retro/SKILL.md` (root) | Memory hygiene skill (dedupe / delete stale / promote to docs) |
+| `.agents/memory/<agent>/` (root) | Per-agent memory: a generated `MEMORY.md` index (empty on first run) plus one `<slug>.md` per fact (`dev`, `docs-writer`, `planner`, `advisor`, and optionally `test-writer`) — see "Agent Memory Lifecycle" |
+| `.agents/skills/<slug>-memory-retro/SKILL.md` (root) | Memory retro skill: one fate per entry (delete stale, delete recorded elsewhere, promote, keep, merge) |
 
 ## Claude Provider Output
 
@@ -194,12 +195,30 @@ Shared files are emitted for any provider choice: docs tooling, agent-guard-core
 
 ### Agent Memory Lifecycle
 
-Agent memory is SHORT-TERM with an explicit lifecycle, enforced by mechanism not discipline (decided 2026-07-05, backlog/0015):
+Agent memory is SHORT-TERM, one fact per file, with a generated index. Decision source: `.beaver/plans/memory-per-file/00-overview.md` (locked decisions 1-4). Implementation: `kit-assets/scripts/_docs-shared.mjs`, `build-memory-index.mjs`, `validate-structure.mjs`. Scaffolded kits use the same `baseDir = '.beaver'`, so commands read `node .beaver/scripts/...` in both beaver and scaffolded projects.
 
-- **Budget**: ≤ 15 bullets / ≤ 100 lines per `MEMORY.md`. `scripts/validate-structure.mjs` WARNs over budget and ERRORs (exit 1) at 2× budget.
-- **Promote**: a bullet that is durable, architecture-level truth (formats, protocols, design rules) is moved into the relevant `docs/` spec by docs-writer, then deleted from memory. Memory holds only recent gotchas, temp state, and facts not yet stable enough for docs.
-- **Invalidate**: any change renaming a path/scope/convention must update or delete memory bullets referencing the old state in the same change.
-- **Distill triggers**: (a) the emitted `<slug>-memory-retro` skill (run when the validator warns, or on request); (b) plan archival — `plans/README.md`'s lifecycle section requires a memory retro when closing a plan. The seed template (`.agents/memory/_seed.md`) states these rules in its header so every agent sees them each session.
+- **Layout**: `.agents/memory/<agent>/` (`.agents/` is a tool-discovery path, never baseDir-prefixed). `MEMORY.md` is a GENERATED index and is never hand-edited. Each fact is one `<slug>.md`. The slug is lowercase kebab-case by convention (`^[a-z0-9][a-z0-9-]*$`); the validator does not check filenames against that regex, only that `name` equals the slug.
+- **Entry frontmatter** (flat; parsed by `parseFrontmatter()`): `name` equals the filename slug; `description` is one line of at most 150 chars; `type` is `gotcha`, `decision`, `feedback` or `reference`; `keywords` is an inline array of 1–8 lowercase terms; `updated` is `YYYY-MM-DD`. The body follows. Entries are at most 60 lines.
+- **Index line**: `renderMemoryIndex()` writes a title, the generated-marker line, then one `- [slug](slug.md) — description — \`kw1, kw2\`` per entry, sorted by slug, with no timestamps. Zero entries renders `_(no entries yet)_`. A `MEMORY.md` without the marker line is legacy.
+- **Generation**: `node .beaver/scripts/build-memory-index.mjs [agent]` rewrites each agent's index. It never overwrites a legacy `MEMORY.md`; it logs `skip <agent>: legacy MEMORY.md — run memory-retro`. Migrating an agent therefore ends with the agent replacing its `MEMORY.md` with the marker header, then running the script.
+- **Rerun**: kit-only reruns create a missing `MEMORY.md` only, so an existing index is kept (see `kit-only.spec.en.md`).
+- **Retrieval (MEMORY-FIRST)**: before a task, read your own `MEMORY.md`, grep `^keywords:` and `^description:` across `.agents/memory/*/`, open at most five matching entries, and verify any path or symbol they name against the code.
+- **Write protocol**: an agent updates an existing entry before creating a new one, keeps one fact per file, and reruns the index script. An agent without Bash says in its report that the script must be rerun.
+- **advisor writes nothing**: it returns complete entry text, or exact update and delete instructions, in its report. The main session applies them under `.agents/memory/advisor/` and reruns the script. Why: `memory: project` most likely made Claude Code auto-enable Read, Write and Edit for the agent (known only from a docs summary, not verified here). Observed: after that key was dropped, a fresh advisor run on 2026-11-29 showed neither Write nor Edit, and `.claude/agents/advisor.md` lists neither in `tools:`. Writing through Bash would bypass the guard.
+- **Guard**: within `.agents/memory`, each kit agent in `WRITE_SCOPES` may write only its own `.agents/memory/<agent>/` prefix (`kit-assets/scripts/agent-guard-core.mjs:44-49`). Agents outside `WRITE_SCOPES` and the main session (no agent type) pass without a check.
+- **No native memory**: the Claude agent files carry no `memory:` key. Claude's native agent memory sits outside the guard, so all providers use `.agents/memory/`.
+- **Validator** (`validate-structure.mjs`, run as `node .beaver/scripts/validate-structure.mjs`):
+  - Per entry: frontmatter present; `name` equals the slug; `description` present (error) and at most 150 chars (warn); `type` in the enum (error); `keywords` 1–8 lowercase terms (error); `updated` as `YYYY-MM-DD` (error); the whole file, frontmatter included (`lineCount` in `readMemoryEntries()`), over 60 lines warns, at 120 errors.
+  - Per agent: over 60 entries warns, at 120 errors. Both suggest the retro.
+  - `MEMORY.md` must equal the regenerated output; otherwise it is a stale-index error.
+  - A marker-less `MEMORY.md` is legacy: a WARN (`legacy format, run memory-retro`), and that agent's other memory checks are skipped.
+  - No TTL or expiry checks.
+  - CRLF: the validator and `readMemoryEntries()` normalise `\r\n` to `\n` before comparing, so checkout line endings do not change results.
+- **Budgets**: ≤ 60 lines per entry and ≤ 60 entries per agent. Over either warns; at 120 of either the validator fails (exit 1).
+- **Promote**: durable, architecture-level truth (formats, protocols, design rules) is moved into the relevant `docs/` spec by docs-writer, then the entry is deleted. Memory holds only recent gotchas, temp state, and facts not yet stable enough for docs.
+- **Invalidate**: any change that renames a path, scope or convention runs `grep -rl <old> .agents/memory/` and updates or deletes the matching entries in the same change.
+- **Retro triggers**: (a) the emitted `<slug>-memory-retro` skill, when the validator warns or on request; (b) plan archival, per `plans/README.md`.
+- **Seed**: `.agents/memory/_seed.md` is the empty generated-index header, so a new agent starts with `_(no entries yet)_`.
 
 ## Codex Provider Output
 
@@ -267,7 +286,7 @@ CLAUDE.md (Claude/both modes only) is a pure adapter: it opens with `@AGENTS.md`
 **Rationale:** Minimal cognitive load; Claude users get one import + Claude-specific notes; Codex users read AGENTS.md directly.
 
 ### 3. Per-Provider Capability Asymmetries Live in the Renderer Layer
-Differences between Claude and Codex (e.g., Claude has `permissions.ask`, Codex has PreToolUse hooks; Claude has memory natively, Codex needs files; Claude has `.claude/skills/`, Codex has `.agents/skills/`) are documented in AGENTS.md's "Provider Adapters" section (filled at render time), **never** in the content layer or AGENTS.md token placeholders.
+Differences between Claude and Codex (e.g., Claude has `permissions.ask`, Codex has PreToolUse hooks; Claude has native agent memory, which beaver does not use (no `memory: project`), so every provider keeps memory under `.agents/memory/`; Claude has `.claude/skills/`, Codex has `.agents/skills/`) are documented in AGENTS.md's "Provider Adapters" section (filled at render time), **never** in the content layer or AGENTS.md token placeholders.
 
 **Rationale:** Content stays clean and reusable; provider notes are explicitly scoped and easy to update; no vendor bias in the source data.
 

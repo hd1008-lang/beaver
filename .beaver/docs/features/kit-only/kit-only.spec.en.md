@@ -6,7 +6,7 @@ layer: _cross
 status: active
 lang: en
 related: [features/beaver-kit/beaver-kit.spec.en.md]
-keywords: [kitonly, beaverkit, existingproject, skeletontemplate, --ai, noscaffold]
+keywords: [kitonly, beaverkit, existingproject, skeletontemplate, --ai, noscaffold, rerun]
 updated: 2026-11-29
 ---
 
@@ -56,7 +56,7 @@ scaffoldKitOnly(cart: Cart)
   2. Pick skeleton template by cart.projectType
   3. Get FileMap from skeleton
   4. Show spinner: "Applying Beaver Kit to <projectName>..."
-  5. Write all files via writeProjectFile()
+  5. Write all files via writeProjectFile(). Exception on rerun: each `.agents/memory/<agent>/MEMORY.md` is created only when missing (atomic 'wx'; only EEXIST is ignored, so an empty file counts as existing); other errors go to the normal error handling
   6. Show success + next steps (e.g., "Run: cd <dir> && claude /init")
   7. On error: show failure message, exit(1) — DO NOT cleanup (existing project)
 ```
@@ -81,6 +81,8 @@ In `src/index.ts`:
 5. **Skeleton templates, not cart branching** — Skeleton functions return fixed `FileMap` objects. They don't branch on cart.router or cart.zustand like full templates do. This keeps the kit generic and compatible with *any* existing project structure.
 
 6. **`--ai` shortcut** — Bypasses the main menu entirely. Intended for fast access and scripting (e.g., CI/CD automation). Without it, user sees full menu.
+
+7. **Rerun keeps agent memory** — Rerunning kit-only on a project that already has memory overwrites every kit file except `.agents/memory/<agent>/MEMORY.md`, which is created only when missing, so an existing index (legacy or per-file) is never reset. Covered by `test/kit-only-rerun.test.ts`.
 
 ## Related Files
 - src/constants/index.ts — `KIT_ONLY` in `MENU_OPTIONS_LEVEL_1`

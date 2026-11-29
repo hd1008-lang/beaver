@@ -9,13 +9,13 @@
 - [Agent Workflow — planner / dev / backlog](architecture\agent-workflow.en.md) — `feature:_app` `flow:architecture` `layer:_cross` — planner, dev, backlog, plans, park-rule, blocked, resumable, dogfood
 
 ### beaver-kit (1)
-- [Beaver Kit Generation — Feature Spec](features\beaver-kit\beaver-kit.spec.en.md) — `feature:beaver-kit` `flow:templates` `layer:scaffold` — agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase
+- [Beaver Kit Generation — Feature Spec](features\beaver-kit\beaver-kit.spec.en.md) — `feature:beaver-kit` `flow:templates` `layer:scaffold` — agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex
 
 ### cli-update (1)
 - [CLI Self-Update Command — Feature Spec](features\cli-update\cli-update.spec.en.md) — `feature:cli-update` `flow:infra` `layer:_cross` — update, self-update, npm, beaver-build, runupdate, version
 
 ### kit-only (1)
-- [Apply Beaver Kit to Existing Project — Feature Spec](features\kit-only\kit-only.spec.en.md) — `feature:kit-only` `flow:scaffold` `layer:_cross` — kitonly, beaverkit, existingproject, skeletontemplate, --ai, noscaffold
+- [Apply Beaver Kit to Existing Project — Feature Spec](features\kit-only\kit-only.spec.en.md) — `feature:kit-only` `flow:scaffold` `layer:_cross` — kitonly, beaverkit, existingproject, skeletontemplate, --ai, noscaffold, rerun
 
 ### react-vite (1)
 - [React + Vite Project Scaffolding — Feature Spec](features\react-vite\react-vite.spec.en.md) — `feature:react-vite` `flow:scaffold` `layer:_cross` — projecttype, scaffolding, cartpattern, flowreactvite, tanstackrouter, zustand, tanstackquery, tailwind, biome, eslint, vitest, playwright, claude
@@ -32,11 +32,11 @@
 - [CLI Self-Update Command — Feature Spec](features\cli-update\cli-update.spec.en.md) — `feature:cli-update` `flow:infra` `layer:_cross` — update, self-update, npm, beaver-build, runupdate, version
 
 ### scaffold (2)
-- [Apply Beaver Kit to Existing Project — Feature Spec](features\kit-only\kit-only.spec.en.md) — `feature:kit-only` `flow:scaffold` `layer:_cross` — kitonly, beaverkit, existingproject, skeletontemplate, --ai, noscaffold
+- [Apply Beaver Kit to Existing Project — Feature Spec](features\kit-only\kit-only.spec.en.md) — `feature:kit-only` `flow:scaffold` `layer:_cross` — kitonly, beaverkit, existingproject, skeletontemplate, --ai, noscaffold, rerun
 - [React + Vite Project Scaffolding — Feature Spec](features\react-vite\react-vite.spec.en.md) — `feature:react-vite` `flow:scaffold` `layer:_cross` — projecttype, scaffolding, cartpattern, flowreactvite, tanstackrouter, zustand, tanstackquery, tailwind, biome, eslint, vitest, playwright, claude
 
 ### templates (2)
-- [Beaver Kit Generation — Feature Spec](features\beaver-kit\beaver-kit.spec.en.md) — `feature:beaver-kit` `flow:templates` `layer:scaffold` — agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase
+- [Beaver Kit Generation — Feature Spec](features\beaver-kit\beaver-kit.spec.en.md) — `feature:beaver-kit` `flow:templates` `layer:scaffold` — agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex
 - [Security Hardening — Feature Spec](features\security-hardening\security-hardening.spec.en.md) — `feature:security-hardening` `flow:templates` `layer:scaffold` — securityhardening, denyread, sensitivefilepatterns, secretreadguard, networkegress, auditlog, gitignore, failclosed, envfiles, credentialspatterns
 
 ## By Layer
@@ -44,11 +44,11 @@
 ### _cross (4)
 - [Agent Workflow — planner / dev / backlog](architecture\agent-workflow.en.md) — `feature:_app` `flow:architecture` `layer:_cross` — planner, dev, backlog, plans, park-rule, blocked, resumable, dogfood
 - [CLI Self-Update Command — Feature Spec](features\cli-update\cli-update.spec.en.md) — `feature:cli-update` `flow:infra` `layer:_cross` — update, self-update, npm, beaver-build, runupdate, version
-- [Apply Beaver Kit to Existing Project — Feature Spec](features\kit-only\kit-only.spec.en.md) — `feature:kit-only` `flow:scaffold` `layer:_cross` — kitonly, beaverkit, existingproject, skeletontemplate, --ai, noscaffold
+- [Apply Beaver Kit to Existing Project — Feature Spec](features\kit-only\kit-only.spec.en.md) — `feature:kit-only` `flow:scaffold` `layer:_cross` — kitonly, beaverkit, existingproject, skeletontemplate, --ai, noscaffold, rerun
 - [React + Vite Project Scaffolding — Feature Spec](features\react-vite\react-vite.spec.en.md) — `feature:react-vite` `flow:scaffold` `layer:_cross` — projecttype, scaffolding, cartpattern, flowreactvite, tanstackrouter, zustand, tanstackquery, tailwind, biome, eslint, vitest, playwright, claude
 
 ### scaffold (2)
-- [Beaver Kit Generation — Feature Spec](features\beaver-kit\beaver-kit.spec.en.md) — `feature:beaver-kit` `flow:templates` `layer:scaffold` — agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase
+- [Beaver Kit Generation — Feature Spec](features\beaver-kit\beaver-kit.spec.en.md) — `feature:beaver-kit` `flow:templates` `layer:scaffold` — agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex
 - [Security Hardening — Feature Spec](features\security-hardening\security-hardening.spec.en.md) — `feature:security-hardening` `flow:templates` `layer:scaffold` — securityhardening, denyread, sensitivefilepatterns, secretreadguard, networkegress, auditlog, gitignore, failclosed, envfiles, credentialspatterns
 
 ## Keyword Index
@@ -86,6 +86,8 @@
 - `kitscaffold` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
 - `kitsetup` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
 - `knowledgebase` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
+- `memoryfirst` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
+- `memoryindex` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
 - `networkegress` → [features\security-hardening\security-hardening.spec.en.md](features\security-hardening\security-hardening.spec.en.md)
 - `noscaffold` → [features\kit-only\kit-only.spec.en.md](features\kit-only\kit-only.spec.en.md)
 - `npm` → [features\cli-update\cli-update.spec.en.md](features\cli-update\cli-update.spec.en.md)
@@ -96,6 +98,7 @@
 - `playwright` → [features\react-vite\react-vite.spec.en.md](features\react-vite\react-vite.spec.en.md)
 - `productdescription` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
 - `projecttype` → [features\react-vite\react-vite.spec.en.md](features\react-vite\react-vite.spec.en.md)
+- `rerun` → [features\kit-only\kit-only.spec.en.md](features\kit-only\kit-only.spec.en.md)
 - `resumable` → [architecture\agent-workflow.en.md](architecture\agent-workflow.en.md)
 - `rootdiscovery` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
 - `runupdate` → [features\cli-update\cli-update.spec.en.md](features\cli-update\cli-update.spec.en.md)
