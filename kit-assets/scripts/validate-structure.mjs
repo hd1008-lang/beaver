@@ -4,6 +4,7 @@
 // Run via: node scripts/validate-structure.mjs
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { MEMORY_DIR, MEMORY_INDEX_MARKER, MEMORY_TYPES, readMemoryEntries, renderMemoryIndex } from './_docs-shared.mjs';
 
 // Baked at scaffold time from the AGENTS registry.
 const WRITE_SCOPES = {{writeScopesJson}};
@@ -91,35 +92,52 @@ for (const [agentName, scope] of Object.entries(WRITE_SCOPES)) {
   }
 }
 
-// 4. Memory budget (backlog/0015): agent memory is short-term with a lifecycle,
-// not an append-only log. Over budget → warn (prune/promote via the memory-retro
-// skill); at 2× budget → error.
-const MEMORY_DIR = '.agents/memory';
-const MEMORY_BULLET_BUDGET = 15;
-const MEMORY_LINE_BUDGET = 100;
+// 4. Per-file agent memory: one fact per .agents/memory/<agent>/<slug>.md plus a
+// generated MEMORY.md index. A marker-less MEMORY.md is legacy: WARN only, and the
+// other memory checks are skipped for that agent.
 const warnings = [];
-let memoryEntries = [];
+let memoryAgents = [];
 try {
-  memoryEntries = readdirSync(MEMORY_DIR);
+  memoryAgents = readdirSync(MEMORY_DIR);
 } catch {
   // No memory directory — nothing to check.
 }
-for (const entry of memoryEntries) {
-  let content;
+for (const agent of memoryAgents) {
+  const dir = join(MEMORY_DIR, agent);
+  const memPath = MEMORY_DIR + '/' + agent + '/MEMORY.md';
+  let index;
   try {
-    content = readFileSync(join(MEMORY_DIR, entry, 'MEMORY.md'), 'utf-8');
+    index = readFileSync(join(dir, 'MEMORY.md'), 'utf-8').replace(/\r\n/g, '\n');
   } catch {
     continue; // not an agent memory directory
   }
-  const lines = content.split(/\r?\n/);
-  const bulletCount = lines.filter((line) => line.startsWith('- ')).length;
-  const stats = bulletCount + ' bullets, ' + lines.length + ' lines (budget ' +
-    MEMORY_BULLET_BUDGET + ' bullets / ' + MEMORY_LINE_BUDGET + ' lines)';
-  const memPath = MEMORY_DIR + '/' + entry + '/MEMORY.md';
-  if (bulletCount >= MEMORY_BULLET_BUDGET * 2 || lines.length >= MEMORY_LINE_BUDGET * 2) {
-    errors.push(memPath + ': memory at 2x budget — ' + stats + '. Run a memory retro: delete stale/one-off bullets, promote durable facts to docs/.');
-  } else if (bulletCount > MEMORY_BULLET_BUDGET || lines.length > MEMORY_LINE_BUDGET) {
-    warnings.push(memPath + ': memory over budget — ' + stats + '. Prune or promote to docs/ (memory-retro skill).');
+  if (!index.includes(MEMORY_INDEX_MARKER)) {
+    warnings.push(memPath + ': legacy format, run memory-retro');
+    continue;
+  }
+  const entries = readMemoryEntries(dir);
+  for (const { slug, fm, lineCount } of entries) {
+    const where = MEMORY_DIR + '/' + agent + '/' + slug + '.md';
+    if (!fm) {
+      errors.push(where + ': missing frontmatter block');
+    } else {
+      if (fm.name !== slug) errors.push(where + ': name "' + fm.name + '" must equal the filename slug "' + slug + '"');
+      if (!fm.description) errors.push(where + ': description is missing');
+      else if (fm.description.length > 150) warnings.push(where + ': description is ' + fm.description.length + ' chars (max 150)');
+      if (!MEMORY_TYPES.includes(fm.type)) errors.push(where + ': type "' + fm.type + '" must be one of ' + MEMORY_TYPES.join(', '));
+      const kws = fm.keywords;
+      if (!Array.isArray(kws) || kws.length < 1 || kws.length > 8 || !kws.every((k) => /^[a-z0-9][a-z0-9-]*$/.test(k))) {
+        errors.push(where + ': keywords must be an array of 1-8 lowercase terms');
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fm.updated ?? '')) errors.push(where + ': updated must be YYYY-MM-DD');
+    }
+    if (lineCount >= 120) errors.push(where + ': entry is ' + lineCount + ' lines (limit 120) — split or trim it');
+    else if (lineCount > 60) warnings.push(where + ': entry is ' + lineCount + ' lines (over 60)');
+  }
+  if (entries.length >= 120) errors.push(MEMORY_DIR + '/' + agent + ': ' + entries.length + ' entries (limit 120) — run memory-retro');
+  else if (entries.length > 60) warnings.push(MEMORY_DIR + '/' + agent + ': ' + entries.length + ' entries (over 60) — run memory-retro');
+  if (index !== renderMemoryIndex(agent, entries)) {
+    errors.push(memPath + ': stale index — run node {{scriptsDir}}/build-memory-index.mjs');
   }
 }
 

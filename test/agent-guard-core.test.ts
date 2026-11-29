@@ -66,6 +66,15 @@ describe('checkWritePermission — Windows/POSIX path matrix (backlog/0011)', ()
     );
   });
 
+  it('per-file memory: own non-MEMORY.md entry allows, another agent\'s dir denies', () => {
+    expect(
+      checkWritePermission('planner', '/repo/.agents/memory/planner/inquirer-needs-tty.md', '/repo').decision
+    ).toBe('allow');
+    expect(checkWritePermission('planner', '/repo/.agents/memory/dev/inquirer-needs-tty.md', '/repo').decision).toBe(
+      'deny'
+    );
+  });
+
   it('read-only agent (empty writeScope) denies any other write', () => {
     expect(checkWritePermission('advisor', '/repo/src/index.ts', '/repo').decision).toBe('deny');
   });

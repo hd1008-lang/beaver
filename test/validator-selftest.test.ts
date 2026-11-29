@@ -1,5 +1,5 @@
 import { spawnSync } from 'child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -102,7 +102,6 @@ describe('emitted validators self-test (provider: both + testing enabled, backlo
 name: test-writer
 description: "Test authoring agent — writes tests under test/ only."
 model: haiku
-memory: project
 ---
 
 You are the test-writing agent. You write ONLY under \`test/\`.
@@ -118,5 +117,123 @@ You are the test-writing agent. You write ONLY under \`test/\`.
   it('scripts/validate-structure.mjs exits 0', () => {
     const { status, stdout, stderr } = runValidator(root, 'scripts/validate-structure.mjs');
     expect(status, `scripts/validate-structure.mjs failed:\nstdout: ${stdout}\nstderr: ${stderr}`).toBe(0);
+  });
+});
+
+// Plan 0019: per-file agent memory (<slug>.md entries + generated MEMORY.md index).
+describe('per-file agent memory', () => {
+  const MARKER = /MEMORY_INDEX_MARKER =\s*'([^']+)'/.exec(
+    rendered.find((f) => f.relativePath === 'scripts/_docs-shared.mjs')!.content
+  )![1];
+  const BUILD = 'scripts/build-memory-index.mjs';
+  const VALIDATE = 'scripts/validate-structure.mjs';
+  const ENTRY = 'inquirer-needs-tty';
+
+  function entry(overrides: Record<string, string> = {}): string {
+    const fm: Record<string, string> = {
+      name: ENTRY,
+      description: 'inquirer prompts need a real TTY',
+      type: 'gotcha',
+      keywords: '[inquirer, tty, stdin]',
+      updated: '2026-08-09',
+      ...overrides,
+    };
+    const head = Object.entries(fm).map(([k, v]) => `${k}: ${v}`).join('\n');
+    return `---\n${head}\n---\nBody. **Why:** x. **How to apply:** y.\n`;
+  }
+
+  // Fresh render whose dev memory dir uses the generated-index format (header only, then built).
+  function makeRoot(): string {
+    const root = mkdtempSync(join(tmpdir(), 'beaver-validator-selftest-memory-'));
+    tmpDirs.push(root);
+    writeFileMap(rendered, root);
+    writeFileSync(join(root, '.agents/memory/dev/MEMORY.md'), `# dev — Agent Memory\n\n${MARKER}\n`, 'utf-8');
+    expect(runValidator(root, BUILD).status).toBe(0);
+    return root;
+  }
+
+  const entryPath = (root: string) => join(root, '.agents/memory/dev', `${ENTRY}.md`);
+
+  it('build script is idempotent on the fresh render (seeded MEMORY.md files stay byte-identical, nothing skipped)', () => {
+    const root = mkdtempSync(join(tmpdir(), 'beaver-validator-selftest-idem-'));
+    tmpDirs.push(root);
+    writeFileMap(rendered, root);
+    const first = runValidator(root, BUILD);
+    expect(first.status).toBe(0);
+    expect(first.stdout).not.toContain('skip');
+    for (const file of rendered.filter((f) => /^\.agents\/memory\/[^/]+\/MEMORY\.md$/.test(f.relativePath))) {
+      expect(readFileSync(join(root, file.relativePath), 'utf-8')).toBe(file.content);
+    }
+  });
+
+  it('(a) valid entry + rebuilt index passes', () => {
+    const root = makeRoot();
+    writeFileSync(entryPath(root), entry(), 'utf-8');
+    expect(runValidator(root, BUILD).status).toBe(0);
+    const index = readFileSync(join(root, '.agents/memory/dev/MEMORY.md'), 'utf-8');
+    expect(index).toContain(`- [${ENTRY}](${ENTRY}.md) — inquirer prompts need a real TTY — \`inquirer, tty, stdin\``);
+    const { status, stdout, stderr } = runValidator(root, VALIDATE);
+    expect(status, `stdout: ${stdout}\nstderr: ${stderr}`).toBe(0);
+    // running the builder again changes nothing
+    expect(runValidator(root, BUILD).status).toBe(0);
+    expect(readFileSync(join(root, '.agents/memory/dev/MEMORY.md'), 'utf-8')).toBe(index);
+  });
+
+  it('(b) entry added without rebuilding the index fails with "stale index"', () => {
+    const root = makeRoot();
+    writeFileSync(entryPath(root), entry(), 'utf-8');
+    const { status, stderr } = runValidator(root, VALIDATE);
+    expect(status).toBe(1);
+    expect(stderr).toContain('stale index');
+  });
+
+  it('(c) empty keywords fail', () => {
+    const root = makeRoot();
+    writeFileSync(entryPath(root), entry({ keywords: '[]' }), 'utf-8');
+    runValidator(root, BUILD);
+    const { status, stderr } = runValidator(root, VALIDATE);
+    expect(status).toBe(1);
+    expect(stderr).toContain('keywords');
+    expect(stderr).not.toContain('stale index');
+  });
+
+  it('(d) name not matching the filename slug fails', () => {
+    const root = makeRoot();
+    writeFileSync(entryPath(root), entry({ name: 'something-else' }), 'utf-8');
+    runValidator(root, BUILD);
+    const { status, stderr } = runValidator(root, VALIDATE);
+    expect(status).toBe(1);
+    expect(stderr).toContain('must equal the filename slug');
+    expect(stderr).not.toContain('stale index');
+  });
+
+  it('(e) marker-less bullet-format MEMORY.md is a legacy WARN, exit 0', () => {
+    const root = mkdtempSync(join(tmpdir(), 'beaver-validator-selftest-legacy-'));
+    tmpDirs.push(root);
+    writeFileMap(rendered, root);
+    writeFileSync(join(root, '.agents/memory/dev/MEMORY.md'), '# dev\n\n- an old bullet\n- another bullet\n', 'utf-8');
+    const { status, stdout, stderr } = runValidator(root, VALIDATE);
+    expect(status).toBe(0);
+    expect(stdout + stderr).toContain('legacy format');
+    // the builder must not overwrite a legacy index
+    const legacyPath = join(root, '.agents/memory/dev/MEMORY.md');
+    const before = readFileSync(legacyPath);
+    const build = runValidator(root, BUILD);
+    expect(build.status).toBe(0);
+    expect(build.stdout).toContain('skip dev');
+    expect(readFileSync(legacyPath).equals(before)).toBe(true);
+  });
+
+  it('(f) CRLF entry + CRLF index passes', () => {
+    const root = makeRoot();
+    writeFileSync(entryPath(root), entry().replace(/\n/g, '\r\n'), 'utf-8');
+    runValidator(root, BUILD);
+    const indexPath = join(root, '.agents/memory/dev/MEMORY.md');
+    const lf = readFileSync(indexPath, 'utf-8');
+    expect(lf).toContain(ENTRY);
+    writeFileSync(indexPath, lf.replace(/\n/g, '\r\n'), 'utf-8');
+    expect(readFileSync(entryPath(root), 'utf-8')).toContain('\r\n');
+    const { status, stdout, stderr } = runValidator(root, VALIDATE);
+    expect(status, `stdout: ${stdout}\nstderr: ${stderr}`).toBe(0);
   });
 });

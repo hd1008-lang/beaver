@@ -21,7 +21,7 @@ export interface AgentDef {
   model: 'sonnet' | 'haiku' | 'opus' | 'inherit';
   /** Path prefixes the agent may write. Empty = read-only. */
   writeScope: string[];
-  /** Whether to seed .agents/memory/<name>/MEMORY.md on first run. */
+  /** Whether to seed the `.agents/memory/<name>/MEMORY.md` index on first run. */
   memory: boolean;
 }
 
@@ -85,10 +85,6 @@ const agentTools = (agent: AgentDef): string => {
     ? 'Read, Grep, Glob, Write, Edit, Skill, TodoWrite'
     : 'Read, Grep, Glob, Skill'; // fallback for unknown read-only agents
 };
-
-// Returns the `memory: project` frontmatter line when the agent seeds memory.
-const agentMemoryFrontmatter = (agent: AgentDef): string =>
-  agent.memory ? '\nmemory: project' : '';
 
 // Bakes the WRITE_SCOPES map (agent name → allowed path prefixes) consumed by
 // agent-guard.mjs, agent-guard-core.mjs, and validate-structure.mjs assets.
@@ -221,6 +217,8 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
   const memoryRetroSkillContent = interpolate(readAsset('skills/memory-retro/SKILL.md'), {
     projectName,
     slug,
+    docsDir,
+    scriptsDir,
   });
 
   // Provider-adapter notes: per-provider capability asymmetries are stated here
@@ -256,10 +254,11 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
     // Fully static (zero-token) templates are read from kit-assets/ (see
     // plans/assets-and-tests/02-static-script-assets.md) instead of embedded template literals.
     { relativePath: kb('scripts/build-docs-index.mjs'), content: readAsset('scripts/build-docs-index.mjs') },
+    { relativePath: kb('scripts/build-memory-index.mjs'), content: readAsset('scripts/build-memory-index.mjs') },
     { relativePath: kb('scripts/lint-docs-frontmatter.mjs'), content: readAsset('scripts/lint-docs-frontmatter.mjs') },
     {
       relativePath: kb('scripts/validate-structure.mjs'),
-      content: interpolate(readAsset('scripts/validate-structure.mjs'), { writeScopesJson: scopesJson }),
+      content: interpolate(readAsset('scripts/validate-structure.mjs'), { writeScopesJson: scopesJson, scriptsDir }),
     },
     {
       relativePath: kb('scripts/validate-plans.mjs'),
@@ -278,7 +277,7 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
     // audit-log.mjs is imported by all deny call sites across both providers (phase 05).
     { relativePath: kb('scripts/audit-log.mjs'), content: readAsset('scripts/audit-log.mjs') },
     // ── Knowledge base ──────────────────────────────────────────────────────
-    { relativePath: kb('plans/README.md'), content: readAsset('plans/README.md') },
+    { relativePath: kb('plans/README.md'), content: interpolate(readAsset('plans/README.md'), { docsDir, scriptsDir }) },
     { relativePath: kb('backlog/README.md'), content: readAsset('backlog/README.md') },
     { relativePath: kb('docs/README.md'), content: readAsset('docs/README.md') },
     { relativePath: kb('docs/INDEX.md'), content: readAsset('docs/INDEX.md') },
@@ -356,7 +355,6 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
         projectName,
         slug,
         model: agentDef('docs-writer').model,
-        memoryFrontmatter: agentMemoryFrontmatter(agentDef('docs-writer')),
         ...kbDirTokens,
       }),
     },
@@ -366,7 +364,6 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
         projectName,
         productDescription: params.productDescription,
         model: agentDef('planner').model,
-        memoryFrontmatter: agentMemoryFrontmatter(agentDef('planner')),
         tools: agentTools(agentDef('planner')),
         ...kbDirTokens,
       }),
@@ -378,7 +375,6 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
         slug,
         productDescription: params.productDescription,
         model: agentDef('advisor').model,
-        memoryFrontmatter: agentMemoryFrontmatter(agentDef('advisor')),
         tools: agentTools(agentDef('advisor')),
         ...kbDirTokens,
       }),

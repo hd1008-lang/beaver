@@ -1,3 +1,4 @@
+import fs from 'fs/promises';
 import path from 'path';
 import chalk from 'chalk';
 import { createSpinner } from 'nanospinner';
@@ -17,6 +18,24 @@ const getFileMap = (cart: KitOnlyCore) => {
   }
 };
 
+// A rerun must never reset an existing agent memory index (legacy bullets or a
+// built per-file index): create it atomically, ignore only EEXIST.
+const MEMORY_INDEX_PATH = /^\.agents\/memory\/[^/]+\/MEMORY\.md$/;
+
+const writeKitFile = async (root: string, relativePath: string, content: string): Promise<void> => {
+  if (!MEMORY_INDEX_PATH.test(relativePath)) {
+    await writeProjectFile(root, relativePath, content);
+    return;
+  }
+  const fullPath = path.join(root, relativePath);
+  await fs.mkdir(path.dirname(fullPath), { recursive: true });
+  try {
+    await fs.writeFile(fullPath, content, { encoding: 'utf-8', flag: 'wx' });
+  } catch (err) {
+    if (!(isNodeError(err) && err.code === 'EEXIST')) throw err;
+  }
+};
+
 export const scaffoldKitOnly = async (cart: Cart): Promise<void> => {
   if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.KitOnly.value) return;
 
@@ -32,7 +51,7 @@ export const scaffoldKitOnly = async (cart: Cart): Promise<void> => {
     const fileMap = getFileMap(cart as KitOnlyCore);
 
     for (const { relativePath, content } of fileMap) {
-      await writeProjectFile(targetDirectory, relativePath, content);
+      await writeKitFile(targetDirectory, relativePath, content);
     }
 
     spinner.success({

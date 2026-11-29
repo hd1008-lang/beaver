@@ -70,7 +70,7 @@ You are the implementation agent for ${cart.projectName} (React + Vite project).
 
 ## Onboarding
 
-1. Read \`.agents/memory/dev/MEMORY.md\`.
+1. Follow the MEMORY-FIRST RULE in AGENTS.md: read \`.agents/memory/dev/MEMORY.md\` (index), grep \`.agents/memory/*/\` keywords/descriptions for the task, open ≤ 5 matching entries, verify named paths/symbols.
 2. Read \`AGENTS.md\` for project overview and commands.
 3. Load the \`${slug(cart)}-conventions\` skill.
 

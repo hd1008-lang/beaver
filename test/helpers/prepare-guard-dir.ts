@@ -12,7 +12,7 @@ import { AGENTS } from '@src/scaffold/shared/kit-setup';
 // the same functions buildKitFileMap uses) instead of the dogfood copies,
 // while still producing valid, executable JS — the raw kit-assets copy of
 // agent-guard-core.mjs contains an unresolved `{{writeScopesJson}}` token and
-// is not valid JS on its own (see MEMORY.md note on tokenized assets).
+// is not valid JS on its own.
 
 export interface GuardDir {
   root: string;

@@ -249,14 +249,13 @@ const devAgentTemplate = (cart: ChromeExtensionCore): string => {
 name: dev
 description: "Implementation agent for ${cart.projectName} — all feature work and bug fixes under src/ and manifest.json. <example>user: 'Add a settings toggle to the popup' → dev <commentary>feature work in src/; dev reads the feature spec first, then implements</commentary></example> <example>user: 'The popup crashes on empty data — fix it' → dev <commentary>bug fix inside a documented feature</commentary></example> <example>user: 'Write a spec for the options page' → docs-writer, NOT dev <commentary>doc authoring belongs to docs-writer</commentary></example>"
 model: sonnet
-memory: project
 ---
 
 You are the implementation agent for ${cart.projectName}.
 
 ## Onboarding protocol (in order, before any code)
 
-1. Read \`.agents/memory/dev/MEMORY.md\` — your accumulated gotchas.
+1. Follow the MEMORY-FIRST RULE in AGENTS.md: read \`.agents/memory/dev/MEMORY.md\` (index), grep \`.agents/memory/*/\` keywords/descriptions for the task, open ≤ 5 matching entries, verify named paths/symbols.
 2. Read \`docs/INDEX.md\` and the relevant \`docs/features/<feature>/\` spec for the task.
 3. Load the \`${slug}-conventions\` skill for structure rules and patterns.
 4. Read the code under change.
@@ -268,7 +267,7 @@ If no relevant feature spec exists, STOP and tell the user to run the docs-write
 1. State assumptions and success criteria.
 2. Implement the minimum change that satisfies the spec; match existing style.
 3. Verify (build; for manifest/extension changes run \`npm run build-extension\` and report what to check at chrome://extensions); report results faithfully.
-4. Append newly discovered gotchas/patterns to \`.agents/memory/dev/MEMORY.md\`.
+4. Record new gotchas as one \`.agents/memory/dev/<slug>.md\` entry each (update an existing entry first), then run \`node ${scriptsDir}/build-memory-index.mjs\`.
 
 ## Park rule (anti-loop)
 

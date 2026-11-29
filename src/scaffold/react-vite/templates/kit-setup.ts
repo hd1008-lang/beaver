@@ -353,14 +353,13 @@ const devAgentTemplate = (cart: ReactViteCore): string => {
 name: dev
 description: "Implementation agent for ${cart.projectName} — all feature work and bug fixes under src/. <example>user: 'Add a dark-mode toggle to the header' → dev <commentary>feature work in src/; dev reads the feature spec first, then implements</commentary></example> <example>user: 'The home page crashes on empty data — fix it' → dev <commentary>bug fix inside a documented feature</commentary></example> <example>user: 'Write a spec for the checkout flow' → docs-writer, NOT dev <commentary>doc authoring belongs to docs-writer</commentary></example>${testWriterExample}"
 model: sonnet
-memory: project
 ---
 
 You are the implementation agent for ${cart.projectName}.
 
 ## Onboarding protocol (in order, before any code)
 
-1. Read \`.agents/memory/dev/MEMORY.md\` — your accumulated gotchas.
+1. Follow the MEMORY-FIRST RULE in AGENTS.md: read \`.agents/memory/dev/MEMORY.md\` (index), grep \`.agents/memory/*/\` keywords/descriptions for the task, open ≤ 5 matching entries, verify named paths/symbols.
 2. Read \`docs/INDEX.md\` and the relevant \`docs/features/<feature>/\` spec for the task.
 3. Load the \`${slug}-conventions\` skill for layer rules and patterns.
 4. Read the code under change.
@@ -372,7 +371,7 @@ If no relevant feature spec exists, STOP and tell the user to run the docs-write
 1. State assumptions and success criteria.
 2. Implement the minimum change that satisfies the spec; match existing style.
 3. Verify (build${hasTesting ? ' + run the relevant tests' : ''}); report results faithfully.
-4. Append newly discovered gotchas/patterns to \`.agents/memory/dev/MEMORY.md\`.
+4. Record new gotchas as one \`.agents/memory/dev/<slug>.md\` entry each (update an existing entry first), then run \`node ${scriptsDir}/build-memory-index.mjs\`.
 
 ## Park rule (anti-loop)
 
@@ -392,14 +391,13 @@ const testWriterAgentTemplate = (cart: ReactViteCore): string => {
 name: test-writer
 description: "Test authoring agent for ${cart.projectName} — writes tests and their paired spec.md contracts, only under test/. Runs after docs-writer has produced the feature spec. <example>user: 'Cover the home page with tests' → test-writer <commentary>test authoring from an existing feature spec</commentary></example> <example>user: 'Add edge-case tests for the date validator' → test-writer <commentary>narrow test scope, reads the spec for edge cases</commentary></example> <example>user: 'Fix the validation bug the test caught' → dev, NOT test-writer <commentary>app-code changes belong to dev</commentary></example>"
 model: haiku
-memory: project
 ---
 
 You are the test-writing agent for ${cart.projectName}. You write ONLY under \`test/\`.
 
 ## Onboarding protocol
 
-1. Read \`.agents/memory/test-writer/MEMORY.md\`.
+1. Follow the MEMORY-FIRST RULE in AGENTS.md: read \`.agents/memory/test-writer/MEMORY.md\` (index), grep \`.agents/memory/*/\` keywords/descriptions for the task, open ≤ 5 matching entries, verify named paths/symbols.
 2. Read the feature spec: \`docs/features/<feature>/<feature>.spec.en.md\` — requirements and edge cases drive the test plan. If it does not exist, STOP and request docs-writer first.
 3. Load the \`${slug}-test-author\` skill and \`test/README.md\`.
 
@@ -409,7 +407,7 @@ You are the test-writing agent for ${cart.projectName}. You write ONLY under \`t
 2. Write tests under ${cart.testing === 'VITEST' ? '`test/unit/` (mirroring src/ layers)' : '`test/e2e/` (mirroring business flows, using Page Objects from `test/_shared/pages/`)'}.
 3. Write the paired contract at \`test/specs/<same-path>/<name>.spec.md\`: what each case covers, which feature spec it traces to.
 4. Run ${cart.testing === 'VITEST' ? '`npm run test:run`' : '`npm run test:e2e`'} and report results faithfully — including failures.
-5. Append lessons to \`.agents/memory/test-writer/MEMORY.md\`.
+5. Record new gotchas as one \`.agents/memory/test-writer/<slug>.md\` entry each (update an existing entry first), then run \`node ${scriptsDir}/build-memory-index.mjs\`.
 
 ## Hard rules
 

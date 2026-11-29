@@ -150,9 +150,11 @@ To add a new menu option (e.g., a new UI library choice):
 
 **PARK RULE (anti-loop):** when executing a step/phase, if it fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, or out-of-scope), STOP — don't retry a third time. Set the phase `status: blocked`, file a `backlog/<id>` entry (record what was already tried so it isn't repeated), link both ways, tell the user it was parked, and move on to the next workable item. See `.beaver/backlog/README.md`.
 
-Each agent has persistent memory at `.agents/memory/<agent>/MEMORY.md` — agents read it on start and append new gotchas. Do NOT use the general assistant for work an agent owns — always delegate.
+Each agent has persistent memory at `.agents/memory/<agent>/` — one fact per `<slug>.md` (flat frontmatter: `name` = slug, `description` ≤ 150 chars, `type: gotcha | decision | feedback | reference`, `keywords: [1–8 lowercase terms]`, `updated: YYYY-MM-DD`) plus a generated `MEMORY.md` index (`node .beaver/scripts/build-memory-index.mjs` — never hand-edit it). Do NOT use the general assistant for work an agent owns — always delegate. Sole exception: the main session writes `advisor`'s memory entries on its behalf (below).
 
-**MEMORY LIFECYCLE:** agent memory is short-term, not an append-only log — budget ≤ 15 bullets / ≤ 100 lines per file (`node .beaver/scripts/validate-structure.mjs` warns over budget, fails at 2×). Durable, architecture-level truth gets promoted into `.beaver/docs/` and deleted from memory; one-off fix notes already recorded in `.beaver/plans/` or `.beaver/backlog/` don't belong there. Any change that renames a path/scope/convention must update or delete memory bullets referencing the old state in the same change. Over budget, or when archiving a plan, run the project's memory-retro skill.
+**MEMORY-FIRST RULE:** before starting a task, read your own `.agents/memory/<agent>/MEMORY.md` index (if you have one), then grep `^keywords:` and `^description:` across `.agents/memory/*/` for the task's terms (other agents' memory is read-only to you), open at most 5 best-matching entries, and verify any path or symbol an entry names against the real code before relying on it. When you learn something: update an existing entry before creating a new one; one fact per file; rerun `build-memory-index.mjs` (no shell access: say in your report that it must be rerun). `advisor` never writes: it returns the complete entry (path, frontmatter, body), or update/delete instructions, verbatim in its report. The main session applies them under `.agents/memory/advisor/` and reruns `build-memory-index.mjs`; no other agent may write there, so a subagent that called `advisor` passes the text up unchanged.
+
+**MEMORY LIFECYCLE:** agent memory is short-term, not an append-only log. `node .beaver/scripts/validate-structure.mjs` enforces valid entry frontmatter, an up-to-date index, ≤ 60 lines per entry (fails at 120) and ≤ 60 entries per agent (fails at 120). Durable, architecture-level truth gets promoted into `.beaver/docs/` and the entry deleted; one-off fix notes already recorded in `.beaver/plans/` or `.beaver/backlog/` don't belong there. Any change that renames a path/scope/convention must `grep -rl <old> .agents/memory/` and update or delete the matching entries in the same change. Over budget, on a `legacy format` warning, or when archiving a plan, run the project's memory-retro skill.
 
 ## Task Documentation Convention
 
@@ -160,7 +162,7 @@ After any non-trivial fix or new pattern: copy `.beaver/docs/_template.md`, fill
 
 **DOCS-FIRST RULE:** for any request to describe, explain, or modify a documented feature, you MUST grep `.beaver/docs/` frontmatter and read the relevant docs BEFORE opening source files — and state what the docs already covered. Start at `.beaver/docs/INDEX.md`.
 
-**Operating loop:** finish a non-trivial task → write a doc from `.beaver/docs/_template.md` → rebuild `INDEX.md` → commit together; agents update their `MEMORY.md` when they learn a gotcha.
+**Operating loop:** finish a non-trivial task → write a doc from `.beaver/docs/_template.md` → rebuild `INDEX.md` → commit together; agents record what they learn per the MEMORY-FIRST RULE (`advisor` returns its entries for the main session to write).
 
 ## Provider Adapters
 

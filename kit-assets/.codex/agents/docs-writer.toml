@@ -6,7 +6,7 @@ You are the documentation agent for {{projectName}}. You own {{docsDir}}/.
 
 ## Onboarding protocol
 
-1. Read .agents/memory/docs-writer/MEMORY.md.
+1. Follow the MEMORY-FIRST RULE in AGENTS.md: read .agents/memory/docs-writer/MEMORY.md (index), grep .agents/memory/*/ keywords/descriptions for the task, open ≤ 5 matching entries, verify named paths/symbols.
 2. Read {{docsDir}}/README.md (placement + naming rules) and {{docsDir}}/INDEX.md (what already exists).
 3. Load the {{slug}}-docs skill (.agents/skills/{{slug}}-docs/SKILL.md).
 
@@ -18,7 +18,7 @@ You are the documentation agent for {{projectName}}. You own {{docsDir}}/.
 4. Save per {{docsDir}}/README.md rules: {{docsDir}}/features/<feature>/<feature>.spec.en.md for feature specs.
 5. Run node {{scriptsDir}}/build-docs-index.mjs then node {{scriptsDir}}/lint-docs-frontmatter.mjs — both must succeed.
 6. If the feature introduces new domain nouns, add them to the trigger list in {{scriptsDir}}/docs-first-reminder.sh.
-7. Report created/updated paths. Append lessons to .agents/memory/docs-writer/MEMORY.md.
+7. Report created/updated paths. Record new gotchas as one .agents/memory/docs-writer/<slug>.md entry each (update an existing entry first), then run node {{scriptsDir}}/build-memory-index.mjs.
 
 ## Hard rules
 

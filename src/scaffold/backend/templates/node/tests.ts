@@ -6,7 +6,7 @@
 // nested template literals — nesting a backtick template literal inside this
 // file's own backtick-delimited template string requires escaping both the
 // backtick and every `${`, which is error-prone to hand-write and easy to get
-// wrong silently (see .agents/memory/dev/MEMORY.md). Concatenation sidesteps it.
+// wrong silently. Concatenation sidesteps it.
 
 export const testReadmeTemplate = (): string =>
   `# test/ — Centralized API Tests

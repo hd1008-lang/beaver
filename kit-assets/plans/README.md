@@ -111,4 +111,4 @@ Deleting a plan outright (skipping the archive) is rare — only when the plan's
 
 Do not leave a stale plan in `plans/` root: either its next phase is actively queued, or it has been archived. The `00-overview.md` progress table is the arbiter — if all rows are `done` and no new work is queued, the Completion handoff should already have fired and the folder should already be under `plans/.archive/`.
 
-Closing a plan also closes its memory: run a **memory retro** (see the memory-retro skill) on the executing agents' `.agents/memory/<agent>/MEMORY.md` — delete bullets that only mattered during execution (they're recorded in the phases' Resolution sections), promote durable facts to `docs/`, and confirm `node scripts/validate-structure.mjs` stays within the memory budget.
+Closing a plan also closes its memory: run a **memory retro** (memory-retro skill) on the executing agents' `.agents/memory/<agent>/` entries — delete entries that only mattered during execution, promote durable facts to `{{docsDir}}/`, rerun `build-memory-index.mjs`, and confirm `node {{scriptsDir}}/validate-structure.mjs` reports no memory warnings.
