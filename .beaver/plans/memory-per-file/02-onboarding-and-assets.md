@@ -1,7 +1,7 @@
 ---
 phase: 02
 title: Seed, AGENTS.md, onboarding text (Claude + Codex), retro skill, drop memory:project, regen
-status: pending
+status: done
 depends_on: [01]
 ---
 
@@ -46,15 +46,15 @@ For **scout** (no memory of its own): add D as a read-only recall step, no E.
 
 ## Steps
 
-- [ ] Replace `kit-assets/.agents/memory/_seed.md` with the exact empty-index render:
+- [x] Replace `kit-assets/.agents/memory/_seed.md` with the exact empty-index render:
   `# {{agentName}} — Agent Memory`, blank, the `MEMORY_INDEX_MARKER` line from phase 01, blank,
   `_(no entries yet)_`, trailing `\n`. It MUST equal `renderMemoryIndex(agent, [])` byte for byte.
-- [ ] `kit-assets/AGENTS.md`: apply wording A (`:27`), B (`:29`), C (`:37`).
-- [ ] `kit-assets/plans/README.md:114`: rewrite to "…run a **memory retro** (memory-retro
+- [x] `kit-assets/AGENTS.md`: apply wording A (`:27`), B (`:29`), C (`:37`).
+- [x] `kit-assets/plans/README.md:114`: rewrite to "…run a **memory retro** (memory-retro
   skill) on the executing agents' `.agents/memory/<agent>/` entries — delete entries that only
   mattered during execution, promote durable facts to `docs/`, rerun `build-memory-index.mjs`,
   and confirm `node scripts/validate-structure.mjs` reports no memory warnings."
-- [ ] Rewrite `kit-assets/skills/memory-retro/SKILL.md` per-file: description mentions
+- [x] Rewrite `kit-assets/skills/memory-retro/SKILL.md` per-file: description mentions
   `.agents/memory/<agent>/` entries + `legacy format` warning trigger; procedure walks **entry by
   entry** with the same 5 fates (delete-stale / delete-recorded / promote / keep / merge — merge =
   fold into one file, delete the other); adds a **Migrating a legacy MEMORY.md** section (each
@@ -62,36 +62,36 @@ For **scout** (no memory of its own): add D as a read-only recall step, no E.
   `MEMORY.md` with the marker header and run `build-memory-index.mjs`); invalidation sweep becomes
   `grep -rl <old> .agents/memory/`; for `advisor`, the skill says the agent
   returns every resulting write/delete verbatim and the main session applies them; finish = `validate-structure.mjs` shows no memory WARN/error.
-- [ ] Claude agent assets: `kit-assets/.claude/agents/advisor.md` (`:12` D, `:23` E-advisor,
+- [x] Claude agent assets: `kit-assets/.claude/agents/advisor.md` (`:12` D, `:23` E-advisor,
   `:33` F),
   `docs-writer.md` (`:11`, `:23`), `planner.md` (`:12`, `:23`, `:66` unchanged scope wording),
   `scout.md` (add D) — apply D/E.
-- [ ] Remove the `{{memoryFrontmatter}}` token from line 4 of
+- [x] Remove the `{{memoryFrontmatter}}` token from line 4 of
   `kit-assets/.claude/agents/{docs-writer,planner,advisor}.md` (→ `model: {{model}}`).
-- [ ] In the same edit session, `src/scaffold/shared/kit-setup.ts`: delete
+- [x] In the same edit session, `src/scaffold/shared/kit-setup.ts`: delete
   `agentMemoryFrontmatter` (`:89-91`) and the three `memoryFrontmatter:` params (`:359`, `:369`,
   `:381`); update the `AgentDef.memory` doc comment (`:24`) to "Whether to seed the
   `.agents/memory/<name>/MEMORY.md` index on first run."
-- [ ] Codex assets: `kit-assets/.codex/agents/dev.toml` (`:9`, `:21`), `docs-writer.toml`
+- [x] Codex assets: `kit-assets/.codex/agents/dev.toml` (`:9`, `:21`), `docs-writer.toml`
   (`:9`, `:21`), `planner.toml` (`:9`, `:20`), `advisor.toml` (`:10` D, `:21` E-advisor,
   `:31` F; leave `sandbox_mode` at `:3` alone), `scout.toml` (add D) — apply D/E (plain text, no backticks, matching file style).
-- [ ] `src/scaffold/react-vite/templates/kit-setup.ts`: dev agent — delete `memory: project`
+- [x] `src/scaffold/react-vite/templates/kit-setup.ts`: dev agent — delete `memory: project`
   (`:356`), apply D (`:363`) and E (`:375`); test-writer — delete `memory: project` (`:395`),
   apply D (`:402`) and E (`:412`).
-- [ ] `src/scaffold/chrome-extension/templates/kit-setup.ts`: delete `memory: project`
+- [x] `src/scaffold/chrome-extension/templates/kit-setup.ts`: delete `memory: project`
   (`:252`), apply D (`:259`) and E (`:271`).
-- [ ] Kit-only skeletons: apply D to `src/scaffold/kit-only/templates/react-vite-skeleton.ts:73`,
+- [x] Kit-only skeletons: apply D to `src/scaffold/kit-only/templates/react-vite-skeleton.ts:73`,
   `generic-skeleton.ts:54`, `chrome-extension-skeleton.ts:73` (add E where the skeleton has an
   append step).
-- [ ] `test/validator-selftest.test.ts:105`: delete the `memory: project` line from the
+- [x] `test/validator-selftest.test.ts:105`: delete the `memory: project` line from the
   test-writer fixture.
-- [ ] **Main thread, not the dev subagent:** edit the dogfood live input `.claude/agents/dev.md` —
+- [x] **Main thread, not the dev subagent:** edit the dogfood live input `.claude/agents/dev.md` —
   delete `memory: project` (`:5`), apply D (`:12`) and E (`:24`, `{{scriptsDir}}` → `.beaver/scripts`).
   Then remove the now-unused native-memory dir `.claude/agent-memory/` if present: `rmdir` its
   four children first (`advisor`, `dev`, `docs-writer`, `planner`), each only if empty, then the
   parent. Plain `rmdir` only, never recursive; if anything is not empty, stop and report.
-- [ ] Regenerate: `npx tsx test/helpers/regen-dogfood.ts`; then `--check` must show zero drift.
-- [ ] Update snapshots: `npx vitest run -u test/filemap-snapshots.test.ts`; review the `.snap`
+- [x] Regenerate: `npx tsx test/helpers/regen-dogfood.ts`; then `--check` must show zero drift.
+- [x] Update snapshots: `npx vitest run -u test/filemap-snapshots.test.ts`; review the `.snap`
   diff — only seed `MEMORY.md` contents, AGENTS.md memory paragraphs, plans/README line,
   memory-retro skill, agent onboarding lines, and removed `memory: project` lines may change.
 

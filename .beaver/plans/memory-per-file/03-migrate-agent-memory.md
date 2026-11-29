@@ -1,7 +1,7 @@
 ---
 phase: 03
 title: Migrate each agent's memory via the retro (main session writes advisor's); rebuild indexes
-status: pending
+status: done
 depends_on: [02]
 ---
 
@@ -34,27 +34,28 @@ All four dogfood memory dirs are in the per-file format with generated indexes, 
 
 ## Steps
 
-- [ ] **dev** — migrate `.agents/memory/dev/MEMORY.md` (14 bullets); rebuild index.
-- [ ] **planner** — migrate `.agents/memory/planner/MEMORY.md` (15 bullets). Planner has no
+- [x] **dev** — migrate `.agents/memory/dev/MEMORY.md` (14 bullets); rebuild index.
+- [x] **planner** — migrate `.agents/memory/planner/MEMORY.md` (15 bullets). Planner has no
   Bash: it writes entries + the marker-header `MEMORY.md`, then reports; **dev** runs
   `node .beaver/scripts/build-memory-index.mjs planner`.
-- [ ] **advisor, then main session** — advisor runs the retro over the 9 entry files in
+- [x] **advisor, then main session** — advisor runs the retro over the 9 entry files in
   `.agents/memory/advisor/` and returns, verbatim in its report, the complete text of every kept
   entry flattened (nested `metadata:` → flat `type:`; add `keywords` + `updated`; `name` ==
   filename), the files to delete, and any promotion lines; it writes nothing. The main session
   writes those entries unchanged, deletes the listed files, replaces the hand-written `MEMORY.md`
   with the marker header, and runs `node .beaver/scripts/build-memory-index.mjs advisor`.
-- [ ] **docs-writer** — migrate `.agents/memory/docs-writer/`: 4 bullets in `MEMORY.md` + 3
+- [x] **docs-writer** — migrate `.agents/memory/docs-writer/`: 4 bullets in `MEMORY.md` + 3
   per-file entries (flatten `metadata:`; rename `productdescription_field.md` →
   `productdescription-field.md` so it matches the slug rule); replace `MEMORY.md` with the
   marker header; rebuild index.
-- [ ] **dev** — run `node .beaver/scripts/build-memory-index.mjs` (all agents) and confirm it
+- [x] **dev** — run `node .beaver/scripts/build-memory-index.mjs` (all agents) and confirm it
   prints no `skip` lines and leaves `git diff` unchanged (idempotent).
-- [ ] **docs-writer** — drain the Promotion queue below into the named `.beaver/docs/` sections,
+- [x] **docs-writer** — drain the Promotion queue below into the named `.beaver/docs/` sections,
   run `node .beaver/scripts/build-docs-index.mjs` and `node .beaver/scripts/lint-docs-frontmatter.mjs`.
   Empty queue → mark done with "no promotions".
-- [ ] **dev** — run `node .beaver/scripts/validate-structure.mjs` and record the output line here.
-- [ ] **dev** — comments only: in `src/scaffold/backend/templates/node/tests.ts:9` drop
+- [x] **dev** — run `node .beaver/scripts/validate-structure.mjs` and record the output line here.
+  Output 2026-11-29 (run by the main session): `validate-structure: passed.` with no memory WARN.
+- [x] **dev** — comments only: in `src/scaffold/backend/templates/node/tests.ts:9` drop
   "(see .agents/memory/dev/MEMORY.md)" and in `test/helpers/prepare-guard-dir.ts:15` drop
   "(see MEMORY.md note on tokenized assets)"; each comment already explains itself.
 
@@ -90,3 +91,6 @@ All four dogfood memory dirs are in the per-file format with generated indexes, 
 ### Promotion queue
 
 _(agents append `fact — target: <spec path> §<section>` lines here during steps 1–4)_
+
+- (planner) Agent tool lists are NOT purely derivable from `writeScope`: advisor and scout both have empty writeScope but different tool sets, handled by the internal `TOOL_OVERRIDES` map, not by the 4-field registry schema — target: `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` §Agent Registry
+- (docs-writer) The prompt is "Describe your project (one line):" and rejects empty input in all five flows; the spec quotes a different prompt — target: same spec §Product Description Field; then delete `productdescription-field` from docs-writer memory

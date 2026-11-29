@@ -1,7 +1,7 @@
 ---
 plan: 0019
 title: Per-file agent memory + generated index (MEMORY-FIRST retrieval)
-status: pending
+status: done
 created: 2026-11-02
 commit_boundary: per-phase
 ---
@@ -204,8 +204,8 @@ at time of writing: **0023**):
 
 | # | Phase | Status | Steps | Updated |
 |---|---|---|---|---|
-| 01 | memory-index-tooling | pending | 0/9 | 2026-11-29 |
-| 02 | onboarding-and-assets | pending | 0/15 | 2026-11-29 |
-| 03 | migrate-agent-memory | pending | 0/8 | 2026-11-29 |
-| 04 | spec-memory-lifecycle | pending | 0/5 | 2026-11-29 |
-| 05 | version-and-close | pending | 0/6 | 2026-11-29 |
+| 01 | memory-index-tooling | done | 9/9 | 2026-11-29 |
+| 02 | onboarding-and-assets | done | 15/15 | 2026-11-29 |
+| 03 | migrate-agent-memory | done | 8/8 | 2026-11-29 |
+| 04 | spec-memory-lifecycle | done | 5/5 | 2026-11-29 |
+| 05 | version-and-close | done | 6/6 | 2026-11-29 |
