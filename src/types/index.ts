@@ -1,5 +1,5 @@
 import { MENU_OPTIONS_LEVEL_1 } from "@src/constants";
-import { KIT_MENU_AI, KIT_MENU_PROJECT_TYPE } from "@src/options/kit-only/constants";
+import { KIT_MENU_PROJECT_TYPE } from "@src/options/kit-only/constants";
 
 import {
   REACT_MENU_LAYOUT,
@@ -64,14 +64,12 @@ type EnabledKeys = {
 export type ProjectType = (typeof MENU_OPTIONS_LEVEL_1)[EnabledKeys]["value"];
 
 export type KIT_PROJECT_TYPE_VALUE = (typeof KIT_MENU_PROJECT_TYPE)[keyof typeof KIT_MENU_PROJECT_TYPE]["value"];
-export type KIT_MENU_AI_VALUE = (typeof KIT_MENU_AI)[keyof typeof KIT_MENU_AI]["value"];
 
 export interface KitOnlyCore {
   type: typeof MENU_OPTIONS_LEVEL_1.KitOnly.value;
   targetDirectory: string;
   projectName: string;
   projectType: KIT_PROJECT_TYPE_VALUE;
-  ai: KIT_MENU_AI_VALUE;
   productDescription: string;
 }
 

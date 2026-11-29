@@ -16,7 +16,7 @@ const scriptsDir = `${baseDir}/scripts`;
 // workflow (routing table, PARK RULE, DOCS-FIRST) is guaranteed by the
 // canonical kit-assets/AGENTS.md skeleton, never thinned here.
 const projectSectionsTemplate = (): string =>
-  `Run \`claude /init\` (or your provider's equivalent) to auto-generate detailed
+  `Run \`claude /init\` to auto-generate detailed
 project sections tailored to this codebase — merge the output into this file's
 \`## Project Overview\` area. \`CLAUDE.md\` stays a thin \`@AGENTS.md\` adapter.
 
@@ -93,18 +93,12 @@ _To be documented._
   },
 ];
 
-const aiToProvider = (ai: KitOnlyCore['ai']): 'claude' | 'codex' | 'both' => {
-  if (ai === 'CODEX') return 'codex';
-  if (ai === 'BOTH') return 'both';
-  return 'claude';
-};
-
 export const getGenericKitFileMap = (cart: KitOnlyCore): FileMap =>
   buildKitFileMap({
     projectName: cart.projectName,
     slug: slug(cart),
     productDescription: cart.productDescription,
-    provider: aiToProvider(cart.ai),
+    provider: 'claude',
     baseDir,
     flowEnum: ['ui', 'data', 'infra', '_meta'],
     layerEnum: ['src', '_cross'],

@@ -285,18 +285,12 @@ If a step fails twice and the cause isn't fixable right now (missing info, needs
 // File map
 // ---------------------------------------------------------------------------
 
-const aiToProvider = (ai: ChromeExtensionCore['ai']): 'claude' | 'codex' | 'both' => {
-  if (ai === 'CODEX') return 'codex';
-  if (ai === 'BOTH') return 'both';
-  return 'claude';
-};
-
 export const getKitFileMap = (cart: ChromeExtensionCore): FileMap =>
   buildKitFileMap({
     projectName: cart.projectName,
     slug: projectSlug(cart),
     productDescription: cart.productDescription,
-    provider: aiToProvider(cart.ai),
+    provider: 'claude',
     baseDir,
     flowEnum: flowEnum(cart),
     layerEnum: layerEnum(cart),

@@ -422,19 +422,13 @@ You are the test-writing agent for ${cart.projectName}. You write ONLY under \`t
 // File map
 // ---------------------------------------------------------------------------
 
-const aiToProvider = (ai: ReactViteCore['ai']): 'claude' | 'codex' | 'both' => {
-  if (ai === 'CODEX') return 'codex';
-  if (ai === 'BOTH') return 'both';
-  return 'claude'; // CLAUDE (and any unrecognized value) → claude
-};
-
 export const getKitFileMap = (cart: ReactViteCore): FileMap => {
   const hasTesting = cart.testing !== 'NOT_USING';
   return buildKitFileMap({
     projectName: cart.projectName,
     slug: projectSlug(cart),
     productDescription: cart.productDescription,
-    provider: aiToProvider(cart.ai),
+    provider: 'claude',
     baseDir,
     flowEnum: flowEnum(cart),
     layerEnum: layerEnum(cart),

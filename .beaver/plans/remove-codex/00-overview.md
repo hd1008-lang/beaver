@@ -1,7 +1,7 @@
 ---
 plan: 0021
 title: Remove Codex support (product, assets, dogfood)
-status: pending
+status: in-progress
 created: 2026-11-29
 commit_boundary: per-phase
 ---
@@ -130,7 +130,7 @@ Codex guard", status open, severity medium, source `plans/remove-codex/04-versio
 
 | # | Phase | Status | Steps | Updated |
 |---|---|---|---|---|
-| 01 | menus-and-cart | pending | 0/8 | 2026-11-29 |
+| 01 | menus-and-cart | done | 8/8 | 2026-11-29 |
 | 02 | renderer-assets-dogfood | pending | 0/14 | 2026-11-29 |
 | 03 | docs-and-memory | pending | 0/9 | 2026-11-29 |
 | 04 | version-and-close | pending | 0/7 | 2026-11-29 |

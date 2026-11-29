@@ -1,7 +1,7 @@
 import { select, input } from "@inquirer/prompts";
 import path from "path";
 import { MENU_OPTIONS_LEVEL_1 } from "@src/constants";
-import { KIT_MENU_AI, KIT_MENU_PROJECT_TYPE } from "@src/options/kit-only/constants";
+import { KIT_MENU_PROJECT_TYPE } from "@src/options/kit-only/constants";
 import { MenuOptions } from "@src/options/react-vite/types";
 import { Cart, KitOnlyCore } from "@src/types";
 import { dirExists } from "@src/scaffold/utils";
@@ -70,15 +70,6 @@ const menuProjectType = async (cart: Cart): Promise<void> => {
   );
 };
 
-const menuAI = async (cart: Cart): Promise<void> => {
-  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.KitOnly.value) return;
-
-  (cart as KitOnlyCore).ai = await selectFromMenu(
-    KIT_MENU_AI,
-    "Choose an AI provider:"
-  );
-};
-
 const menuProductDescription = async (cart: Cart): Promise<void> => {
   if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.KitOnly.value) return;
 
@@ -98,7 +89,6 @@ export const flowKitOnly = async (): Promise<void> => {
   await menuTargetDirectory(cart);
   await menuProjectName(cart);
   await menuProjectType(cart);
-  await menuAI(cart);
   await menuProductDescription(cart);
 
   const { scaffoldKitOnly } = await import("@src/scaffold/kit-only");

@@ -1,7 +1,7 @@
 ---
 phase: 01
 title: Menus, cart and kit adapters offer Claude only
-status: pending
+status: done
 depends_on: []
 ---
 
@@ -14,26 +14,26 @@ The renderer still supports `provider` until phase 02, so this phase is green on
 
 ## Steps
 
-- [ ] Read the beaver-kit and kit-only specs. With a throwaway script under `test/` (deleted in the last
+- [x] Read the beaver-kit and kit-only specs. With a throwaway script under `test/` (deleted in the last
   step), save the BEFORE renders, all with a Claude cart: the three kit-only skeletons, react-vite
   `getKitFileMap` with testing off and on, chrome-extension `getKitFileMap`.
-- [ ] In `src/options/{react-vite,chrome-extension,backend}/constants/index.ts`, delete the `codex` and
+- [x] In `src/options/{react-vite,chrome-extension,backend}/constants/index.ts`, delete the `codex` and
   `both` rows of the AI menu. Change the `claude` row description to
   `AGENTS.md + CLAUDE.md + .claude/ agents + feature docs structure`. Fullstack needs no edit.
-- [ ] Kit-only: delete `KIT_MENU_AI` in `src/options/kit-only/constants/index.ts`; delete `menuAI`, its
+- [x] Kit-only: delete `KIT_MENU_AI` in `src/options/kit-only/constants/index.ts`; delete `menuAI`, its
   call in `flowKitOnly` and the import in `src/options/kit-only/index.ts`; delete
   `KIT_MENU_AI_VALUE`, its import and `KitOnlyCore.ai` in `src/types/index.ts`.
-- [ ] Delete all five `aiToProvider` copies and pass `provider: 'claude'` (a one-phase stopgap) in:
+- [x] Delete all five `aiToProvider` copies and pass `provider: 'claude'` (a one-phase stopgap) in:
   `src/scaffold/react-vite/templates/kit-setup.ts`,
   `src/scaffold/chrome-extension/templates/kit-setup.ts`,
   `src/scaffold/kit-only/templates/{generic,react-vite,chrome-extension}-skeleton.ts`. Removing the
   menu rows alone does not typecheck: comparing the narrowed union with `'CODEX'` is an error.
-- [ ] In the three skeletons drop ``(or your provider's equivalent)`` from the `claude /init` sentence.
-- [ ] `test/helpers/scaffold-fixture.ts`: `ai: 'BOTH'` becomes `'CLAUDE'`; header comment "provider both"
+- [x] In the three skeletons drop ``(or your provider's equivalent)`` from the `claude /init` sentence.
+- [x] `test/helpers/scaffold-fixture.ts`: `ai: 'BOTH'` becomes `'CLAUDE'`; header comment "provider both"
   becomes "AI setup on". `test/kit-only-rerun.test.ts`: remove the `ai: 'BOTH'` line.
-- [ ] Add one test to `test/kit-only-rerun.test.ts`: pre-existing `.codex/hooks.json` and
+- [x] Add one test to `test/kit-only-rerun.test.ts`: pre-existing `.codex/hooks.json` and
   `.agents/skills/x/SKILL.md` stay byte-identical after `scaffoldKitOnly`.
-- [ ] Save the AFTER renders, diff against BEFORE, delete the throwaway script and its output by name.
+- [x] Save the AFTER renders, diff against BEFORE, delete the throwaway script and its output by name.
 
 ## Verify
 

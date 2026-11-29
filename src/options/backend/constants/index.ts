@@ -68,19 +68,7 @@ export const BACKEND_MENU_AI = {
   claude: {
     display: 'Claude (Claude Code)',
     value: 'CLAUDE',
-    description: 'AGENTS.md + provider adapters (.claude/, .codex/) + feature docs structure',
-    disabled: false,
-  },
-  codex: {
-    display: 'Codex (OpenAI Codex CLI)',
-    value: 'CODEX',
-    description: 'AGENTS.md + .codex/ agents + feature docs structure',
-    disabled: false,
-  },
-  both: {
-    display: 'Both (Claude + Codex)',
-    value: 'BOTH',
-    description: 'Full dual-provider: .claude/ + .codex/ + feature docs structure',
+    description: 'AGENTS.md + CLAUDE.md + .claude/ agents + feature docs structure',
     disabled: false,
   },
 } as const;

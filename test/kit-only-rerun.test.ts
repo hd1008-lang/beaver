@@ -30,7 +30,6 @@ const cartFor = (dir: string): KitOnlyCore =>
     targetDirectory: dir,
     projectName: 'rerun-demo',
     projectType: 'GENERIC',
-    ai: 'BOTH',
     productDescription: 'demo',
   }) as unknown as KitOnlyCore;
 
@@ -132,6 +131,18 @@ describe('scaffoldKitOnly rerun keeps agent memory indexes', () => {
     put(dir, '.agents/memory/dev/x.md', 'mine');
     await scaffoldKitOnly(cartFor(dir));
     expect(read(dir, '.agents/memory/dev/x.md')).toBe('mine');
+  });
+
+  it('rerun never touches a pre-existing .codex/hooks.json or .agents/skills/ file', async () => {
+    const dir = newProject();
+    const hooks = '{\r\n  "hooks": "mine"\r\n}\r\n';
+    const skill = '---\nname: x\n---\n\nUser skill é.\n';
+    put(dir, '.codex/hooks.json', hooks);
+    put(dir, '.agents/skills/x/SKILL.md', skill);
+    await scaffoldKitOnly(cartFor(dir));
+    await scaffoldKitOnly(cartFor(dir));
+    expect(readFileSync(join(dir, '.codex/hooks.json')).equals(Buffer.from(hooks, 'utf-8'))).toBe(true);
+    expect(readFileSync(join(dir, '.agents/skills/x/SKILL.md')).equals(Buffer.from(skill, 'utf-8'))).toBe(true);
   });
 
   it('a non-EEXIST failure is reported as failure', async () => {
