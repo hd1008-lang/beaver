@@ -35,6 +35,8 @@ verification suite passes on the final tree.
 
 ## Notes / risks
 
+- **The bump does not authorise a release.** Do not `npm publish` while any enabled Backend or
+  Fullstack menu path still throws "not implemented yet" (paths in 00-overview §Sequencing).
 - `npm version` without `--no-git-tag-version` would commit + tag — agents never commit.
 - If backend-fullstack has already bumped `package.json` concurrently, bump minor from whatever
   is there and note it in the handoff.
@@ -49,8 +51,8 @@ All phases done — this plan is ready to close. To finish:
    - 04: `docs(beaver-kit): per-file agent memory lifecycle`
    - 05: `2.1.0` (version) + `chore: file backlog for stale CI validator paths`
 2. Commit.
-3. Run a memory retro on the executing agents' entries (dev, docs-writer, planner) per
-   `.beaver/plans/README.md` §Plan lifecycle.
+3. Run a memory retro on the executing agents' entries (dev, docs-writer, planner; advisor
+   returns its changes, the main session writes them) per `.beaver/plans/README.md` §Plan lifecycle.
 4. Archive the plan: `git mv .beaver/plans/memory-per-file/ .beaver/plans/.archive/memory-per-file/`
 5. Commit the archive move, e.g. `chore: archive plan memory-per-file`.
 6. Resume `plans/backend-fullstack/` at phase 04; its phases 06/08 copy the new onboarding text.

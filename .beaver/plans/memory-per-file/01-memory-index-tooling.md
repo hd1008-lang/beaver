@@ -5,8 +5,8 @@ status: pending
 depends_on: []
 ---
 
-**Owner:** `dev`. **Precondition:** backend-fullstack phases 01–03 are committed (see
-00-overview §Sequencing).
+**Owner:** `dev`. **Precondition (met 2026-11-29):** backend-fullstack phases 01–03 are
+committed and plan 0020 is archived; baseline numbers are in 00-overview §Sequencing.
 
 ## Goal
 

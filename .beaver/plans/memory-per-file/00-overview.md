@@ -70,8 +70,19 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
    there are two mixed formats. Keep the registry `AgentDef.memory` field (it drives seeding).
 3. **Agent-guard needs no code change** — `kit-assets/scripts/agent-guard-core.mjs:46`
    already allows the whole `.agents/memory/<agent>/` prefix; add one test only.
-4. **Each agent migrates its OWN memory** (the guard forbids cross-agent writes).
-5. Names are already the post-rename ones (plan 0020, executed first by user decision):
+4. **Each agent owns its OWN memory; `advisor` authors, the main session writes** (amended
+   2026-11-29, user-approved). `dev`, `planner` and `docs-writer` write their own dirs; the guard
+   forbids every cross-agent write. `advisor` never writes files: it returns the complete entry
+   (path + frontmatter + body), or exact update/delete instructions, verbatim in its report. The
+   **main session** applies them and runs `build-memory-index.mjs`.
+   **Why:** advisor's `tools:` (`src/scaffold/shared/kit-setup.ts:75`) has no Write/Edit, yet the
+   app lists them for it today, most likely because `memory: project` auto-enables
+   Read/Write/Edit (Claude Code docs, seen only via a summary). Decision 2 removes that flag.
+   Listing them in `tools:` is forbidden by check 2 of `validate-structure.mjs` (`:62-77`), and
+   writing through Bash would bypass the guard. The guard passes the main session (no
+   `agent_type`), and denies every other kit agent. Guard code stays unchanged; its
+   now-unused allowance for `.agents/memory/advisor/` is harmless.
+5. Names are already the post-rename ones (plan 0020, done and archived):
    `kit-assets/`, `kit-setup.ts`.
 
 ## Implementation decisions made by this plan (HOW)
@@ -90,6 +101,15 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
   onboarding text says: after writing an entry, state in the hand-off report that
   `node <scriptsDir>/build-memory-index.mjs` must be rerun; the caller/dev runs it. A stale
   index is a validator **error**, so it cannot slip through to a commit unnoticed.
+- **Write-less agent** (`advisor` — decision 4) has Bash but no Write/Edit, so it must neither
+  write nor run the script; it must not use Bash to create, edit or delete files. It hands the
+  entry text to its caller. **Scaffolded projects** work the same way: the caller is whichever
+  session invoked the advisor. If that is the main session, it writes. If it is another subagent,
+  it must pass the text up verbatim to the main session (a Claude session started as a kit agent,
+  e.g. `--agent dev`, is denied too). Codex: the main session writes after the advisor has
+  finished, when `SubagentStop` has cleared the identity file. The Codex advisor gets the same
+  text: its `sandbox_mode = "network-disabled"` (`kit-assets/.codex/agents/advisor.toml:3`) does
+  not establish that it can write, so it is told neither to write nor to run a script.
 
 ## Scope
 
@@ -124,6 +144,7 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
 | `.claude/agents/dev.md:5,12,24` (dogfood live input — see phase 02 note) | onboarding | 02 |
 | `test/__snapshots__/filemap-snapshots.test.ts.snap` | `vitest -u`, reviewed | 01, 02 |
 | `.agents/memory/{dev,planner,advisor,docs-writer}/` | migration | 03 |
+| `src/scaffold/backend/templates/node/tests.ts:9`, `test/helpers/prepare-guard-dir.ts:15` | comments only: drop stale dev `MEMORY.md` pointers | 03 |
 | `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` | §Agent Memory Lifecycle + refs | 04 |
 | `package.json` `version` | 2.0.4 → 2.1.0 | 05 |
 
@@ -132,19 +153,24 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
 - Vector search / embeddings, a database, a JSON side-index, per-type subdirectories, CI
   auto-expiry / TTL, a shared cross-agent memory pool.
 - Any change to `kit-assets/scripts/agent-guard-core.mjs` logic.
-- Fixing the stale script paths in `.github/workflows/ci.yml:21-22` (they still say
+- The Codex skill twins in this repo's `.agents/skills/` (out-of-scope finding):
+  `beaver-memory-retro` does not exist there, `.agents/**` is outside the regen set, and the
+  existing `beaver-conventions` / `beaver-docs` entries are tracked symlinks to an absolute
+  `/home/home-linux/…` path. Neither adding the twin nor repairing the symlinks is in this plan.
+- Fixing the stale script paths in `.github/workflows/ci.yml:21-23` (they still say
   `node scripts/…`, but scripts moved to `.beaver/scripts/` in plan 0017, so CI's validator
   steps currently point at missing files). Filed as a first-touch backlog task (below), not
   fixed here.
 
 ## Sequencing with `plans/backend-fullstack/` (plan 0018)
 
-- **Precondition:** backend-fullstack phases 01–03 (done, being committed concurrently) must be
-  **committed** before phase 01 here starts — they also edit `src/scaffold/shared/kit-setup.ts`
-  and `package.json`. Line numbers cited here were read on 2026-11-02 against the uncommitted
-  tree; anchor edits on content, not line numbers.
-- **Rename first.** Plan 0020 (`rename-harness-to-beaver-kit`) runs before this plan and before
-  backend-fullstack phases 04–10, by user decision; every name in this plan is post-rename.
+- **Preconditions met (2026-11-29):** backend-fullstack phases 01–03 are done and committed.
+  Line numbers cited here were mostly read on 2026-11-02, before that commit; anchor edits on
+  content, not line numbers.
+- **Baseline on 2026-11-29:** `npm run typecheck` 0 errors; `npm test` 124 tests in 9 files;
+  `regen-dogfood.ts --check` 32 rendered / 0 differing / 0 missing / 0 orphaned.
+- **Rename is done.** Plan 0020 (`rename-harness-to-beaver-kit`) is done and archived in
+  `.beaver/plans/.archive/`; every name in this plan is post-rename.
 - **This plan runs BEFORE backend-fullstack phases 04–10.** Its phases 06
   (`backend-kit-adapter`) and 08 (`fullstack-kit-adapter`) author new dev-agent
   templates and kit-only skeletons; they must copy the post-phase-02 onboarding text (no
@@ -153,6 +179,10 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
   in-flight); whoever executes its phase 06 should read this paragraph.
 - Version bump: this plan takes 2.1.0. backend-fullstack phase 10 bumps on top of whatever
   `package.json` says at that time.
+- **The 2.1.0 bump does not authorise a release.** Do not publish while any enabled Backend or
+  Fullstack menu path still throws "not implemented yet". As read on 2026-11-29: Backend → Go + Fiber
+  (`src/scaffold/backend/templates/backend-map.ts:15`) and every Fullstack selection
+  (`src/options/fullstack/index.ts:184`); Backend → Node is wired to `scaffoldBackend`.
 
 ## First-touch dev tasks (planner cannot write `backlog/`)
 
@@ -161,20 +191,21 @@ at time of writing: **0023**):
 
 > `backlog/00NN-ci-stale-validator-paths.md` — `status: open`, `severity: medium`,
 > `source: plans/memory-per-file/00-overview.md`.
-> **Symptom:** `.github/workflows/ci.yml:21-22` run `node scripts/validate-plans.mjs` /
-> `node scripts/validate-structure.mjs`, but those scripts live at `.beaver/scripts/` since
+> **Symptom:** `.github/workflows/ci.yml:21-23` run `node scripts/validate-plans.mjs`,
+> `node scripts/validate-structure.mjs` and `node scripts/lint-docs-frontmatter.mjs` (three
+> stale lines), but those scripts live at `.beaver/scripts/` since
 > plan 0017 — CI's validator steps reference missing files, so the per-file memory checks
 > added by plan 0019 are not actually enforced in CI. The Commands section rendered from
 > `test/helpers/beaver-sections.md` also still says `node scripts/validate-plans.mjs`.
-> **Suggested direction:** point both CI steps (and the beaver-sections.md command) at
+> **Suggested direction:** point all three CI steps (and the beaver-sections.md command) at
 > `.beaver/scripts/`, regen dogfood, confirm CI green.
 
 ## Ordered phases
 
 | # | Phase | Status | Steps | Updated |
 |---|---|---|---|---|
-| 01 | memory-index-tooling | pending | 0/9 | 2026-11-02 |
-| 02 | onboarding-and-assets | pending | 0/15 | 2026-11-02 |
-| 03 | migrate-agent-memory | pending | 0/7 | 2026-11-02 |
-| 04 | spec-memory-lifecycle | pending | 0/5 | 2026-11-02 |
-| 05 | version-and-close | pending | 0/6 | 2026-11-02 |
+| 01 | memory-index-tooling | pending | 0/9 | 2026-11-29 |
+| 02 | onboarding-and-assets | pending | 0/15 | 2026-11-29 |
+| 03 | migrate-agent-memory | pending | 0/8 | 2026-11-29 |
+| 04 | spec-memory-lifecycle | pending | 0/5 | 2026-11-29 |
+| 05 | version-and-close | pending | 0/6 | 2026-11-29 |

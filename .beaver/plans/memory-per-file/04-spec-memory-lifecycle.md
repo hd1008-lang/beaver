@@ -19,7 +19,8 @@ format, the generated index, MEMORY-FIRST retrieval, the new validator rules, an
 
 - [ ] Rewrite §"Agent Memory Lifecycle" (~lines 195–202): layout (`MEMORY.md` generated index +
   `<slug>.md` per fact), entry frontmatter schema, index line format, MEMORY-FIRST retrieval and
-  write protocol, validator budgets (per-entry 60/120 lines, 60/120 entries, description/keywords/
+  write protocol (including: `advisor` returns entries and the main session writes them, per
+  00-overview decision 4), validator budgets (per-entry 60/120 lines, 60/120 entries, description/keywords/
   type/updated/name rules, stale-index error, legacy = WARN only, no TTL), retro triggers, and the
   `build-memory-index.mjs` "never overwrite legacy" rule. Cite decision source `plans/memory-per-file/`.
 - [ ] Update the other references in the same spec: `:102-103` (registry `memory` field seeds the
