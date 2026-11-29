@@ -23,7 +23,7 @@ export const beaverParams: HarnessParams = {
   slug: 'beaver',
   // Clause form: assets interpolate it as "for {{projectName}}, {{productDescription}}."
   productDescription: 'an interactive CLI that scaffolds web projects',
-  harness: 'both',
+  provider: 'both',
   baseDir: '.beaver',
   // Recovered from the live rendered copies (scripts/_docs-shared.mjs:9-10).
   flowEnum: ['menu', 'scaffold', 'templates', 'infra', 'architecture', 'onboarding', '_meta'],

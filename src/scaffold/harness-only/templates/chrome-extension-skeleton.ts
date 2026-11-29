@@ -113,7 +113,7 @@ _To be documented._
   },
 ];
 
-const aiToHarness = (ai: HarnessOnlyCore['ai']): 'claude' | 'codex' | 'both' => {
+const aiToProvider = (ai: HarnessOnlyCore['ai']): 'claude' | 'codex' | 'both' => {
   if (ai === 'CODEX') return 'codex';
   if (ai === 'BOTH') return 'both';
   return 'claude';
@@ -124,7 +124,7 @@ export const getChromeExtensionHarnessFileMap = (cart: HarnessOnlyCore): FileMap
     projectName: cart.projectName,
     slug: slug(cart),
     productDescription: cart.productDescription,
-    harness: aiToHarness(cart.ai),
+    provider: aiToProvider(cart.ai),
     baseDir,
     flowEnum: ['ui', 'data', 'extension', 'infra', '_meta'],
     layerEnum: ['popup', 'components', 'hooks', 'lib', 'utils', '_cross'],

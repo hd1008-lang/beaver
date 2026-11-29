@@ -80,7 +80,7 @@ export const BACKEND_MENU_AI = {
   both: {
     display: 'Both (Claude + Codex)',
     value: 'BOTH',
-    description: 'Full dual-harness: .claude/ + .codex/ + feature docs structure',
+    description: 'Full dual-provider: .claude/ + .codex/ + feature docs structure',
     disabled: false,
   },
 } as const;

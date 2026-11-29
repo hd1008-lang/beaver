@@ -1,7 +1,7 @@
 ---
 phase: 01
 title: Rename the provider sense (no path changes)
-status: pending
+status: done
 depends_on: []
 ---
 
@@ -15,13 +15,13 @@ file names and kit-sense identifiers do not change yet.
 
 ## Steps
 
-- [ ] Confirm Gate 0 in `00-overview.md` is satisfied, then read `.beaver/docs/features/ai-harness/ai-harness.spec.en.md`.
-- [ ] `src/scaffold/shared/harness-setup.ts`: rename field, destructured local and comparisons `harness` -> `provider`; change provider-sense comments ("harness mode", "both harnesses", "harness-neutral", "harness includes claude/codex", "Claude harness is included"). Keep the path `plans/neutral-canonical-harness/` in comments (real archive slug).
-- [ ] Rename `aiToHarness` -> `aiToProvider` and the `harness:` argument in `src/scaffold/{react-vite,chrome-extension}/templates/harness-setup.ts` and `src/scaffold/harness-only/templates/{react-vite,chrome-extension,generic}-skeleton.ts`.
-- [ ] "Full dual-harness:" -> "Full dual-provider:" in `src/options/{backend,chrome-extension,react-vite,harness-only}/constants/index.ts`; "Choose an AI harness:" -> "Choose an AI provider:" in `src/options/harness-only/index.ts`.
-- [ ] Tests: `harness:` -> `provider:`, `HARNESSES` -> `PROVIDERS` and related local names/comments in `test/filemap-snapshots.test.ts`, `test/parse-emitted.test.ts`, `test/validator-selftest.test.ts`, `test/helpers/{beaver-params,scaffold-fixture}.ts`.
-- [ ] Assets (while `harness-assets/` is still in dev's scope): "provider-neutral path" in `harness-assets/scripts/agent-guard-core.mjs:45`; "The provider runs this on every user prompt" in `harness-assets/scripts/docs-first-reminder.sh:4`. These two lines are the only hits in the assets directory.
-- [ ] Run `npx tsx test/helpers/regen-dogfood.ts`, then `npx vitest run -u`, and review the diffs below.
+- [x] Confirm Gate 0 in `00-overview.md` is satisfied, then read `.beaver/docs/features/ai-harness/ai-harness.spec.en.md`.
+- [x] `src/scaffold/shared/harness-setup.ts`: rename field, destructured local and comparisons `harness` -> `provider`; change provider-sense comments ("harness mode", "both harnesses", "harness-neutral", "harness includes claude/codex", "Claude harness is included"). Keep the path `plans/neutral-canonical-harness/` in comments (real archive slug).
+- [x] Rename `aiToHarness` -> `aiToProvider` and the `harness:` argument in `src/scaffold/{react-vite,chrome-extension}/templates/harness-setup.ts` and `src/scaffold/harness-only/templates/{react-vite,chrome-extension,generic}-skeleton.ts`.
+- [x] "Full dual-harness:" -> "Full dual-provider:" in `src/options/{backend,chrome-extension,react-vite,harness-only}/constants/index.ts`; "Choose an AI harness:" -> "Choose an AI provider:" in `src/options/harness-only/index.ts`.
+- [x] Tests: `harness:` -> `provider:`, `HARNESSES` -> `PROVIDERS` and related local names/comments in `test/filemap-snapshots.test.ts`, `test/parse-emitted.test.ts`, `test/validator-selftest.test.ts`, `test/helpers/{beaver-params,scaffold-fixture}.ts`.
+- [x] Assets (while `harness-assets/` is still in dev's scope): "provider-neutral path" in `harness-assets/scripts/agent-guard-core.mjs:45`; "The provider runs this on every user prompt" in `harness-assets/scripts/docs-first-reminder.sh:4`. These two lines are the only hits in the assets directory.
+- [x] Run `npx tsx test/helpers/regen-dogfood.ts`, then `npx vitest run -u`, and review the diffs below.
 
 ## Verify
 

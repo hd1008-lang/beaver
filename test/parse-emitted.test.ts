@@ -9,7 +9,7 @@ import { beaverParams } from './helpers/beaver-params';
 
 const files = buildHarnessFileMap({
   ...beaverParams,
-  harness: 'both',
+  provider: 'both',
   testing: {
     testWriterAgent: '# test-writer\n\nplaceholder test-writer agent body.\n',
     testAuthorSkill: '# test-author skill\n\nplaceholder test-author skill body.\n',

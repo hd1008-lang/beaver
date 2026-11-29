@@ -75,7 +75,7 @@ const menuAI = async (cart: Cart): Promise<void> => {
 
   (cart as HarnessOnlyCore).ai = await selectFromMenu(
     HARNESS_MENU_AI,
-    "Choose an AI harness:"
+    "Choose an AI provider:"
   );
 };
 

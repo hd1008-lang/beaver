@@ -64,7 +64,7 @@ export function checkWritePermission(agentType, filePath, cwd) {
   const allowedPrefixes = WRITE_SCOPES[agentType];
 
   // Always allow an agent to write its own memory directory (implicit, even for read-only agents).
-  // Memory lives at the harness-neutral path .agents/memory/<agentType>/.
+  // Memory lives at the provider-neutral path .agents/memory/<agentType>/.
   const memoryPrefix = `.agents/memory/${agentType}/`;
   if (rel.startsWith(memoryPrefix)) {
     return { decision: 'allow' };

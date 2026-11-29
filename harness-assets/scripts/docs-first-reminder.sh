@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # UserPromptSubmit hook: inject a docs-first reminder when the prompt mentions
 # a documented feature/flow/domain topic. Silent otherwise to avoid noise.
-# The harness runs this on every user prompt, so the reminder cannot be skipped.
+# The provider runs this on every user prompt, so the reminder cannot be skipped.
 payload="$(cat)"
 
 # Keep in sync with feature folders under docs/features/ + key domain nouns.

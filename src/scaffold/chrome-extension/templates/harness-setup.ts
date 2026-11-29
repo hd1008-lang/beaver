@@ -286,7 +286,7 @@ If a step fails twice and the cause isn't fixable right now (missing info, needs
 // File map
 // ---------------------------------------------------------------------------
 
-const aiToHarness = (ai: ChromeExtensionCore['ai']): 'claude' | 'codex' | 'both' => {
+const aiToProvider = (ai: ChromeExtensionCore['ai']): 'claude' | 'codex' | 'both' => {
   if (ai === 'CODEX') return 'codex';
   if (ai === 'BOTH') return 'both';
   return 'claude';
@@ -297,7 +297,7 @@ export const getHarnessFileMap = (cart: ChromeExtensionCore): FileMap =>
     projectName: cart.projectName,
     slug: projectSlug(cart),
     productDescription: cart.productDescription,
-    harness: aiToHarness(cart.ai),
+    provider: aiToProvider(cart.ai),
     baseDir,
     flowEnum: flowEnum(cart),
     layerEnum: layerEnum(cart),

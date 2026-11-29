@@ -424,7 +424,7 @@ You are the test-writing agent for ${cart.projectName}. You write ONLY under \`t
 // File map
 // ---------------------------------------------------------------------------
 
-const aiToHarness = (ai: ReactViteCore['ai']): 'claude' | 'codex' | 'both' => {
+const aiToProvider = (ai: ReactViteCore['ai']): 'claude' | 'codex' | 'both' => {
   if (ai === 'CODEX') return 'codex';
   if (ai === 'BOTH') return 'both';
   return 'claude'; // CLAUDE (and any unrecognized value) → claude
@@ -436,7 +436,7 @@ export const getHarnessFileMap = (cart: ReactViteCore): FileMap => {
     projectName: cart.projectName,
     slug: projectSlug(cart),
     productDescription: cart.productDescription,
-    harness: aiToHarness(cart.ai),
+    provider: aiToProvider(cart.ai),
     baseDir,
     flowEnum: flowEnum(cart),
     layerEnum: layerEnum(cart),

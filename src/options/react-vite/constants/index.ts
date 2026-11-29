@@ -137,7 +137,7 @@ export const REACT_MENU_AI: MenuOptions = {
   both: {
     display: "Both (Claude + Codex)",
     value: "BOTH",
-    description: "Full dual-harness: .claude/ + .codex/ + feature docs structure",
+    description: "Full dual-provider: .claude/ + .codex/ + feature docs structure",
     disabled: false,
   },
 };

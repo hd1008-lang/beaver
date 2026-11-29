@@ -5,7 +5,7 @@ import { MENU_OPTIONS_LEVEL_1 } from '@src/constants';
 
 // Non-interactive scaffold entry point for CI. Not run through the interactive
 // menu — a full-featured hardcoded cart exercises every pinned dependency
-// (router + zustand + query + tailwind + biome, harness both, testing on).
+// (router + zustand + query + tailwind + biome, provider both, testing on).
 // Usage: npx tsx test/helpers/scaffold-fixture.ts <absolute-target-path>
 //
 // scaffoldReactVite resolves projectName relative to process.cwd() (it's a

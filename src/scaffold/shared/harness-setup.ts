@@ -4,7 +4,7 @@ import { FileMap } from '@src/scaffold/utils';
 // Project-type-agnostic pieces of the AI harness (docs knowledge base, docs
 // tooling, settings, docs skill, docs-writer agent, memory seeds).
 // Canonical project content now lives in AGENTS.md (harness-assets/AGENTS.md) —
-// emitted for every harness mode. CLAUDE.md (claude/both modes only) is a thin
+// emitted for every provider mode. CLAUDE.md (claude/both modes only) is a thin
 // adapter asset (harness-assets/CLAUDE.md) importing it via `@AGENTS.md`.
 // Project-specific pieces (projectSections/extraRoutingRows body, conventions
 // skill, dev agent, test-writer) are rendered by each project type and passed
@@ -107,9 +107,9 @@ export interface HarnessParams {
   projectName: string;
   slug: string;
   productDescription: string;
-  /** Which harness(es) to emit. Callers map cart.ai → this field.
-   *  'claude' = .claude/ only; 'codex' = .codex/ only; 'both' = full dual harness. */
-  harness: 'claude' | 'codex' | 'both';
+  /** Which provider(s) to emit. Callers map cart.ai → this field.
+   *  'claude' = .claude/ only; 'codex' = .codex/ only; 'both' = both providers. */
+  provider: 'claude' | 'codex' | 'both';
   /** Directory prefix for harness files, e.g. '.beaver' for beaver's dogfood, '' for scaffolded projects. Defaults to ''. */
   baseDir?: string;
   flowEnum: string[];
@@ -159,10 +159,10 @@ const TEST_WRITER_DEF: AgentDef = {
 // ---------------------------------------------------------------------------
 
 export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
-  const { projectName, slug, flowEnum, layerEnum, harness, baseDir = '' } = params;
+  const { projectName, slug, flowEnum, layerEnum, provider, baseDir = '' } = params;
 
-  const wantClaude = harness === 'claude' || harness === 'both';
-  const wantCodex  = harness === 'codex'  || harness === 'both';
+  const wantClaude = provider === 'claude' || provider === 'both';
+  const wantCodex  = provider === 'codex'  || provider === 'both';
 
   // Selective baseDir application: only knowledge-base paths (plans/, docs/,
   // backlog/, scripts/) move under baseDir (e.g. '.beaver' for this repo's own
@@ -243,7 +243,7 @@ export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
   // Includes: docs tooling, agent-guard-core (imported by both adapters),
   // docs-first-reminder.sh (both hooks.json and settings.json reference it),
   // and the knowledge base (plans/, backlog/, docs/).
-  // All shared scripts live in top-level scripts/ — harness-neutral, no .claude/ prefix.
+  // All shared scripts live in top-level scripts/ — provider-neutral, no .claude/ prefix.
   const shared: FileMap = [
     {
       relativePath: kb('scripts/_docs-shared.mjs'),
@@ -275,7 +275,7 @@ export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
       relativePath: kb('scripts/agent-guard-core.mjs'),
       content: interpolate(readAsset('scripts/agent-guard-core.mjs'), { writeScopesJson: scopesJson }),
     },
-    // audit-log.mjs is imported by all deny call sites across both harnesses (phase 05).
+    // audit-log.mjs is imported by all deny call sites across both providers (phase 05).
     { relativePath: kb('scripts/audit-log.mjs'), content: readAsset('scripts/audit-log.mjs') },
     // ── Knowledge base ──────────────────────────────────────────────────────
     { relativePath: kb('plans/README.md'), content: readAsset('plans/README.md') },
@@ -290,7 +290,7 @@ export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
       }),
     },
     ...params.seedDocs.map((f) => ({ ...f, relativePath: kb(f.relativePath) })),
-    // AGENTS.md is the canonical project document — emitted for every harness
+    // AGENTS.md is the canonical project document — emitted for every provider
     // mode (claude/codex/both). CLAUDE.md (claudeOnly, below) is a thin adapter
     // importing it via `@AGENTS.md`. AGENTS.md itself is a tool-discovery path
     // and always stays bare at root, even though it references baseDir-prefixed
@@ -306,7 +306,7 @@ export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
         ...kbDirTokens,
       }),
     },
-    // harness-neutral: emitted for claude, codex, and both. .agents/ is a
+    // provider-neutral: emitted for claude, codex, and both. .agents/ is a
     // tool-discovery path — always bare, never baseDir-prefixed.
     { relativePath: '.agents/memory/dev/MEMORY.md', content: memorySeed('dev') },
     { relativePath: '.agents/memory/docs-writer/MEMORY.md', content: memorySeed('docs-writer') },
@@ -314,7 +314,7 @@ export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
     { relativePath: '.agents/memory/advisor/MEMORY.md', content: memorySeed('advisor') },
   ];
 
-  // ── CLAUDE-ONLY — emitted only when harness includes claude ─────────────────
+  // ── CLAUDE-ONLY — emitted only when provider includes claude ─────────────────
   // Includes: CLAUDE.md, .claude/settings.json, .claude/scripts/agent-guard.mjs
   // (the Claude adapter — the only script that stays in .claude/scripts/),
   // .claude/agents/*.md, .claude/skills/.
@@ -396,7 +396,7 @@ export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
     },
   ] : [];
 
-  // ── CODEX-ONLY — emitted only when harness includes codex ──────────────────
+  // ── CODEX-ONLY — emitted only when provider includes codex ──────────────────
   // Includes: .codex/hooks.json, .codex/agents/*.toml,
   // .agents/skills/ twins (real files — no symlinks), and the Codex-specific
   // hook scripts under .codex/scripts/ (hooks.json references them via git rev-parse).
@@ -456,7 +456,7 @@ export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
 
   if (params.testing) {
     // test-writer is Claude-specific (agent .md file + memory seed + skill).
-    // Only emit if the Claude harness is included.
+    // Only emit if the Claude provider is included.
     if (wantClaude) {
       files.push(
         { relativePath: '.claude/agents/test-writer.md', content: params.testing.testWriterAgent },
