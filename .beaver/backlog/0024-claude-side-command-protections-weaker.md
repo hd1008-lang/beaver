@@ -25,7 +25,7 @@ Verify against current Claude Code docs whether `denyRead` is inert without `san
 
 ## Resolution
 
-Resolved 2026-11-29 by plan 0022 (`plans/claude-command-guard/`), as accident prevention, not a security boundary.
+Resolved 2026-11-29 by plan 0022 (`plans/.archive/claude-command-guard/`), as accident prevention, not a security boundary.
 
 - **Layer 1, native rules** in `kit-assets/.claude/settings.json`: deny 9 to 31 (9 `Bash(git ...)`, 9 identical `PowerShell(git ...)`, 13 `Read(...)` secret rules); ask 3 to 9 (PowerShell curl, wget, Invoke-WebRequest, Invoke-RestMethod, iwr, irm). Network stays `ask`, native only. `hooks` apart from the new entry and `sandbox` untouched.
 - **Layer 2, PreToolUse hook** `command-guard.mjs` (adapter) over `command-guard-core.mjs` (pure tokenising checker, dialects `bash` and `powershell`), registered for `Bash|PowerShell` in exec form (`args` with `${CLAUDE_PROJECT_DIR}`). It catches the spellings native prefixes miss (`git -C p push`, wrappers, chains, nested shells), shell secret reads and environment dumps; denials are written to `.agents/audit.log` with a fixed reason, never the command text.

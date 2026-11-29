@@ -2,7 +2,7 @@
 id: "0026"
 title: "Generated .gitignore does not ignore .env.production and .env.staging"
 status: open
-source: plans/claude-command-guard/04-docs-and-close.md
+source: plans/.archive/claude-command-guard/04-docs-and-close.md
 severity: low
 created: 2026-11-29
 ---

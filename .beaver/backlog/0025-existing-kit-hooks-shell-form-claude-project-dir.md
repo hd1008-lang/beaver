@@ -2,7 +2,7 @@
 id: "0025"
 title: "Existing kit hooks use shell-form $CLAUDE_PROJECT_DIR"
 status: open
-source: plans/claude-command-guard/03-hook-activation.md
+source: plans/.archive/claude-command-guard/03-hook-activation.md
 severity: medium
 created: 2026-11-29
 ---
