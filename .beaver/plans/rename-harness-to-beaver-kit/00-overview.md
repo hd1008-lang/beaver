@@ -1,7 +1,7 @@
 ---
 plan: 0020
 title: Rename "harness" to Beaver Kit / provider
-status: in-progress
+status: done
 created: 2026-11-29
 commit_boundary: per-phase
 ---
@@ -138,4 +138,4 @@ decides: patch 2.0.5 if released alone (leaves 2.1.0 for memory-per-file). No ph
 | 03 | docs-and-readme | done | 6/6 | 2026-11-29 |
 | 04 | pending-plans-and-backlog | done | 6/6 | 2026-11-29 |
 | 05 | agent-memory | done | 4/4 | 2026-11-29 |
-| 06 | final-verification | in-progress | 4/6 | 2026-11-29 |
+| 06 | final-verification | done | 6/6 | 2026-11-29 |

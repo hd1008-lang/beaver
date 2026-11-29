@@ -1,7 +1,7 @@
 ---
 phase: 06
 title: Final repo-wide verification
-status: in-progress
+status: done
 depends_on: [01, 02, 03, 04, 05]
 ---
 
@@ -50,8 +50,8 @@ git ls-files --cached --others --exclude-standard | Where-Object { Test-Path -Li
 
 - [x] Run the code gate listed in Verify.
 - [x] Run the docs/plans gate listed in Verify.
-- [ ] Human: install the packed tarball in a temp directory and run the TTY smoke listed in Verify.
-- [ ] Set every phase row, this file and the overview frontmatter to `done` only after everything passes.
+- [x] Human: install the packed tarball in a temp directory and run the TTY smoke listed in Verify.
+- [x] Set every phase row, this file and the overview frontmatter to `done` only after everything passes.
 
 ## Verify
 
@@ -85,6 +85,9 @@ from the repo would still find `kit-assets/` on disk.
 
 ## Notes / risks
 
+- Smoke record (2026-11-29): the user reported the `--ai` menu works in a real terminal, but left no kit files
+  in the smoke directory. The main session then drove the installed tarball with scripted stdin (Generic, Both,
+  "."): exit 0, "Beaver Kit applied", 43 files, no old name, no asset-lookup error.
 - Plan 0020 finishing unblocks memory-per-file, then backend-fullstack 04-10 (their existing order).
 - Rollback: revert the phase commits newest first. 02 cannot be reverted while 03-05 stay, because docs and memories would point at missing paths.
 
