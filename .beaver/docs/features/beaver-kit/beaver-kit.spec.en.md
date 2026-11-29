@@ -6,39 +6,38 @@ layer: scaffold
 status: active
 lang: en
 related: [architecture/agent-workflow.en.md, features/kit-only/kit-only.spec.en.md]
-keywords: [agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex]
+keywords: [agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, kitscaffold, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex]
 updated: 2026-11-29
 ---
 
 # Beaver Kit Generation — Feature Spec
 
 ## Context
-Scaffolded projects ship with an optional Beaver Kit (menu "Choose an AI setup"). Available for react-vite AND chrome-extension project types. The kit is also available for existing projects via the "Apply Beaver Kit" feature (kit-only mode).
+Scaffolded projects ship with an optional Beaver Kit (menu "Choose an AI setup"). The kit is emitted by react-vite and chrome-extension when that menu is set to Claude. It is also applied to existing projects through "Apply Beaver Kit" (kit-only), which always emits it. Backend Node asks the same AI question and product description, but its scaffold does not call `buildKitFileMap` today, so it emits no kit. Fullstack asks the same questions and then stops with "Backend scaffolding is not implemented yet."
 
-The kit scaffolds a full agent workflow including docs (long-lived WHAT), plans (HOW/when phases), and backlog (deferred work), plus all supporting tooling and agent definitions wired into provider-specific files (AGENTS.md for all modes, CLAUDE.md adapter for Claude/both).
+The kit scaffolds a full agent workflow including docs (long-lived WHAT), plans (HOW/when phases), and backlog (deferred work), plus all supporting tooling and agent definitions. `AGENTS.md` is the canonical, vendor-neutral entry point; the `CLAUDE.md` adapter imports it for Claude Code.
 
-Tool providers (Claude Code, Codex) auto-discover kit metadata at the repository root only. Certain paths (`.claude/`, `.codex/`, `.agents/`, `AGENTS.md`, `CLAUDE.md`) must remain at root because they are immovable tool-discovery paths. Knowledge-base paths (`plans/`, `docs/`, `backlog/`, `scripts/`) are movable via the `{{baseDir}}` token — beaver's dogfood places them under `.beaver/` for a cleaner root, and scaffolded projects do the same (baseDir='.beaver') by default.
+Claude Code auto-discovers kit metadata at the repository root only. Certain paths (`.claude/`, `AGENTS.md`, `CLAUDE.md`) must remain at root because they are immovable tool-discovery paths. `.agents/` also stays at root, but it is not a discovery path: its location is hardcoded in `_docs-shared.mjs` (MEMORY_DIR), `agent-guard-core.mjs`, `audit-log.mjs` and the kit-only writer, and moving it would strand memory in existing projects. Knowledge-base paths (`plans/`, `docs/`, `backlog/`, `scripts/`) are movable via the `{{baseDir}}` token — beaver's dogfood places them under `.beaver/` for a cleaner root, and scaffolded projects do the same (baseDir='.beaver') by default.
 
 ## Root Cause / Key Finding
 The kit was originally react-vite-only and leaked unselected options (Zustand in the BPR diagram, an always-present test-writer agent, routing/state docs enums) into generated files — noisy context for the downstream agent.
 
 The scaffolded agent workflow had no story-level planning or blocker-tracking. When agents hit problems during execution, they would retry indefinitely instead of parking the work and moving on — a token-wasting anti-pattern with no central home for deferred work.
 
-Prior kit design treated CLAUDE.md as the canonical entry point and required Codex users to read it first via a pointer — a Claude-centric bias at odds with vendor neutrality.
+Prior kit design treated CLAUDE.md as the canonical entry point — a Claude-centric bias at odds with vendor neutrality.
 
 ## Solution / Pattern
 
 ### Root-Discovery Constraint (Immovable Paths)
 
-Tool providers (Claude Code, Codex, and agent providers in general) auto-discover kit metadata at the **repository root only**. These paths **must always stay at root** and cannot be moved, nested, or prefixed:
+Tool providers (Claude Code, and agent providers in general) auto-discover kit metadata at the **repository root only**. These paths **must always stay at root** and cannot be moved, nested, or prefixed:
 
 - **Claude Code auto-discovery:** reads `CLAUDE.md`, `.claude/settings.json`, `.claude/agents/`, `.claude/skills/`, `.claude/scripts/` from root
-- **Codex auto-discovery:** reads `AGENTS.md` (entry point), `.codex/hooks.json`, `.codex/agents/`, `.codex/scripts/` from root
-- **Agent memory:** `.agents/memory/` and `.agents/skills/` (shared across both providers, read-only for stateless agents)
+- **Agent memory (hardcoded, not discovered):** `.agents/memory/` stays at root and is never baseDir-prefixed, because its path is hardcoded in the scripts named in Context. Moving it would strand memory in existing projects.
 
-These discovery paths are **tool-level requirements**, not configurable. Moving them breaks agent initialization and skill resolution. This constraint applies universally — to beaver itself and every scaffolded project that uses the kit.
+The discovery paths are **tool-level requirements**, not configurable. Moving them breaks agent initialization and skill resolution. `.agents/` must stay at root for the storage reason above. This constraint applies universally — to beaver itself and every scaffolded project that uses the kit.
 
-**Scaffold behavior:** Both beaver and scaffolded projects (via `baseDir = '.beaver'`) emit `.claude/`, `.codex/`, `.agents/`, `AGENTS.md`, and `CLAUDE.md` at the repository root. The `{{baseDir}}` token **never** prefixes these paths.
+**Scaffold behavior:** Both beaver and scaffolded projects (via `baseDir = '.beaver'`) emit `.claude/`, `.agents/`, `AGENTS.md`, and `CLAUDE.md` at the repository root. The `{{baseDir}}` token **never** prefixes these paths.
 
 ### Knowledge-Base Folder Structure (Movable via baseDir)
 
@@ -47,7 +46,7 @@ The kit maintains a **knowledge-base layer** of project-internal documentation a
 - **Beaver's dogfood** (this repo): `{{baseDir}} = '.beaver'` → knowledge-base at `.beaver/plans/`, `.beaver/docs/`, `.beaver/backlog/`, `.beaver/scripts/`
 - **Scaffolded projects:** `{{baseDir}} = '.beaver'` (default) → knowledge-base at `.beaver/plans/`, `.beaver/docs/`, `.beaver/backlog/`, `.beaver/scripts/`, same as beaver
 
-The `{{baseDir}}` token is **selective** — it prefixes only knowledge-base path references in rendered files. Tool-discovery paths remain bare.
+The `{{baseDir}}` token is **selective** — it prefixes only knowledge-base path references in rendered files. Tool-discovery paths and `.agents/` remain bare.
 
 **Rationale for baseDir:**
 1. **Cleaner root:** both beaver and scaffolded projects hide knowledge-base under `.beaver/`, keeping product code (src/, test/, npm scripts) at the top level
@@ -57,14 +56,14 @@ The `{{baseDir}}` token is **selective** — it prefixes only knowledge-base pat
 
 ### Kit Architecture (Vendor-Neutral Canonical)
 
-**AGENTS.md is the canonical document** emitted for **all provider modes** (`claude` | `codex` | `both`), holding:
+**AGENTS.md is the canonical document** emitted with every kit, holding:
 - Behavioral guidelines (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution)
 - Project Overview (`productDescription` + per-type stack/conventions sections)
 - Agent Routing table
 - PARK RULE, MEMORY LIFECYCLE, DOCS-FIRST rules
-- Renderer-filled Provider Adapters section (lists capability asymmetries; see Decision 3 below)
+- Provider Adapters section (static text in the asset, lists where Claude Code finds its files; see Decision 3 below)
 
-**CLAUDE.md is a thin adapter** emitted only for `claude` / `both` provider modes, containing:
+**CLAUDE.md is a thin adapter** emitted with every kit, containing:
 - `@AGENTS.md` import directive (first line: Claude Code does not read AGENTS.md natively — see Issue anthropics/claude-code#34235, decided 2026-07-05)
 - Claude-only content: `.claude/skills/` references, `.claude/settings.json` and hook notes
 
@@ -84,7 +83,7 @@ Read-only agents are constrained by their `tools:` allowlist (advisor/scout have
 Each flow asks `Describe your project (one line):` (`src/options/{react-vite,chrome-extension,backend,fullstack,kit-only}/index.ts`). Empty input is rejected with "Description cannot be empty". This **required** field captures a one-line product summary and is rendered into the scaffolded `AGENTS.md` file's `## Project Overview` section as the opening sentence.
 
 **Behavior:**
-- Capture: asked in each flow's menu. There is no "Enable Beaver Kit" choice. The kit is chosen in the "Choose an AI setup" menu (values CLAUDE, CODEX, BOTH). react-vite, chrome-extension, backend and fullstack ask the description only when that choice is not "Not Using". kit-only ("Choose an AI provider:") always asks it, since `KIT_MENU_AI` has no "Not Using" option.
+- Capture: asked in each flow's menu. There is no "Enable Beaver Kit" choice. The kit is chosen in the "Choose an AI setup" menu (values `NOT_USING`, `CLAUDE`). react-vite, chrome-extension, backend and fullstack ask the description only when that choice is not "Not Using". kit-only asks no AI question at all: it always asks the description and always emits the kit.
 - Render: In the generated AGENTS.md, the `## Project Overview` section begins with the product description on its first line, followed by the project architecture/stack details.
 - Example: User enters "B2B invoicing dashboard for SMEs" → `## Project Overview` opens with "B2B invoicing dashboard for SMEs" followed by the technology summary.
 - Applies to: All project types where Beaver Kit is offered (react-vite, chrome-extension, kit-only skeletons, and future project types).
@@ -110,6 +109,7 @@ Agents are defined declaratively in a single source-of-truth table (`AGENTS` at 
 - **Validators**: 
   - `validate-structure.mjs` (sibling to lint-docs-frontmatter.mjs) checks that emitted agents' `tools` lists respect their `writeScope` (read-only agents have no write tools; others have write tools if allowed).
   - `validate-plans.mjs` is a plan/backlog consistency checker emitted by `buildKitFileMap`, performing four checks: (A) the ordered phases table in `00-overview.md` matches frontmatter `status` values from each phase file, staying synchronized; (B) warning when a plan is all-done but not yet archived; (C) validating backlog ID format and monotonic ordering (4-digit zero-padded, e.g., `backlog/0001`, `backlog/0042`); (D) verifying bidirectional links between `status: blocked` phases and their corresponding `backlog/<id>` entries (each blocked phase must link to a backlog entry, and each entry's `source:` must point back).
+  - `validate-structure.mjs` reads `.claude/agents/` and exits 1 when it cannot. Every render emits that directory, so the check is always met.
 
 **Why this design:**
 The minimality trade-off: agent registries can grow unbounded with features (roles, teams, approval workflows). This schema intentionally stays to 4 fields and reverses the earlier "no project-type registry" decision ONLY for agents, because:
@@ -135,21 +135,9 @@ The **park rule** (wired into CLAUDE.md and agent definitions) stops token-wasti
 
 Backlog files live at `backlog/<NNNN>-<slug>.md` (`NNNN` zero-padded to 4 digits) with frontmatter (`id`, `status: open|resolved|wontfix`, `source`, `severity`, `created`) and body sections: **Symptom**, **Tried**, **Why parked**, **Suggested direction**. When revived, the planner reads it and produces fresh phases under `plans/`.
 
-## Provider Choice Option
-
-When Beaver Kit is enabled, users select which provider(s) to generate: **Claude**, **Codex**, or **Both**.
-
-The `provider` field in `KitParams` accepts `'claude' | 'codex' | 'both'`, controlling which file sets are emitted by `buildKitFileMap`:
-
-- `'claude'` — Claude provider only: CLAUDE.md, .claude/settings.json, .claude/agents/*.md, .claude/scripts/agent-guard.mjs
-- `'codex'` — Codex provider only: AGENTS.md, .codex/, .agents/skills/, Codex-specific hook scripts
-- `'both'` — Full dual-provider: both sets above
-
-Shared files are emitted for any provider choice: docs tooling, build-memory-index.mjs, agent-guard-core.mjs, docs-first-reminder.sh, .agents/memory/, knowledge base (plans/, backlog/, docs/).
-
 ## Shared Kit Output
 
-**Emitted for any provider choice** (`'claude'`, `'codex'`, or `'both'`). Knowledge-base paths use the `{{baseDir}}` token for selective prefixing; tool-discovery paths stay bare at root.
+**Always emitted.** Knowledge-base paths use the `{{baseDir}}` token for selective prefixing; tool-discovery paths and `.agents/` stay bare at root.
 
 **Folder layout:**
 - **Beaver's dogfood** (`baseDir = '.beaver'`): `.beaver/plans/`, `.beaver/docs/`, `.beaver/backlog/`, `.beaver/scripts/`
@@ -157,7 +145,7 @@ Shared files are emitted for any provider choice: docs tooling, build-memory-ind
 
 | File / Directory | Purpose |
 |---|---|
-| `AGENTS.md` (root) | Canonical Beaver Kit entry point for all modes; holds behavioral guidelines, project overview, agent routing, PARK RULE, MEMORY LIFECYCLE, DOCS-FIRST rules, and renderer-filled provider-adapter notes |
+| `AGENTS.md` (root) | Canonical Beaver Kit entry point; holds behavioral guidelines, project overview, agent routing, PARK RULE, MEMORY LIFECYCLE, DOCS-FIRST rules, and the static Provider Adapters notes |
 | `.beaver/plans/README.md` | Plan artifact guide and lifecycle documentation |
 | `.beaver/backlog/README.md` | Backlog artifact guide (append-only log of deferred work) |
 | `.beaver/docs/README.md` | Docs knowledge-base guide |
@@ -171,13 +159,12 @@ Shared files are emitted for any provider choice: docs tooling, build-memory-ind
 | `.beaver/scripts/validate-structure.mjs` | Validator: checks agents' `tools` lists respect `writeScope` constraints + per-file memory checks (frontmatter, entry and per-agent budgets, stale index, legacy WARN; see "Agent Memory Lifecycle") |
 | `.beaver/scripts/validate-plans.mjs` | Validator: checks plan/backlog consistency (ordered phases, bidirectional links, backlog ID format) |
 | `.beaver/scripts/docs-first-reminder.sh` | Hook script; logs reminder to read docs before opening source files (triggered by symbol name) |
-| `.beaver/scripts/agent-guard-core.mjs` | Core ACL implementation; imported by both Claude (`agent-guard.mjs`) and Codex (`agent-guard-codex.mjs`) adapters |
+| `.beaver/scripts/agent-guard-core.mjs` | Core ACL implementation; imported by the Claude adapter `.claude/scripts/agent-guard.mjs` |
 | `.agents/memory/<agent>/` (root) | Per-agent memory: a generated `MEMORY.md` index (empty on first run) plus one `<slug>.md` per fact (`dev`, `docs-writer`, `planner`, `advisor`, and optionally `test-writer`) — see "Agent Memory Lifecycle" |
-| `.agents/skills/<slug>-memory-retro/SKILL.md` (root) | Memory retro skill: one fate per entry (delete stale, delete recorded elsewhere, promote, keep, merge) |
 
-## Claude Provider Output
+## Claude Code Output
 
-**Emitted when** `provider: 'claude'` or `provider: 'both'` (in addition to Shared Kit Output).
+**Always emitted** (see Shared Kit Output).
 
 | File / Directory | Purpose |
 |---|---|
@@ -192,12 +179,13 @@ Shared files are emitted for any provider choice: docs tooling, build-memory-ind
 | `.claude/agents/test-writer.md` | Test-writer agent (optional, only if testing framework selected) |
 | `.claude/skills/<slug>-conventions/SKILL.md` | Conventions skill (real file; Claude reads from `.claude/skills/`) |
 | `.claude/skills/<slug>-docs/SKILL.md` | Docs skill (real file; Claude reads from `.claude/skills/`) |
+| `.claude/skills/<slug>-memory-retro/SKILL.md` | Memory retro skill: one fate per entry (delete stale, delete recorded elsewhere, promote, keep, merge) |
 
 ### Agent Memory Lifecycle
 
 Agent memory is SHORT-TERM, one fact per file, with a generated index. Decision source: `.beaver/plans/memory-per-file/00-overview.md` (locked decisions 1-4). Implementation: `kit-assets/scripts/_docs-shared.mjs`, `build-memory-index.mjs`, `validate-structure.mjs`. Scaffolded kits use the same `baseDir = '.beaver'`, so commands read `node .beaver/scripts/...` in both beaver and scaffolded projects.
 
-- **Layout**: `.agents/memory/<agent>/` (`.agents/` is a tool-discovery path, never baseDir-prefixed). `MEMORY.md` is a GENERATED index and is never hand-edited. Each fact is one `<slug>.md`. The slug is lowercase kebab-case by convention (`^[a-z0-9][a-z0-9-]*$`); the validator does not check filenames against that regex, only that `name` equals the slug.
+- **Layout**: `.agents/memory/<agent>/` (`.agents/` is hardcoded at root, is not a tool-discovery path, and is never baseDir-prefixed). `MEMORY.md` is a GENERATED index and is never hand-edited. Each fact is one `<slug>.md`. The slug is lowercase kebab-case by convention (`^[a-z0-9][a-z0-9-]*$`); the validator does not check filenames against that regex, only that `name` equals the slug.
 - **Entry frontmatter** (flat; parsed by `parseFrontmatter()`): `name` equals the filename slug; `description` is one line of at most 150 chars; `type` is `gotcha`, `decision`, `feedback` or `reference`; `keywords` is an inline array of 1–8 lowercase terms; `updated` is `YYYY-MM-DD`. The body follows. Entries are at most 60 lines.
 - **Index line**: `renderMemoryIndex()` writes a title, the generated-marker line, then one `- [slug](slug.md) — description — \`kw1, kw2\`` per entry, sorted by slug, with no timestamps. Zero entries renders `_(no entries yet)_`. A `MEMORY.md` without the marker line is legacy.
 - **Generation**: `node .beaver/scripts/build-memory-index.mjs [agent]` rewrites each agent's index. It never overwrites a legacy `MEMORY.md`; it logs `skip <agent>: legacy MEMORY.md — run memory-retro`. Migrating an agent therefore ends with the agent replacing its `MEMORY.md` with the marker header, then running the script.
@@ -206,7 +194,7 @@ Agent memory is SHORT-TERM, one fact per file, with a generated index. Decision 
 - **Write protocol**: an agent updates an existing entry before creating a new one, keeps one fact per file, and reruns the index script. An agent without Bash says in its report that the script must be rerun.
 - **advisor writes nothing**: it returns complete entry text, or exact update and delete instructions, in its report. The main session applies them under `.agents/memory/advisor/` and reruns the script. Why: `memory: project` most likely made Claude Code auto-enable Read, Write and Edit for the agent (known only from a docs summary, not verified here). Observed: after that key was dropped, a fresh advisor run on 2026-11-29 showed neither Write nor Edit, and `.claude/agents/advisor.md` lists neither in `tools:`. Writing through Bash would bypass the guard.
 - **Guard**: within `.agents/memory`, each kit agent in `WRITE_SCOPES` may write only its own `.agents/memory/<agent>/` prefix (`kit-assets/scripts/agent-guard-core.mjs:44-49`). Agents outside `WRITE_SCOPES` and the main session (no agent type) pass without a check.
-- **No native memory**: the Claude agent files carry no `memory:` key. Claude's native agent memory sits outside the guard, so all providers use `.agents/memory/`.
+- **No native memory**: the Claude agent files carry no `memory:` key. Claude's native agent memory sits outside the guard, so the kit keeps memory under `.agents/memory/`.
 - **Validator** (`validate-structure.mjs`, run as `node .beaver/scripts/validate-structure.mjs`):
   - Per entry: frontmatter present; `name` equals the slug; `description` present (error) and at most 150 chars (warn); `type` in the enum (error); `keywords` 1–8 lowercase terms (error); `updated` as `YYYY-MM-DD` (error); the whole file, frontmatter included (`lineCount` in `readMemoryEntries()`), over 60 lines warns, at 120 errors.
   - Per agent: over 60 entries warns, at 120 errors. Both suggest the retro.
@@ -220,75 +208,54 @@ Agent memory is SHORT-TERM, one fact per file, with a generated index. Decision 
 - **Retro triggers**: (a) the emitted `<slug>-memory-retro` skill, when the validator warns or on request; (b) plan archival, per `plans/README.md`.
 - **Seed**: `.agents/memory/_seed.md` is the empty generated-index header, so a new agent starts with `_(no entries yet)_`.
 
-## Codex Provider Output
-
-**Emitted when** `provider: 'codex'` or `provider: 'both'` (in addition to Shared Kit Output).
-
-| File / Directory | Purpose |
-|---|---|
-| `.codex/hooks.json` | Codex hook configuration (PreToolUse, PostToolUse handlers) |
-| `.codex/agents/dev.toml` | Dev agent (project-specific) |
-| `.codex/agents/docs-writer.toml` | Docs-writer agent |
-| `.codex/agents/planner.toml` | Planner agent |
-| `.codex/agents/advisor.toml` | Advisor agent |
-| `.codex/agents/scout.toml` | Scout agent |
-| `.agents/skills/<slug>-conventions/SKILL.md` | Conventions skill (real file; Codex reads from `.agents/skills/`) |
-| `.agents/skills/<slug>-docs/SKILL.md` | Docs skill (real file; Codex reads from `.agents/skills/`) |
-| `.agents/skills/<slug>-memory-retro/SKILL.md` | Memory hygiene skill twin |
-| `.codex/scripts/agent-guard-codex.mjs` | Codex adapter; enforces agent `writeScope` boundaries via PreToolUse hook |
-| `.codex/scripts/codex-subagent-start.mjs` | Codex hook handler for SubagentStart events (agent identity reconstruction) |
-| `.codex/scripts/codex-subagent-stop.mjs` | Codex hook handler for SubagentStop events |
-| `.codex/scripts/codex-permission-guard.mjs` | Codex hook handler for permission enforcement |
-
-**Note:** Skills are real files under `.agents/skills/`, not symlinks — symlinks do not survive npm pack or CI. Both Claude (which reads from `.claude/skills/`) and Codex (which reads from `.agents/skills/`) receive their own copies of the same skills content.
-
-**Codex integration facts** (promoted from dev agent memory, 2026-07-05):
-- `.codex/agents/<name>.toml` fields: `name`, `description`, `developer_instructions` (triple-quoted multiline), optional `sandbox_mode`, `model`.
-- Codex PreToolUse hook payloads contain `turn_id`, `tool_name`, `tool_use_id`, `tool_input`, `session_id`, `cwd`, `hook_event_name`, `model`, `permission_mode` — there is NO equivalent of Claude's `agent_type` field (verified against developers.openai.com/codex/hooks). Agent identity is reconstructed via the SubagentStart/SubagentStop hook scripts instead. The deny response format is the same as Claude's (`hookSpecificOutput.permissionDecision = "deny"`).
-- hooks.json discovery is at `<repo>/.codex/hooks.json`; no project-root env var is documented — hook commands use `$(git rev-parse --show-toplevel)`.
-
 ## KitParams Structure
 
 The `KitParams` object (passed from per-type templates to `buildKitFileMap`) carries:
 
 ```typescript
 interface KitParams {
-  projectName: string;           // validated project directory name
+  projectName: string;
+  slug: string;
   productDescription: string;    // required: one-line project summary
-  projectSections: string;       // rendered project-type-specific stack/conventions/architecture body for AGENTS.md
-  extraRoutingRows: string;      // rendered extra agent routing table rows (e.g., test-writer if testing is on)
-  testing: boolean;              // whether a test framework is selected (controls test-writer emission)
-  provider: 'claude' | 'codex' | 'both';  // which provider files to emit
-  baseDir: string;               // prefix for knowledge-base paths ('.beaver' for beaver and scaffolded projects); default '.beaver'
-  seedDocs?: string;             // optional: seed docs passed from project type
-  claudeExtras?: string;         // optional: Claude-only content lines for CLAUDE.md adapter
+  baseDir?: string;              // knowledge-base prefix; buildKitFileMap defaults to ''
+  flowEnum: string[];
+  layerEnum: string[];
+  reminderTrigger: string;
+  projectSections: string;       // project-type stack/conventions/architecture body for AGENTS.md
+  extraRoutingRows: string;      // extra agent routing table rows (e.g., test-writer if testing is on)
+  claudeExtras?: string;         // optional: Claude-only lines appended to the CLAUDE.md adapter; defaults to ''
+  conventionsSkill: string;
+  devAgent: string;
+  seedDocs: FileMap;             // seed docs under docs/features/
+  devWriteScope?: string[];      // overrides dev's writeScope for non-src/-shaped stacks
+  testWriteScope?: string[];
+  testing?: { testWriterAgent: string; testAuthorSkill: string };  // present only when a test framework is selected
 }
 ```
 
 **Field notes:**
-- `baseDir`: Selective prefix for knowledge-base paths (`plans/`, `docs/`, `backlog/`, `scripts/`) only. Tool-discovery paths (`.claude/`, `.codex/`, `.agents/`, AGENTS.md, CLAUDE.md) always render at root regardless of baseDir.
-  - Beaver's dogfood: `baseDir = '.beaver'` → `.beaver/plans/`, `.beaver/docs/`, etc.
-  - Scaffolded projects: `baseDir = '.beaver'` (default) → `.beaver/plans/`, `.beaver/docs/`, etc.
+- `baseDir`: Selective prefix for knowledge-base paths (`plans/`, `docs/`, `backlog/`, `scripts/`) only. Tool-discovery paths (`.claude/`, AGENTS.md, CLAUDE.md) and `.agents/` always render at root regardless of baseDir.
+  - `buildKitFileMap` defaults `baseDir` to `''` (bare paths). The react-vite, chrome-extension and kit-only callers pass `'.beaver'`, so beaver's dogfood and scaffolded projects both use `.beaver/plans/`, `.beaver/docs/`, etc.
   - Knowledge-base is centrally located at `.beaver/` for both beaver and scaffolded projects, keeping root clean
 
-Replaces the pre-0016 `claudeMd: string` field with the split `projectSections` + `extraRoutingRows` + optional `claudeExtras`, enabling per-provider rendering while keeping content (AGENTS.md project sections) neutral.
+The split `projectSections` + `extraRoutingRows` + optional `claudeExtras` replaced the pre-0016 `claudeMd: string` field, keeping the AGENTS.md project sections neutral and the Claude-only content in the adapter.
 
 ## Key Decisions
 
-### 1. AGENTS.md is Canonical for All Modes
-AGENTS.md, the open standard, is emitted for every provider choice and holds all vendor-neutral content (guidelines, project overview, agent routing, rules). This reverses the prior Claude-centric design where CLAUDE.md was treated as primary and Codex users had to read it first via a pointer.
+### 1. AGENTS.md is Canonical
+AGENTS.md, the open standard, is emitted with every kit and holds all vendor-neutral content (guidelines, project overview, agent routing, rules). This reverses the prior design where CLAUDE.md was treated as primary.
 
-**Rationale:** Vendor neutrality; single source of truth for shared knowledge; Codex gets an equally first-class experience.
+**Rationale:** Vendor neutrality; single source of truth for shared knowledge.
 
 ### 2. CLAUDE.md = Thin Adapter
-CLAUDE.md (Claude/both modes only) is a pure adapter: it opens with `@AGENTS.md` (import directive for Claude Code) and then adds Claude-only content. Claude Code does not read AGENTS.md natively (open issue anthropics/claude-code#34235, decided 2026-07-05), so the adapter pattern bridges the gap without requiring Codex to duplicate or bloat AGENTS.md.
+CLAUDE.md is a pure adapter, emitted with every kit: it opens with `@AGENTS.md` (import directive for Claude Code) and then adds Claude-only content. Claude Code does not read AGENTS.md natively (open issue anthropics/claude-code#34235, decided 2026-07-05), so the adapter pattern bridges the gap without duplicating or bloating AGENTS.md.
 
-**Rationale:** Minimal cognitive load; Claude users get one import + Claude-specific notes; Codex users read AGENTS.md directly.
+**Rationale:** Minimal cognitive load; Claude users get one import + Claude-specific notes; shared content stays in one place.
 
-### 3. Per-Provider Capability Asymmetries Live in the Renderer Layer
-Differences between Claude and Codex (e.g., Claude has `permissions.ask`, Codex has PreToolUse hooks; Claude has native agent memory, which beaver does not use (no `memory: project`), so every provider keeps memory under `.agents/memory/`; Claude has `.claude/skills/`, Codex has `.agents/skills/`) are documented in AGENTS.md's "Provider Adapters" section (filled at render time), **never** in the content layer or AGENTS.md token placeholders.
+### 3. Provider Notes Are Static Text in the Asset
+The Claude Code notes in AGENTS.md's "Provider Adapters" section (where Claude Code finds the entry point, subagents, skills, workspace config and the write-scope hook) are static text in `kit-assets/AGENTS.md`. The renderer does not compute them and AGENTS.md has no token placeholder for them. Claude has native agent memory, which beaver does not use (no `memory: project`), so the kit keeps memory under `.agents/memory/`.
 
-**Rationale:** Content stays clean and reusable; provider notes are explicitly scoped and easy to update; no vendor bias in the source data.
+**Rationale:** Content stays clean and reusable; there is a single provider and nothing to switch per render; the notes are easy to update in one place.
 
 ### 4. Agents are ALWAYS Defined Declaratively
 Agents are defined in a minimalist registry (4 fields: name, model, writeScope, memory) with derived constraints (read-only → no write tools, agent-guard parameterized from registry, validator checks consistency). This reverses the "no project-type registry" principle ONLY for agents because the template will host many and hand-maintained copies drift.
@@ -300,33 +267,28 @@ When Beaver Kit is enabled, the user is prompted for a one-line project summary.
 
 **Rationale:** Faster agent onboarding; better decision-making; agents don't have to reverse-engineer the project from source.
 
-### 6. Provider Choice is Selectable
-Users pick Claude, Codex, or Both at scaffold time. The `buildKitFileMap` function is fully dual-provider-aware and emits appropriate file sets per selection.
-
-**Rationale:** Flexibility; future-proofs for new providers; allows teams to test multiple providers in parallel.
-
-### 7. Chrome-extension Gets No Testing Menu
+### 6. Chrome-extension Gets No Testing Menu
 Chrome-extension gets no testing menu (and therefore no test-writer) for now.
 
 **Rationale:** Limited scope; test-writer is react-vite-only until testing patterns stabilize for extensions.
 
-### 8. Backlog as File-Based Append-Only Log
+### 7. Backlog as File-Based Append-Only Log
 Backlog is a file-based append-only log, not GitHub Issues — agents read/write it directly, it travels with git, no network round-trip. Single source of truth to avoid drift.
 
 **Rationale:** Simplicity; agents own the full decision loop; no external dependency; history is preserved locally.
 
-### 9. Park Rule is Mandatory
+### 8. Park Rule is Mandatory
 The park rule is mandatory in the kit-emitted AGENTS.md and agent templates so every user of the kit applies it consistently.
 
 **Rationale:** Token efficiency; blocks infinite retry loops; establishes a shared protocol for blocked work.
 
-### 10. Beaver Dogfoods the Same Kit Shape
+### 9. Beaver Dogfoods the Same Kit Shape
 The beaver repo itself dogfoods the same kit (this docs/ tree, AGENTS.md, CLAUDE.md, .claude/, plans/, backlog/), with CLI-specific enums.
 
 **Rationale:** Eats its own dog food; discovers UX issues early; kit is battle-tested by the dev team.
 
-### 11. Knowledge-Base Paths Are Movable via {{baseDir}} Token
-The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (plans/, docs/, backlog/, scripts/) while keeping tool-discovery paths (`.claude/`, `.codex/`, `.agents/`, AGENTS.md, CLAUDE.md) fixed at root. Both beaver and scaffolded projects use `baseDir = '.beaver'` by default.
+### 10. Knowledge-Base Paths Are Movable via {{baseDir}} Token
+The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (plans/, docs/, backlog/, scripts/) while keeping tool-discovery paths (`.claude/`, AGENTS.md, CLAUDE.md) and `.agents/` fixed at root. Beaver's dogfood and the scaffolded kits (react-vite, chrome-extension, kit-only) pass `baseDir = '.beaver'`.
 
 **Rationale:** 
 - **Consistent structure:** both beaver and scaffolded projects place knowledge-base under `.beaver/` for a cleaner root, keeping product code (`src/`, `test/`, etc.) at the top level.
@@ -350,5 +312,5 @@ The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (pla
 - backlog/README.md
 - plans/README.md
 - docs/architecture/agent-workflow.en.md (parent feature; covers park rule and backlog lifecycle)
-- kit-assets/AGENTS.md (canonical skeleton asset; tokens: projectName, productDescription, projectSections, extraRoutingRows, adapterNotes)
+- kit-assets/AGENTS.md (canonical skeleton asset; tokens: projectName, productDescription, projectSections, extraRoutingRows, plansDir, docsDir, backlogDir, scriptsDir)
 - kit-assets/CLAUDE.md (adapter skeleton asset; tokens: projectName, slug, testAuthorSkillRef, claudeExtras)

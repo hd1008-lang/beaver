@@ -34,10 +34,13 @@ The original scaffold system generated source code *and* kit together, tied to c
 ### Flow (`flowKitOnly`)
 Entry point: `src/options/kit-only/index.ts`. Sequence:
 
-1. **Target Directory**: prompt user for existing directory path; validate it EXISTS (`dirExists()`)
+1. **Target Directory**: prompt user for existing directory path (default `.`); validate it EXISTS (`dirExists()`)
 2. **Project Name**: suggest default (last path segment of directory), allow override; validate format `[a-zA-Z0-9_-]+`
 3. **Project Type**: select from `KIT_MENU_PROJECT_TYPE` (REACT_VITE | CHROME_EXTENSION | GENERIC)
-4. **Scaffold**: call `scaffoldKitOnly(cart)` with `KitOnlyCore` object
+4. **Product description**: `Describe your project (one line):`; required, non-empty. Rendered as the first line of AGENTS.md's `## Project Overview`.
+5. **Scaffold**: call `scaffoldKitOnly(cart)` with `KitOnlyCore` object
+
+There is no AI question. The flow always emits the full kit.
 
 ### Skeleton Templates
 Unlike full scaffold (which selects libraries per cart field), kit-only uses **skeleton templates** — fixed, minimal kit layouts keyed by project type:
@@ -56,7 +59,7 @@ scaffoldKitOnly(cart: Cart)
   2. Pick skeleton template by cart.projectType
   3. Get FileMap from skeleton
   4. Show spinner: "Applying Beaver Kit to <projectName>..."
-  5. Write all files via writeProjectFile(). Exception on rerun: each `.agents/memory/<agent>/MEMORY.md` is created only when missing (atomic 'wx'; only EEXIST is ignored, so an empty file counts as existing); other errors go to the normal error handling
+  5. Write all files via writeProjectFile(), which overwrites existing files. Exception on rerun: each `.agents/memory/<agent>/MEMORY.md` is created only when missing (atomic 'wx'; only EEXIST is ignored, so an empty file counts as existing); other errors go to the normal error handling
   6. Show success + next steps (e.g., "Run: cd <dir> && claude /init")
   7. On error: show failure message, exit(1) — DO NOT cleanup (existing project)
 ```
@@ -70,7 +73,7 @@ In `src/index.ts`:
 
 ## Key Decisions
 
-1. **No library selection** — Kit-only asks only 3 questions (dir, name, type), not 8+ like full scaffold. This is intentional: we assume the user already has an existing codebase with its own choices. Generic skeletons provide starter CLAUDE.md + kit shape; users customize via `claude /init` or manual edits.
+1. **No library selection** — Kit-only asks 4 questions (directory, name, project type, description), not 8+ like full scaffold. It asks no AI question: the kit is always emitted. This is intentional: we assume the user already has an existing codebase with its own choices. Generic skeletons provide starter CLAUDE.md + kit shape; users customize via `claude /init` or manual edits.
 
 2. **Three project types, not unlimited** — REACT_VITE, CHROME_EXTENSION, GENERIC. We don't generate bespoke kits for every possible framework. GENERIC scaffolds a minimal kit and tells the user to run `claude /init` for detailed help.
 
@@ -82,7 +85,7 @@ In `src/index.ts`:
 
 6. **`--ai` shortcut** — Bypasses the main menu entirely. Intended for fast access and scripting (e.g., CI/CD automation). Without it, user sees full menu.
 
-7. **Rerun keeps agent memory** — Rerunning kit-only on a project that already has memory overwrites every kit file except `.agents/memory/<agent>/MEMORY.md`, which is created only when missing, so an existing index (legacy or per-file) is never reset. Covered by `test/kit-only-rerun.test.ts`.
+7. **Rerun keeps agent memory** — Rerunning kit-only on a project that already has memory overwrites every kit file except `.agents/memory/<agent>/MEMORY.md`, which is created only when missing, so an existing index (legacy or per-file) is never reset. Nothing is deleted: a rerun never removes an existing `.codex/` or `.agents/skills/` (left by a pre-3.0.0 kit). Covered by `test/kit-only-rerun.test.ts`, which checks that a pre-existing `.codex/hooks.json` and `.agents/skills/` file survive.
 
 ## Related Files
 - src/constants/index.ts — `KIT_ONLY` in `MENU_OPTIONS_LEVEL_1`

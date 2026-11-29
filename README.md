@@ -259,8 +259,7 @@ When Claude AI setup is selected (for any project type, or via **Apply Beaver Ki
   AGENTS.md            Canonical agent guide (entry point)
   CLAUDE.md            Claude Code adapter (thin @AGENTS.md include)
   .claude/             Claude Code: agents, skills, settings, hooks
-  .codex/              Codex: agents, hooks, scripts
-  .agents/             Shared agent memory + skills
+  .agents/             Shared agent memory
   .beaver/
     docs/              Feature/architecture docs + INDEX.md
     plans/             Resumable multi-phase implementation plans
