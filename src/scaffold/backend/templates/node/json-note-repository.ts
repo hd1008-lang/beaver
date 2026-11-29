@@ -39,17 +39,27 @@ export class JsonNoteRepository implements NoteRepository {
     await this.store.update((data) => ({
       notes: data.notes.map((note) => {
         if (note.id !== id) return note;
-        updated = { ...note, ...input, updatedAt: new Date().toISOString() };
+        // Only title/body can change — id and createdAt are never taken from input.
+        updated = {
+          ...note,
+          title: input.title ?? note.title,
+          body: input.body ?? note.body,
+          updatedAt: new Date().toISOString(),
+        };
         return updated;
       }),
     }));
     return updated;
   }
 
-  async remove(id: string): Promise<void> {
-    await this.store.update((data) => ({
-      notes: data.notes.filter((note) => note.id !== id),
-    }));
+  async remove(id: string): Promise<boolean> {
+    let removed = false;
+    await this.store.update((data) => {
+      const notes = data.notes.filter((note) => note.id !== id);
+      removed = notes.length !== data.notes.length;
+      return { notes };
+    });
+    return removed;
   }
 }
 `;

@@ -3,11 +3,21 @@
 // swapping in MySQL later means changing this file, not any route/middleware.
 export const indexTsTemplate = (hasAuth: boolean): string => `import path from 'node:path';
 import { createApp } from './app';
-import { loadConfig } from './config';
+import { Config, loadConfig } from './config';
 import { JsonStore } from './repositories/json/json-store';
 import { JsonNoteRepository } from './repositories/json/json-note-repository';
 ${hasAuth ? "import { JsonUserRepository } from './repositories/json/json-user-repository';\n" : ''}
-const config = loadConfig();
+// A bad or missing env var is a startup error: print one clear line and exit 1.
+const loadConfigOrExit = (): Config => {
+  try {
+    return loadConfig();
+  } catch (err) {
+    console.error(\`Configuration error: \${err instanceof Error ? err.message : String(err)}\`);
+    process.exit(1);
+  }
+};
+
+const config = loadConfigOrExit();
 
 const notes = new JsonNoteRepository(new JsonStore(config.dbPath, { notes: [] }));
 ${hasAuth
@@ -23,7 +33,13 @@ ${hasAuth ? '  users,\n  jwtSecret: config.jwtSecret,\n' : ''}  corsOrigin: conf
   staticDir: config.staticDir,
 });
 
-const server = app.listen(config.port, () => {
+// Express 5 hands listen errors (e.g. EADDRINUSE) to this callback instead of
+// throwing, so a failed bind must be checked here — never log "listening" blindly.
+const server = app.listen(config.port, (err?: Error) => {
+  if (err) {
+    console.error(\`Failed to start server on port \${config.port}: \${err.message}\`);
+    process.exit(1);
+  }
   console.log(\`Server listening on port \${config.port}\`);
 });
 

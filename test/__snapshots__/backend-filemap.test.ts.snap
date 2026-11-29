@@ -1,0 +1,3447 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`backend filemap (Node + Express) > NODE_EXPRESS-JWT-NOT_USING > snapshot 1`] = `
+[
+  {
+    "content": "PORT=3000
+DB_PATH=./data/db.json
+CORS_ORIGIN=http://localhost:5173
+
+# Required, at least 32 random characters. Generate one with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+JWT_SECRET=
+",
+    "relativePath": ".env.example",
+  },
+  {
+    "content": "# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local data (JSON store temp files, users file with password hashes)
+*.tmp
+data/users.json
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Guard-script audit log (local-only noise, not team-shared)
+.agents/audit.log
+",
+    "relativePath": ".gitignore",
+  },
+  {
+    "content": "{
+  "name": "my-api",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "express": "5.2.1",
+    "cors": "2.8.6",
+    "dotenv": "17.4.2"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3",
+    "tsx": "4.23.11",
+    "@types/node": "22.20.1",
+    "@types/express": "5.0.6",
+    "@types/cors": "2.8.19"
+  }
+}",
+    "relativePath": "package.json",
+  },
+  {
+    "content": "import express, { Express } from 'express';
+import cors from 'cors';
+import path from 'node:path';
+import { NoteRepository } from './repositories/note-repository';
+import { UserRepository } from './repositories/user-repository';
+import { requestLogger } from './middleware/request-logger';
+import { errorHandler } from './middleware/error-handler';
+import { notFound } from './middleware/not-found';
+import { createHealthRouter } from './routes/health';
+import { createNotesRouter } from './routes/notes';
+import { createAuthRouter } from './routes/auth';
+
+export interface AppDeps {
+  notes: NoteRepository;
+  users: UserRepository;
+  jwtSecret: string;
+  corsOrigin: string;
+  // Set only when this app map is embedded in a Fullstack build (server serves
+  // the FE's static dist/) — absent for the standalone Backend API project type.
+  staticDir?: string;
+}
+
+export const createApp = (deps: AppDeps): Express => {
+  const app = express();
+
+  app.use(cors({ origin: deps.corsOrigin }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(requestLogger);
+
+  app.use('/health', createHealthRouter());
+  app.use('/api/auth', createAuthRouter(deps.users, deps.jwtSecret));
+  app.use('/api/notes', createNotesRouter(deps.notes, deps.jwtSecret));
+
+  if (deps.staticDir) {
+    // Resolved so a relative STATIC_DIR works (res.sendFile needs an absolute path).
+    const staticDir = path.resolve(deps.staticDir);
+    app.use(express.static(staticDir));
+    // Pathless SPA fallback. Express 5's path-to-regexp v8 rejects a bare '*'
+    // route string (app.get('*', ...) throws at startup) — a path-less
+    // app.use() middleware matches every request under both Express 4 and 5.
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.originalUrl.startsWith('/api') || req.originalUrl.startsWith('/health')) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(staticDir, 'index.html'));
+    });
+  }
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+};
+",
+    "relativePath": "src/app.ts",
+  },
+  {
+    "content": "import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export interface JwtPayload {
+  sub: string;
+  [key: string]: unknown;
+}
+
+const base64url = (input: string): string => Buffer.from(input).toString('base64url');
+
+export const signToken = (payload: JwtPayload, secret: string, expiresInSeconds = 3600): string => {
+  const header = { alg: 'HS256', typ: 'JWT' };
+  const now = Math.floor(Date.now() / 1000);
+  const body = { ...payload, iat: now, exp: now + expiresInSeconds };
+  const encodedHeader = base64url(JSON.stringify(header));
+  const encodedPayload = base64url(JSON.stringify(body));
+  const signature = createHmac('sha256', secret)
+    .update(\`\${encodedHeader}.\${encodedPayload}\`)
+    .digest('base64url');
+  return \`\${encodedHeader}.\${encodedPayload}.\${signature}\`;
+};
+
+export const verifyToken = (token: string, secret: string): JwtPayload => {
+  const [encodedHeader, encodedPayload, signature] = token.split('.');
+  if (!encodedHeader || !encodedPayload || !signature) {
+    throw new Error('Malformed token');
+  }
+
+  const expectedSignature = createHmac('sha256', secret)
+    .update(\`\${encodedHeader}.\${encodedPayload}\`)
+    .digest('base64url');
+
+  const actual = Buffer.from(signature);
+  const expected = Buffer.from(expectedSignature);
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+    throw new Error('Invalid signature');
+  }
+
+  const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf-8')) as JwtPayload & {
+    exp: number;
+  };
+  if (payload.exp && Math.floor(Date.now() / 1000) > payload.exp) {
+    throw new Error('Token expired');
+  }
+  return payload;
+};
+",
+    "relativePath": "src/auth/jwt.ts",
+  },
+  {
+    "content": "import 'dotenv/config';
+
+export interface Config {
+  port: number;
+  dbPath: string;
+  corsOrigin: string;
+  // Set only inside the Docker fullstack image (STATIC_DIR=/app/web/dist);
+  // absent in standalone/dev mode, so app.ts skips serving static files.
+  staticDir?: string;
+  jwtSecret: string;
+}
+
+const parsePort = (raw: string | undefined): number => {
+  if (raw === undefined) return 3000;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(\`PORT must be an integer between 1 and 65535 (got "\${raw}")\`);
+  }
+  return port;
+};
+
+const MIN_JWT_SECRET_LENGTH = 32;
+
+// Rejects missing, empty and short values (which also rules out the old
+// "change-me" placeholder). The message never echoes the value.
+const requireJwtSecret = (): string => {
+  const value = process.env.JWT_SECRET;
+  if (!value || value.length < MIN_JWT_SECRET_LENGTH) {
+    throw new Error(
+      'JWT_SECRET must be set to a random string of at least ' + MIN_JWT_SECRET_LENGTH + ' characters (see .env.example)'
+    );
+  }
+  return value;
+};
+
+export const loadConfig = (): Config => ({
+  port: parsePort(process.env.PORT),
+  dbPath: process.env.DB_PATH ?? './data/db.json',
+  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  staticDir: process.env.STATIC_DIR || undefined,
+  jwtSecret: requireJwtSecret(),
+});
+",
+    "relativePath": "src/config.ts",
+  },
+  {
+    "content": "// Thrown from routes/repositories and caught by middleware/error-handler.ts,
+// which maps it to the { error: { code, message } } envelope.
+export class HttpError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = 'HttpError';
+  }
+}
+",
+    "relativePath": "src/errors.ts",
+  },
+  {
+    "content": "import path from 'node:path';
+import { createApp } from './app';
+import { Config, loadConfig } from './config';
+import { JsonStore } from './repositories/json/json-store';
+import { JsonNoteRepository } from './repositories/json/json-note-repository';
+import { JsonUserRepository } from './repositories/json/json-user-repository';
+
+// A bad or missing env var is a startup error: print one clear line and exit 1.
+const loadConfigOrExit = (): Config => {
+  try {
+    return loadConfig();
+  } catch (err) {
+    console.error(\`Configuration error: \${err instanceof Error ? err.message : String(err)}\`);
+    process.exit(1);
+  }
+};
+
+const config = loadConfigOrExit();
+
+const notes = new JsonNoteRepository(new JsonStore(config.dbPath, { notes: [] }));
+// Users live in a sibling file next to db.json — a separate JsonStore instance
+// keeps the notes and users schemas independent (no shared-shape coupling).
+const usersDbPath = path.join(path.dirname(config.dbPath), 'users.json');
+const users = new JsonUserRepository(new JsonStore(usersDbPath, { users: [] }));
+
+const app = createApp({
+  notes,
+  users,
+  jwtSecret: config.jwtSecret,
+  corsOrigin: config.corsOrigin,
+  staticDir: config.staticDir,
+});
+
+// Express 5 hands listen errors (e.g. EADDRINUSE) to this callback instead of
+// throwing, so a failed bind must be checked here — never log "listening" blindly.
+const server = app.listen(config.port, (err?: Error) => {
+  if (err) {
+    console.error(\`Failed to start server on port \${config.port}: \${err.message}\`);
+    process.exit(1);
+  }
+  console.log(\`Server listening on port \${config.port}\`);
+});
+
+const shutdown = (signal: string) => {
+  console.log(\`Received \${signal}, shutting down gracefully...\`);
+  server.close(() => process.exit(0));
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+",
+    "relativePath": "src/index.ts",
+  },
+  {
+    "content": "import { ErrorRequestHandler } from 'express';
+import { HttpError } from '../errors';
+
+// Error envelope: { error: { code, message } } — every 4xx/5xx response shares
+// this shape so clients (and tests) can assert on it uniformly.
+const CLIENT_ERRORS: Record<number, { code: string; message: string }> = {
+  400: { code: 'BAD_REQUEST', message: 'Malformed request' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' },
+  415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported media type' },
+};
+
+// http-errors-style errors (malformed JSON, body too large, bad percent-encoding)
+// carry a numeric 4xx status. They are the client's fault, so answer with that
+// status and a fixed message — never err.message or a stack.
+const clientErrorStatus = (err: unknown): number | null => {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500
+    ? status
+    : null;
+};
+
+export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    return;
+  }
+  const status = clientErrorStatus(err);
+  if (status !== null) {
+    res.status(status).json({ error: CLIENT_ERRORS[status] ?? { code: 'BAD_REQUEST', message: 'Bad request' } });
+    return;
+  }
+  console.error(err);
+  res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
+};
+",
+    "relativePath": "src/middleware/error-handler.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+import { HttpError } from '../errors';
+
+export const notFound: RequestHandler = (req, _res, next) => {
+  next(new HttpError(404, 'NOT_FOUND', \`Route \${req.method} \${req.originalUrl} not found\`));
+};
+",
+    "relativePath": "src/middleware/not-found.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+
+export const requestLogger: RequestHandler = (req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    console.log(\`\${req.method} \${req.originalUrl} \${res.statusCode} \${ms}ms\`);
+  });
+  next();
+};
+",
+    "relativePath": "src/middleware/request-logger.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+import { HttpError } from '../errors';
+import { verifyToken } from '../auth/jwt';
+
+declare global {
+  namespace Express {
+    interface Request {
+      userId?: string;
+    }
+  }
+}
+
+export const requireAuth = (jwtSecret: string): RequestHandler => (req, _res, next) => {
+  const header = req.headers.authorization;
+  if (!header?.startsWith('Bearer ')) {
+    next(new HttpError(401, 'UNAUTHORIZED', 'Missing bearer token'));
+    return;
+  }
+
+  try {
+    const payload = verifyToken(header.slice('Bearer '.length), jwtSecret);
+    req.userId = payload.sub;
+    next();
+  } catch {
+    next(new HttpError(401, 'UNAUTHORIZED', 'Invalid or expired token'));
+  }
+};
+",
+    "relativePath": "src/middleware/require-auth.ts",
+  },
+  {
+    "content": "import { randomUUID } from 'node:crypto';
+import { Note, NoteInput } from '../../types';
+import { NoteRepository } from '../note-repository';
+import { JsonStore } from './json-store';
+
+interface NotesSchema {
+  notes: Note[];
+}
+
+export class JsonNoteRepository implements NoteRepository {
+  constructor(private readonly store: JsonStore<NotesSchema>) {}
+
+  async list(): Promise<Note[]> {
+    const data = await this.store.read();
+    return data.notes;
+  }
+
+  async get(id: string): Promise<Note | null> {
+    const data = await this.store.read();
+    return data.notes.find((note) => note.id === id) ?? null;
+  }
+
+  async create(input: NoteInput): Promise<Note> {
+    const now = new Date().toISOString();
+    const note: Note = {
+      id: randomUUID(),
+      title: input.title,
+      body: input.body ?? '',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.store.update((data) => ({ notes: [...data.notes, note] }));
+    return note;
+  }
+
+  async update(id: string, input: Partial<NoteInput>): Promise<Note | null> {
+    let updated: Note | null = null;
+    await this.store.update((data) => ({
+      notes: data.notes.map((note) => {
+        if (note.id !== id) return note;
+        // Only title/body can change — id and createdAt are never taken from input.
+        updated = {
+          ...note,
+          title: input.title ?? note.title,
+          body: input.body ?? note.body,
+          updatedAt: new Date().toISOString(),
+        };
+        return updated;
+      }),
+    }));
+    return updated;
+  }
+
+  async remove(id: string): Promise<boolean> {
+    let removed = false;
+    await this.store.update((data) => {
+      const notes = data.notes.filter((note) => note.id !== id);
+      removed = notes.length !== data.notes.length;
+      return { notes };
+    });
+    return removed;
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-note-repository.ts",
+  },
+  {
+    "content": "import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+export class JsonStore<T extends object> {
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    private readonly filePath: string,
+    private readonly initial: T
+  ) {}
+
+  read(): Promise<T> {
+    return this.enqueue(() => this.readRaw());
+  }
+
+  update(mutate: (data: T) => T): Promise<T> {
+    return this.enqueue(async () => {
+      const data = await this.readRaw();
+      const next = mutate(data);
+      await this.writeAtomic(next);
+      return next;
+    });
+  }
+
+  // Every task is chained off the previous one. The chain is always reassigned
+  // with a caught tail so a single rejected task can never wedge every task
+  // queued after it.
+  private enqueue<R>(task: () => Promise<R>): Promise<R> {
+    const result = this.queue.then(task);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  private async readRaw(): Promise<T> {
+    try {
+      const raw = await readFile(this.filePath, 'utf-8');
+      const parsed = JSON.parse(raw) as Partial<T>;
+      // Merge over 'initial' so a file written before a schema field existed
+      // (e.g. 'users' added after 'notes') still reads with that field present.
+      return { ...this.initial, ...parsed };
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+        return this.initial;
+      }
+      throw err;
+    }
+  }
+
+  private async writeAtomic(data: T): Promise<void> {
+    await mkdir(path.dirname(this.filePath), { recursive: true });
+    const tmpPath = \`\${this.filePath}.\${process.pid}.tmp\`;
+    await writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
+    await rename(tmpPath, this.filePath);
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-store.ts",
+  },
+  {
+    "content": "import { randomUUID } from 'node:crypto';
+import { User, UserRepository } from '../user-repository';
+import { JsonStore } from './json-store';
+
+interface UsersSchema {
+  users: User[];
+}
+
+export class JsonUserRepository implements UserRepository {
+  constructor(private readonly store: JsonStore<UsersSchema>) {}
+
+  async findByEmail(email: string): Promise<User | null> {
+    const data = await this.store.read();
+    return data.users.find((user) => user.email === email) ?? null;
+  }
+
+  async create(input: { email: string; passwordHash: string }): Promise<User | null> {
+    let created: User | null = null;
+    await this.store.update((data) => {
+      if (data.users.some((user) => user.email === input.email)) return data;
+      created = {
+        id: randomUUID(),
+        email: input.email,
+        passwordHash: input.passwordHash,
+        createdAt: new Date().toISOString(),
+      };
+      return { users: [...data.users, created] };
+    });
+    return created;
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-user-repository.ts",
+  },
+  {
+    "content": "import { Note, NoteInput } from '../types';
+
+export interface NoteRepository {
+  list(): Promise<Note[]>;
+  get(id: string): Promise<Note | null>;
+  create(input: NoteInput): Promise<Note>;
+  update(id: string, input: Partial<NoteInput>): Promise<Note | null>;
+  // true if a note was removed, false if the id did not exist.
+  remove(id: string): Promise<boolean>;
+}
+",
+    "relativePath": "src/repositories/note-repository.ts",
+  },
+  {
+    "content": "export interface User {
+  id: string;
+  email: string;
+  passwordHash: string;
+  createdAt: string;
+}
+
+export interface UserRepository {
+  findByEmail(email: string): Promise<User | null>;
+  // Uniqueness is decided atomically inside the store's update: returns null
+  // when the email is already registered (the caller maps that to 409).
+  create(input: { email: string; passwordHash: string }): Promise<User | null>;
+}
+",
+    "relativePath": "src/repositories/user-repository.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import { HttpError } from '../errors';
+import { UserRepository } from '../repositories/user-repository';
+import { signToken } from '../auth/jwt';
+
+const scrypt = promisify(scryptCallback);
+
+const hashPassword = async (password: string): Promise<string> => {
+  const salt = randomBytes(16).toString('hex');
+  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  return \`\${salt}:\${derived.toString('hex')}\`;
+};
+
+const verifyPassword = async (password: string, stored: string): Promise<boolean> => {
+  const [salt, hashHex] = stored.split(':');
+  if (!salt || !hashHex) return false;
+  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  const storedBuf = Buffer.from(hashHex, 'hex');
+  return storedBuf.length === derived.length && timingSafeEqual(storedBuf, derived);
+};
+
+// Emails are compared trimmed and lower-cased (register and login alike).
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+const readCredentials = (raw: unknown): { email: string; password: string } => {
+  const { email, password } = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  if (typeof email !== 'string' || normalizeEmail(email) === '' || typeof password !== 'string' || password === '') {
+    throw new HttpError(400, 'BAD_REQUEST', 'email and password must be non-empty strings');
+  }
+  return { email: normalizeEmail(email), password };
+};
+
+export const createAuthRouter = (users: UserRepository, jwtSecret: string): Router => {
+  const router = Router();
+
+  router.post('/register', async (req, res, next) => {
+    try {
+      const { email, password } = readCredentials(req.body);
+      const passwordHash = await hashPassword(password);
+      const user = await users.create({ email, passwordHash });
+      if (!user) {
+        throw new HttpError(409, 'CONFLICT', 'Email already registered');
+      }
+      const token = signToken({ sub: user.id }, jwtSecret);
+      res.status(201).json({ token });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/login', async (req, res, next) => {
+    try {
+      const { email, password } = readCredentials(req.body);
+      const user = await users.findByEmail(email);
+      if (!user || !(await verifyPassword(password, user.passwordHash))) {
+        throw new HttpError(401, 'UNAUTHORIZED', 'Invalid credentials');
+      }
+
+      const token = signToken({ sub: user.id }, jwtSecret);
+      res.json({ token });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/auth.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+
+export const createHealthRouter = (): Router => {
+  const router = Router();
+
+  router.get('/', (_req, res) => {
+    res.json({ status: 'ok', uptime: process.uptime() });
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/health.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+import { NoteRepository } from '../repositories/note-repository';
+import { HttpError } from '../errors';
+import { parseNoteInput, parseNoteUpdate } from '../validation';
+import { requireAuth } from '../middleware/require-auth';
+
+export const createNotesRouter = (notes: NoteRepository, jwtSecret: string): Router => {
+  const router = Router();
+  router.use(requireAuth(jwtSecret));
+
+  router.get('/', async (_req, res, next) => {
+    try {
+      res.json(await notes.list());
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/:id', async (req, res, next) => {
+    try {
+      const note = await notes.get(req.params.id);
+      if (!note) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/', async (req, res, next) => {
+    try {
+      const note = await notes.create(parseNoteInput(req.body));
+      res.status(201).json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/:id', async (req, res, next) => {
+    try {
+      const note = await notes.update(req.params.id, parseNoteUpdate(req.body));
+      if (!note) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/:id', async (req, res, next) => {
+    try {
+      const removed = await notes.remove(req.params.id);
+      if (!removed) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.status(204).send();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/notes.ts",
+  },
+  {
+    "content": "export interface Note {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NoteInput {
+  title: string;
+  body?: string;
+}
+",
+    "relativePath": "src/types.ts",
+  },
+  {
+    "content": "import { HttpError } from './errors';
+import { NoteInput } from './types';
+
+const readFields = (raw: unknown): Partial<NoteInput> => {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new HttpError(400, 'BAD_REQUEST', 'Request body must be a JSON object');
+  }
+  const data = raw as Record<string, unknown>;
+  const fields: Partial<NoteInput> = {};
+
+  if (data.title !== undefined) {
+    if (typeof data.title !== 'string' || data.title.trim() === '') {
+      throw new HttpError(400, 'BAD_REQUEST', 'title must be a non-blank string');
+    }
+    fields.title = data.title;
+  }
+  if (data.body !== undefined) {
+    if (typeof data.body !== 'string') {
+      throw new HttpError(400, 'BAD_REQUEST', 'body must be a string');
+    }
+    fields.body = data.body;
+  }
+  return fields;
+};
+
+export const parseNoteInput = (raw: unknown): NoteInput => {
+  const { title, body } = readFields(raw);
+  if (title === undefined) {
+    throw new HttpError(400, 'BAD_REQUEST', 'title is required');
+  }
+  return { title, body };
+};
+
+// Partial update: at least one known field must be present.
+export const parseNoteUpdate = (raw: unknown): Partial<NoteInput> => {
+  const fields = readFields(raw);
+  if (Object.keys(fields).length === 0) {
+    throw new HttpError(400, 'BAD_REQUEST', 'Provide at least one of: title, body');
+  }
+  return fields;
+};
+",
+    "relativePath": "src/validation.ts",
+  },
+  {
+    "content": "{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "lib": [
+      "ES2022"
+    ],
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "sourceMap": true
+  },
+  "include": [
+    "src"
+  ]
+}",
+    "relativePath": "tsconfig.json",
+  },
+]
+`;
+
+exports[`backend filemap (Node + Express) > NODE_EXPRESS-JWT-STANDARD > snapshot 1`] = `
+[
+  {
+    "content": "PORT=3000
+DB_PATH=./data/db.json
+CORS_ORIGIN=http://localhost:5173
+
+# Required, at least 32 random characters. Generate one with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+JWT_SECRET=
+",
+    "relativePath": ".env.example",
+  },
+  {
+    "content": "# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local data (JSON store temp files, users file with password hashes)
+*.tmp
+data/users.json
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Guard-script audit log (local-only noise, not team-shared)
+.agents/audit.log
+",
+    "relativePath": ".gitignore",
+  },
+  {
+    "content": "{
+  "name": "my-api",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "dependencies": {
+    "express": "5.2.1",
+    "cors": "2.8.6",
+    "dotenv": "17.4.2"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3",
+    "tsx": "4.23.11",
+    "@types/node": "22.20.1",
+    "@types/express": "5.0.6",
+    "@types/cors": "2.8.19",
+    "vitest": "3.2.4",
+    "supertest": "7.2.2",
+    "@types/supertest": "7.2.1"
+  }
+}",
+    "relativePath": "package.json",
+  },
+  {
+    "content": "import express, { Express } from 'express';
+import cors from 'cors';
+import path from 'node:path';
+import { NoteRepository } from './repositories/note-repository';
+import { UserRepository } from './repositories/user-repository';
+import { requestLogger } from './middleware/request-logger';
+import { errorHandler } from './middleware/error-handler';
+import { notFound } from './middleware/not-found';
+import { createHealthRouter } from './routes/health';
+import { createNotesRouter } from './routes/notes';
+import { createAuthRouter } from './routes/auth';
+
+export interface AppDeps {
+  notes: NoteRepository;
+  users: UserRepository;
+  jwtSecret: string;
+  corsOrigin: string;
+  // Set only when this app map is embedded in a Fullstack build (server serves
+  // the FE's static dist/) — absent for the standalone Backend API project type.
+  staticDir?: string;
+}
+
+export const createApp = (deps: AppDeps): Express => {
+  const app = express();
+
+  app.use(cors({ origin: deps.corsOrigin }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(requestLogger);
+
+  app.use('/health', createHealthRouter());
+  app.use('/api/auth', createAuthRouter(deps.users, deps.jwtSecret));
+  app.use('/api/notes', createNotesRouter(deps.notes, deps.jwtSecret));
+
+  if (deps.staticDir) {
+    // Resolved so a relative STATIC_DIR works (res.sendFile needs an absolute path).
+    const staticDir = path.resolve(deps.staticDir);
+    app.use(express.static(staticDir));
+    // Pathless SPA fallback. Express 5's path-to-regexp v8 rejects a bare '*'
+    // route string (app.get('*', ...) throws at startup) — a path-less
+    // app.use() middleware matches every request under both Express 4 and 5.
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.originalUrl.startsWith('/api') || req.originalUrl.startsWith('/health')) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(staticDir, 'index.html'));
+    });
+  }
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+};
+",
+    "relativePath": "src/app.ts",
+  },
+  {
+    "content": "import { createHmac, timingSafeEqual } from 'node:crypto';
+
+export interface JwtPayload {
+  sub: string;
+  [key: string]: unknown;
+}
+
+const base64url = (input: string): string => Buffer.from(input).toString('base64url');
+
+export const signToken = (payload: JwtPayload, secret: string, expiresInSeconds = 3600): string => {
+  const header = { alg: 'HS256', typ: 'JWT' };
+  const now = Math.floor(Date.now() / 1000);
+  const body = { ...payload, iat: now, exp: now + expiresInSeconds };
+  const encodedHeader = base64url(JSON.stringify(header));
+  const encodedPayload = base64url(JSON.stringify(body));
+  const signature = createHmac('sha256', secret)
+    .update(\`\${encodedHeader}.\${encodedPayload}\`)
+    .digest('base64url');
+  return \`\${encodedHeader}.\${encodedPayload}.\${signature}\`;
+};
+
+export const verifyToken = (token: string, secret: string): JwtPayload => {
+  const [encodedHeader, encodedPayload, signature] = token.split('.');
+  if (!encodedHeader || !encodedPayload || !signature) {
+    throw new Error('Malformed token');
+  }
+
+  const expectedSignature = createHmac('sha256', secret)
+    .update(\`\${encodedHeader}.\${encodedPayload}\`)
+    .digest('base64url');
+
+  const actual = Buffer.from(signature);
+  const expected = Buffer.from(expectedSignature);
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+    throw new Error('Invalid signature');
+  }
+
+  const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf-8')) as JwtPayload & {
+    exp: number;
+  };
+  if (payload.exp && Math.floor(Date.now() / 1000) > payload.exp) {
+    throw new Error('Token expired');
+  }
+  return payload;
+};
+",
+    "relativePath": "src/auth/jwt.ts",
+  },
+  {
+    "content": "import 'dotenv/config';
+
+export interface Config {
+  port: number;
+  dbPath: string;
+  corsOrigin: string;
+  // Set only inside the Docker fullstack image (STATIC_DIR=/app/web/dist);
+  // absent in standalone/dev mode, so app.ts skips serving static files.
+  staticDir?: string;
+  jwtSecret: string;
+}
+
+const parsePort = (raw: string | undefined): number => {
+  if (raw === undefined) return 3000;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(\`PORT must be an integer between 1 and 65535 (got "\${raw}")\`);
+  }
+  return port;
+};
+
+const MIN_JWT_SECRET_LENGTH = 32;
+
+// Rejects missing, empty and short values (which also rules out the old
+// "change-me" placeholder). The message never echoes the value.
+const requireJwtSecret = (): string => {
+  const value = process.env.JWT_SECRET;
+  if (!value || value.length < MIN_JWT_SECRET_LENGTH) {
+    throw new Error(
+      'JWT_SECRET must be set to a random string of at least ' + MIN_JWT_SECRET_LENGTH + ' characters (see .env.example)'
+    );
+  }
+  return value;
+};
+
+export const loadConfig = (): Config => ({
+  port: parsePort(process.env.PORT),
+  dbPath: process.env.DB_PATH ?? './data/db.json',
+  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  staticDir: process.env.STATIC_DIR || undefined,
+  jwtSecret: requireJwtSecret(),
+});
+",
+    "relativePath": "src/config.ts",
+  },
+  {
+    "content": "// Thrown from routes/repositories and caught by middleware/error-handler.ts,
+// which maps it to the { error: { code, message } } envelope.
+export class HttpError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = 'HttpError';
+  }
+}
+",
+    "relativePath": "src/errors.ts",
+  },
+  {
+    "content": "import path from 'node:path';
+import { createApp } from './app';
+import { Config, loadConfig } from './config';
+import { JsonStore } from './repositories/json/json-store';
+import { JsonNoteRepository } from './repositories/json/json-note-repository';
+import { JsonUserRepository } from './repositories/json/json-user-repository';
+
+// A bad or missing env var is a startup error: print one clear line and exit 1.
+const loadConfigOrExit = (): Config => {
+  try {
+    return loadConfig();
+  } catch (err) {
+    console.error(\`Configuration error: \${err instanceof Error ? err.message : String(err)}\`);
+    process.exit(1);
+  }
+};
+
+const config = loadConfigOrExit();
+
+const notes = new JsonNoteRepository(new JsonStore(config.dbPath, { notes: [] }));
+// Users live in a sibling file next to db.json — a separate JsonStore instance
+// keeps the notes and users schemas independent (no shared-shape coupling).
+const usersDbPath = path.join(path.dirname(config.dbPath), 'users.json');
+const users = new JsonUserRepository(new JsonStore(usersDbPath, { users: [] }));
+
+const app = createApp({
+  notes,
+  users,
+  jwtSecret: config.jwtSecret,
+  corsOrigin: config.corsOrigin,
+  staticDir: config.staticDir,
+});
+
+// Express 5 hands listen errors (e.g. EADDRINUSE) to this callback instead of
+// throwing, so a failed bind must be checked here — never log "listening" blindly.
+const server = app.listen(config.port, (err?: Error) => {
+  if (err) {
+    console.error(\`Failed to start server on port \${config.port}: \${err.message}\`);
+    process.exit(1);
+  }
+  console.log(\`Server listening on port \${config.port}\`);
+});
+
+const shutdown = (signal: string) => {
+  console.log(\`Received \${signal}, shutting down gracefully...\`);
+  server.close(() => process.exit(0));
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+",
+    "relativePath": "src/index.ts",
+  },
+  {
+    "content": "import { ErrorRequestHandler } from 'express';
+import { HttpError } from '../errors';
+
+// Error envelope: { error: { code, message } } — every 4xx/5xx response shares
+// this shape so clients (and tests) can assert on it uniformly.
+const CLIENT_ERRORS: Record<number, { code: string; message: string }> = {
+  400: { code: 'BAD_REQUEST', message: 'Malformed request' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' },
+  415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported media type' },
+};
+
+// http-errors-style errors (malformed JSON, body too large, bad percent-encoding)
+// carry a numeric 4xx status. They are the client's fault, so answer with that
+// status and a fixed message — never err.message or a stack.
+const clientErrorStatus = (err: unknown): number | null => {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500
+    ? status
+    : null;
+};
+
+export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    return;
+  }
+  const status = clientErrorStatus(err);
+  if (status !== null) {
+    res.status(status).json({ error: CLIENT_ERRORS[status] ?? { code: 'BAD_REQUEST', message: 'Bad request' } });
+    return;
+  }
+  console.error(err);
+  res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
+};
+",
+    "relativePath": "src/middleware/error-handler.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+import { HttpError } from '../errors';
+
+export const notFound: RequestHandler = (req, _res, next) => {
+  next(new HttpError(404, 'NOT_FOUND', \`Route \${req.method} \${req.originalUrl} not found\`));
+};
+",
+    "relativePath": "src/middleware/not-found.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+
+export const requestLogger: RequestHandler = (req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    console.log(\`\${req.method} \${req.originalUrl} \${res.statusCode} \${ms}ms\`);
+  });
+  next();
+};
+",
+    "relativePath": "src/middleware/request-logger.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+import { HttpError } from '../errors';
+import { verifyToken } from '../auth/jwt';
+
+declare global {
+  namespace Express {
+    interface Request {
+      userId?: string;
+    }
+  }
+}
+
+export const requireAuth = (jwtSecret: string): RequestHandler => (req, _res, next) => {
+  const header = req.headers.authorization;
+  if (!header?.startsWith('Bearer ')) {
+    next(new HttpError(401, 'UNAUTHORIZED', 'Missing bearer token'));
+    return;
+  }
+
+  try {
+    const payload = verifyToken(header.slice('Bearer '.length), jwtSecret);
+    req.userId = payload.sub;
+    next();
+  } catch {
+    next(new HttpError(401, 'UNAUTHORIZED', 'Invalid or expired token'));
+  }
+};
+",
+    "relativePath": "src/middleware/require-auth.ts",
+  },
+  {
+    "content": "import { randomUUID } from 'node:crypto';
+import { Note, NoteInput } from '../../types';
+import { NoteRepository } from '../note-repository';
+import { JsonStore } from './json-store';
+
+interface NotesSchema {
+  notes: Note[];
+}
+
+export class JsonNoteRepository implements NoteRepository {
+  constructor(private readonly store: JsonStore<NotesSchema>) {}
+
+  async list(): Promise<Note[]> {
+    const data = await this.store.read();
+    return data.notes;
+  }
+
+  async get(id: string): Promise<Note | null> {
+    const data = await this.store.read();
+    return data.notes.find((note) => note.id === id) ?? null;
+  }
+
+  async create(input: NoteInput): Promise<Note> {
+    const now = new Date().toISOString();
+    const note: Note = {
+      id: randomUUID(),
+      title: input.title,
+      body: input.body ?? '',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.store.update((data) => ({ notes: [...data.notes, note] }));
+    return note;
+  }
+
+  async update(id: string, input: Partial<NoteInput>): Promise<Note | null> {
+    let updated: Note | null = null;
+    await this.store.update((data) => ({
+      notes: data.notes.map((note) => {
+        if (note.id !== id) return note;
+        // Only title/body can change — id and createdAt are never taken from input.
+        updated = {
+          ...note,
+          title: input.title ?? note.title,
+          body: input.body ?? note.body,
+          updatedAt: new Date().toISOString(),
+        };
+        return updated;
+      }),
+    }));
+    return updated;
+  }
+
+  async remove(id: string): Promise<boolean> {
+    let removed = false;
+    await this.store.update((data) => {
+      const notes = data.notes.filter((note) => note.id !== id);
+      removed = notes.length !== data.notes.length;
+      return { notes };
+    });
+    return removed;
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-note-repository.ts",
+  },
+  {
+    "content": "import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+export class JsonStore<T extends object> {
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    private readonly filePath: string,
+    private readonly initial: T
+  ) {}
+
+  read(): Promise<T> {
+    return this.enqueue(() => this.readRaw());
+  }
+
+  update(mutate: (data: T) => T): Promise<T> {
+    return this.enqueue(async () => {
+      const data = await this.readRaw();
+      const next = mutate(data);
+      await this.writeAtomic(next);
+      return next;
+    });
+  }
+
+  // Every task is chained off the previous one. The chain is always reassigned
+  // with a caught tail so a single rejected task can never wedge every task
+  // queued after it.
+  private enqueue<R>(task: () => Promise<R>): Promise<R> {
+    const result = this.queue.then(task);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  private async readRaw(): Promise<T> {
+    try {
+      const raw = await readFile(this.filePath, 'utf-8');
+      const parsed = JSON.parse(raw) as Partial<T>;
+      // Merge over 'initial' so a file written before a schema field existed
+      // (e.g. 'users' added after 'notes') still reads with that field present.
+      return { ...this.initial, ...parsed };
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+        return this.initial;
+      }
+      throw err;
+    }
+  }
+
+  private async writeAtomic(data: T): Promise<void> {
+    await mkdir(path.dirname(this.filePath), { recursive: true });
+    const tmpPath = \`\${this.filePath}.\${process.pid}.tmp\`;
+    await writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
+    await rename(tmpPath, this.filePath);
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-store.ts",
+  },
+  {
+    "content": "import { randomUUID } from 'node:crypto';
+import { User, UserRepository } from '../user-repository';
+import { JsonStore } from './json-store';
+
+interface UsersSchema {
+  users: User[];
+}
+
+export class JsonUserRepository implements UserRepository {
+  constructor(private readonly store: JsonStore<UsersSchema>) {}
+
+  async findByEmail(email: string): Promise<User | null> {
+    const data = await this.store.read();
+    return data.users.find((user) => user.email === email) ?? null;
+  }
+
+  async create(input: { email: string; passwordHash: string }): Promise<User | null> {
+    let created: User | null = null;
+    await this.store.update((data) => {
+      if (data.users.some((user) => user.email === input.email)) return data;
+      created = {
+        id: randomUUID(),
+        email: input.email,
+        passwordHash: input.passwordHash,
+        createdAt: new Date().toISOString(),
+      };
+      return { users: [...data.users, created] };
+    });
+    return created;
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-user-repository.ts",
+  },
+  {
+    "content": "import { Note, NoteInput } from '../types';
+
+export interface NoteRepository {
+  list(): Promise<Note[]>;
+  get(id: string): Promise<Note | null>;
+  create(input: NoteInput): Promise<Note>;
+  update(id: string, input: Partial<NoteInput>): Promise<Note | null>;
+  // true if a note was removed, false if the id did not exist.
+  remove(id: string): Promise<boolean>;
+}
+",
+    "relativePath": "src/repositories/note-repository.ts",
+  },
+  {
+    "content": "export interface User {
+  id: string;
+  email: string;
+  passwordHash: string;
+  createdAt: string;
+}
+
+export interface UserRepository {
+  findByEmail(email: string): Promise<User | null>;
+  // Uniqueness is decided atomically inside the store's update: returns null
+  // when the email is already registered (the caller maps that to 409).
+  create(input: { email: string; passwordHash: string }): Promise<User | null>;
+}
+",
+    "relativePath": "src/repositories/user-repository.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import { HttpError } from '../errors';
+import { UserRepository } from '../repositories/user-repository';
+import { signToken } from '../auth/jwt';
+
+const scrypt = promisify(scryptCallback);
+
+const hashPassword = async (password: string): Promise<string> => {
+  const salt = randomBytes(16).toString('hex');
+  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  return \`\${salt}:\${derived.toString('hex')}\`;
+};
+
+const verifyPassword = async (password: string, stored: string): Promise<boolean> => {
+  const [salt, hashHex] = stored.split(':');
+  if (!salt || !hashHex) return false;
+  const derived = (await scrypt(password, salt, 64)) as Buffer;
+  const storedBuf = Buffer.from(hashHex, 'hex');
+  return storedBuf.length === derived.length && timingSafeEqual(storedBuf, derived);
+};
+
+// Emails are compared trimmed and lower-cased (register and login alike).
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+const readCredentials = (raw: unknown): { email: string; password: string } => {
+  const { email, password } = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  if (typeof email !== 'string' || normalizeEmail(email) === '' || typeof password !== 'string' || password === '') {
+    throw new HttpError(400, 'BAD_REQUEST', 'email and password must be non-empty strings');
+  }
+  return { email: normalizeEmail(email), password };
+};
+
+export const createAuthRouter = (users: UserRepository, jwtSecret: string): Router => {
+  const router = Router();
+
+  router.post('/register', async (req, res, next) => {
+    try {
+      const { email, password } = readCredentials(req.body);
+      const passwordHash = await hashPassword(password);
+      const user = await users.create({ email, passwordHash });
+      if (!user) {
+        throw new HttpError(409, 'CONFLICT', 'Email already registered');
+      }
+      const token = signToken({ sub: user.id }, jwtSecret);
+      res.status(201).json({ token });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/login', async (req, res, next) => {
+    try {
+      const { email, password } = readCredentials(req.body);
+      const user = await users.findByEmail(email);
+      if (!user || !(await verifyPassword(password, user.passwordHash))) {
+        throw new HttpError(401, 'UNAUTHORIZED', 'Invalid credentials');
+      }
+
+      const token = signToken({ sub: user.id }, jwtSecret);
+      res.json({ token });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/auth.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+
+export const createHealthRouter = (): Router => {
+  const router = Router();
+
+  router.get('/', (_req, res) => {
+    res.json({ status: 'ok', uptime: process.uptime() });
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/health.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+import { NoteRepository } from '../repositories/note-repository';
+import { HttpError } from '../errors';
+import { parseNoteInput, parseNoteUpdate } from '../validation';
+import { requireAuth } from '../middleware/require-auth';
+
+export const createNotesRouter = (notes: NoteRepository, jwtSecret: string): Router => {
+  const router = Router();
+  router.use(requireAuth(jwtSecret));
+
+  router.get('/', async (_req, res, next) => {
+    try {
+      res.json(await notes.list());
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/:id', async (req, res, next) => {
+    try {
+      const note = await notes.get(req.params.id);
+      if (!note) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/', async (req, res, next) => {
+    try {
+      const note = await notes.create(parseNoteInput(req.body));
+      res.status(201).json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/:id', async (req, res, next) => {
+    try {
+      const note = await notes.update(req.params.id, parseNoteUpdate(req.body));
+      if (!note) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/:id', async (req, res, next) => {
+    try {
+      const removed = await notes.remove(req.params.id);
+      if (!removed) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.status(204).send();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/notes.ts",
+  },
+  {
+    "content": "export interface Note {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NoteInput {
+  title: string;
+  body?: string;
+}
+",
+    "relativePath": "src/types.ts",
+  },
+  {
+    "content": "import { HttpError } from './errors';
+import { NoteInput } from './types';
+
+const readFields = (raw: unknown): Partial<NoteInput> => {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new HttpError(400, 'BAD_REQUEST', 'Request body must be a JSON object');
+  }
+  const data = raw as Record<string, unknown>;
+  const fields: Partial<NoteInput> = {};
+
+  if (data.title !== undefined) {
+    if (typeof data.title !== 'string' || data.title.trim() === '') {
+      throw new HttpError(400, 'BAD_REQUEST', 'title must be a non-blank string');
+    }
+    fields.title = data.title;
+  }
+  if (data.body !== undefined) {
+    if (typeof data.body !== 'string') {
+      throw new HttpError(400, 'BAD_REQUEST', 'body must be a string');
+    }
+    fields.body = data.body;
+  }
+  return fields;
+};
+
+export const parseNoteInput = (raw: unknown): NoteInput => {
+  const { title, body } = readFields(raw);
+  if (title === undefined) {
+    throw new HttpError(400, 'BAD_REQUEST', 'title is required');
+  }
+  return { title, body };
+};
+
+// Partial update: at least one known field must be present.
+export const parseNoteUpdate = (raw: unknown): Partial<NoteInput> => {
+  const fields = readFields(raw);
+  if (Object.keys(fields).length === 0) {
+    throw new HttpError(400, 'BAD_REQUEST', 'Provide at least one of: title, body');
+  }
+  return fields;
+};
+",
+    "relativePath": "src/validation.ts",
+  },
+  {
+    "content": "import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import { Express } from 'express';
+import path from 'node:path';
+import os from 'node:os';
+import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { createApp } from '../../src/app';
+import { JsonStore } from '../../src/repositories/json/json-store';
+import { JsonNoteRepository } from '../../src/repositories/json/json-note-repository';
+import { JsonUserRepository } from '../../src/repositories/json/json-user-repository';
+
+const buildApp = (): { app: Express; usersPath: string } => {
+  const usersPath = path.join(os.tmpdir(), 'auth-users-' + randomUUID() + '.json');
+  const app = createApp({
+    notes: new JsonNoteRepository(
+      new JsonStore(path.join(os.tmpdir(), 'auth-notes-' + randomUUID() + '.json'), { notes: [] })
+    ),
+    users: new JsonUserRepository(new JsonStore(usersPath, { users: [] })),
+    jwtSecret: 'test-secret',
+    corsOrigin: 'http://localhost:5173',
+  });
+  return { app, usersPath };
+};
+
+const credentials = { email: 'user@example.com', password: 'password123' };
+
+// Paired contract: test/specs/api/notes.spec.md
+describe('/api/auth', () => {
+  it('registers a user and returns a token', async () => {
+    const { app } = buildApp();
+    const res = await request(app).post('/api/auth/register').send(credentials);
+    expect(res.status).toBe(201);
+    expect(typeof res.body.token).toBe('string');
+  });
+
+  it('rejects a duplicate email, ignoring case and surrounding spaces, with 409', async () => {
+    const { app } = buildApp();
+    await request(app).post('/api/auth/register').send(credentials);
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ email: '  USER@Example.com ', password: 'another-password' });
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('CONFLICT');
+  });
+
+  it('creates exactly one user when the same email registers concurrently', async () => {
+    const { app, usersPath } = buildApp();
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => request(app).post('/api/auth/register').send(credentials))
+    );
+    const statuses = results.map((res) => res.status).sort();
+    expect(statuses).toEqual([201, 409, 409, 409, 409]);
+
+    const stored = JSON.parse(await readFile(usersPath, 'utf-8')) as { users: unknown[] };
+    expect(stored.users).toHaveLength(1);
+  });
+
+  it('logs in with the right password and normalizes the email', async () => {
+    const { app } = buildApp();
+    await request(app).post('/api/auth/register').send(credentials);
+
+    const ok = await request(app)
+      .post('/api/auth/login')
+      .send({ email: ' User@Example.COM', password: credentials.password });
+    expect(ok.status).toBe(200);
+    expect(typeof ok.body.token).toBe('string');
+
+    const wrong = await request(app)
+      .post('/api/auth/login')
+      .send({ email: credentials.email, password: 'wrong-password' });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.error.code).toBe('UNAUTHORIZED');
+
+    const unknown = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'nobody@example.com', password: credentials.password });
+    expect(unknown.status).toBe(401);
+  });
+
+  it('rejects missing or non-string credentials with 400 on both routes', async () => {
+    const { app } = buildApp();
+    const payloads = [
+      {},
+      { email: 'user@example.com' },
+      { email: 'user@example.com', password: '' },
+      { email: 'user@example.com', password: 12345678 },
+      { email: 5, password: 'password123' },
+    ];
+    for (const route of ['/api/auth/register', '/api/auth/login']) {
+      for (const payload of payloads) {
+        const res = await request(app).post(route).send(payload);
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('BAD_REQUEST');
+      }
+    }
+  });
+
+  it('protects /api/notes: no token and a bad token get 401, a real token gets 200', async () => {
+    const { app } = buildApp();
+
+    const none = await request(app).get('/api/notes');
+    expect(none.status).toBe(401);
+    expect(none.body.error.code).toBe('UNAUTHORIZED');
+
+    const bad = await request(app).get('/api/notes').set('Authorization', 'Bearer not-a-token');
+    expect(bad.status).toBe(401);
+
+    const registered = await request(app).post('/api/auth/register').send(credentials);
+    const ok = await request(app)
+      .get('/api/notes')
+      .set('Authorization', 'Bearer ' + registered.body.token);
+    expect(ok.status).toBe(200);
+  });
+});
+",
+    "relativePath": "test/api/auth.test.ts",
+  },
+  {
+    "content": "import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import path from 'node:path';
+import os from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { createApp } from '../../src/app';
+import { JsonStore } from '../../src/repositories/json/json-store';
+import { JsonNoteRepository } from '../../src/repositories/json/json-note-repository';
+import { JsonUserRepository } from '../../src/repositories/json/json-user-repository';
+
+// Paired contract: test/specs/api/notes.spec.md
+describe('GET /health', () => {
+  it('returns an ok status', async () => {
+    const dbPath = path.join(os.tmpdir(), 'health-test-' + randomUUID() + '.json');
+    const notes = new JsonNoteRepository(new JsonStore(dbPath, { notes: [] }));
+    const app = createApp({
+      notes,
+      users: new JsonUserRepository(
+        new JsonStore(path.join(os.tmpdir(), 'health-users-' + randomUUID() + '.json'), { users: [] })
+      ),
+      jwtSecret: 'test-secret',
+      corsOrigin: 'http://localhost:5173',
+    });
+
+    const res = await request(app).get('/health');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
+  });
+});
+",
+    "relativePath": "test/api/health.test.ts",
+  },
+  {
+    "content": "import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import { Express } from 'express';
+import path from 'node:path';
+import os from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { createApp } from '../../src/app';
+import { JsonStore } from '../../src/repositories/json/json-store';
+import { JsonNoteRepository } from '../../src/repositories/json/json-note-repository';
+import { JsonUserRepository } from '../../src/repositories/json/json-user-repository';
+
+const buildApp = (): Express => {
+  const dbPath = path.join(os.tmpdir(), 'notes-test-' + randomUUID() + '.json');
+  const notes = new JsonNoteRepository(new JsonStore(dbPath, { notes: [] }));
+  return createApp({
+    notes,
+    users: new JsonUserRepository(
+      new JsonStore(path.join(os.tmpdir(), 'notes-users-' + randomUUID() + '.json'), { users: [] })
+    ),
+    jwtSecret: 'test-secret',
+    corsOrigin: 'http://localhost:5173',
+  });
+};
+
+// Registers a fresh user and returns a ready-to-use Authorization header.
+const authHeader = async (app: Express): Promise<{ Authorization: string }> => {
+  const res = await request(app)
+    .post('/api/auth/register')
+    .send({ email: 'user-' + randomUUID() + '@example.com', password: 'password123' });
+  return { Authorization: 'Bearer ' + res.body.token };
+};
+
+// Paired contract: test/specs/api/notes.spec.md
+describe('/api/notes', () => {
+  it('creates and lists a note', async () => {
+    const app = buildApp();
+    const headers = await authHeader(app);
+
+    const created = await request(app)
+      .post('/api/notes')
+      .set(headers)
+      .send({ title: 'hello' });
+    expect(created.status).toBe(201);
+    expect(created.body.title).toBe('hello');
+
+    const list = await request(app)
+      .get('/api/notes')
+      .set(headers);
+    expect(list.status).toBe(200);
+    expect(list.body).toHaveLength(1);
+  });
+
+  it('returns 404 with the error envelope for an unknown id', async () => {
+    const app = buildApp();
+    const headers = await authHeader(app);
+
+    const res = await request(app)
+      .get('/api/notes/does-not-exist')
+      .set(headers);
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('rejects a missing, blank or non-string title and a non-string body with 400', async () => {
+    const app = buildApp();
+    const headers = await authHeader(app);
+
+    const payloads = [{}, { title: '' }, { title: '   ' }, { title: { a: 1 } }, { title: 'ok', body: 5 }];
+    for (const payload of payloads) {
+      const res = await request(app)
+        .post('/api/notes')
+      .set(headers)
+        .send(payload);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('BAD_REQUEST');
+    }
+  });
+
+  it('updates only title and body, never id or createdAt', async () => {
+    const app = buildApp();
+    const headers = await authHeader(app);
+
+    const created = await request(app)
+      .post('/api/notes')
+      .set(headers)
+      .send({ title: 'before' });
+
+    const res = await request(app)
+      .put('/api/notes/' + created.body.id)
+      .set(headers)
+      .send({ id: 'hijacked', createdAt: '1970-01-01T00:00:00.000Z', extra: true, title: 'after' });
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(created.body.id);
+    expect(res.body.createdAt).toBe(created.body.createdAt);
+    expect(res.body.title).toBe('after');
+    expect(res.body).not.toHaveProperty('extra');
+  });
+
+  it('rejects an update with no known field with 400', async () => {
+    const app = buildApp();
+    const headers = await authHeader(app);
+
+    const created = await request(app)
+      .post('/api/notes')
+      .set(headers)
+      .send({ title: 'keep' });
+
+    for (const payload of [{}, { id: 'x' }]) {
+      const res = await request(app)
+        .put('/api/notes/' + created.body.id)
+      .set(headers)
+        .send(payload);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('BAD_REQUEST');
+    }
+  });
+
+  it('deletes a note once, then returns 404', async () => {
+    const app = buildApp();
+    const headers = await authHeader(app);
+
+    const created = await request(app)
+      .post('/api/notes')
+      .set(headers)
+      .send({ title: 'bye' });
+
+    const first = await request(app)
+      .delete('/api/notes/' + created.body.id)
+      .set(headers);
+    expect(first.status).toBe(204);
+
+    const second = await request(app)
+      .delete('/api/notes/' + created.body.id)
+      .set(headers);
+    expect(second.status).toBe(404);
+    expect(second.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('answers client errors with 4xx in the error envelope, not 500', async () => {
+    const app = buildApp();
+    const headers = await authHeader(app);
+
+    const malformed = await request(app)
+      .post('/api/notes')
+      .set(headers)
+      .set('Content-Type', 'application/json')
+      .send('{"title":');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body.error.code).toBe('BAD_REQUEST');
+
+    const tooLarge = await request(app)
+      .post('/api/notes')
+      .set(headers)
+      .send({ title: 'x'.repeat(200 * 1024) });
+    expect(tooLarge.status).toBe(413);
+    expect(tooLarge.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+
+    const badEncoding = await request(app)
+      .get('/api/notes/%E0%A4%A')
+      .set(headers);
+    expect(badEncoding.status).toBe(400);
+    expect(badEncoding.body.error.code).toBe('BAD_REQUEST');
+  });
+});
+",
+    "relativePath": "test/api/notes.test.ts",
+  },
+  {
+    "content": "# test/ — Centralized API Tests
+
+All test code lives here — never inside \`src/\`.
+
+## Layout
+
+\`\`\`
+test/
+├── api/                # supertest-driven HTTP tests, one file per route group
+├── specs/api/           # paired *.spec.md contracts — documentation, NEVER executed
+└── tsconfig.json        # extends root tsconfig for editor support
+\`\`\`
+
+## Conventions
+
+- Every test file has a paired contract at \`test/specs/<same-path>/<name>.spec.md\` listing what each case covers.
+- Tests drive \`createApp()\` directly via supertest — no port is bound, no real network I/O.
+- Each test builds its own \`JsonStore\` against a temp-dir db file so tests never share or mutate the project's real \`data/db.json\`.
+
+## Running
+
+- \`npm test\` — watch mode
+- \`npm run test:run\` — single run (CI)
+",
+    "relativePath": "test/README.md",
+  },
+  {
+    "content": "# health.test.ts / notes.test.ts / auth.test.ts — Contract
+
+Traces to: \`docs/features/notes/notes.spec.en.md\`
+
+| Case | Covers |
+|---|---|
+| GET /health returns ok | Health route responds 200 with a status payload |
+| create and list a note | POST /api/notes then GET /api/notes round-trips through the JSON store |
+| 404 error envelope | GET /api/notes/:id with an unknown id returns \`{ error: { code, message } }\` |
+| invalid POST body | Missing, blank or non-string \`title\` and non-string \`body\` return 400 \`BAD_REQUEST\` |
+| update picks title/body only | PUT never changes \`id\` or \`createdAt\` and drops unknown keys |
+| update with no known field | PUT with neither \`title\` nor \`body\` returns 400 |
+| delete twice | DELETE returns 204 once, then 404 for the same id |
+| client errors are 4xx | Malformed JSON 400, body over 100kb 413, bad percent-encoding in the id 400 — all in the error envelope |
+| register returns a token | POST /api/auth/register responds 201 with \`{ token }\` |
+| duplicate email | Same email (any case, surrounding spaces) returns 409 \`CONFLICT\` |
+| concurrent register | Five simultaneous registrations of one email give one 201, four 409, one stored user |
+| login | Right password 200 (email normalized), wrong password or unknown email 401 |
+| invalid credentials | Missing or non-string email/password return 400 on register and login |
+| notes need a token | /api/notes returns 401 without or with a bad token, 200 with a real one |
+
+Add a row here for every new test case in \`test/api/*.test.ts\`.
+",
+    "relativePath": "test/specs/api/notes.spec.md",
+  },
+  {
+    "content": "{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": [
+    "."
+  ]
+}",
+    "relativePath": "test/tsconfig.json",
+  },
+  {
+    "content": "{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "lib": [
+      "ES2022"
+    ],
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "sourceMap": true
+  },
+  "include": [
+    "src"
+  ]
+}",
+    "relativePath": "tsconfig.json",
+  },
+  {
+    "content": "import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['test/api/**/*.test.ts'],
+  },
+});
+",
+    "relativePath": "vitest.config.ts",
+  },
+]
+`;
+
+exports[`backend filemap (Node + Express) > NODE_EXPRESS-NOT_USING-NOT_USING > snapshot 1`] = `
+[
+  {
+    "content": "PORT=3000
+DB_PATH=./data/db.json
+CORS_ORIGIN=http://localhost:5173
+",
+    "relativePath": ".env.example",
+  },
+  {
+    "content": "# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local data (JSON store temp files)
+*.tmp
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Guard-script audit log (local-only noise, not team-shared)
+.agents/audit.log
+",
+    "relativePath": ".gitignore",
+  },
+  {
+    "content": "{
+  "name": "my-api",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "express": "5.2.1",
+    "cors": "2.8.6",
+    "dotenv": "17.4.2"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3",
+    "tsx": "4.23.11",
+    "@types/node": "22.20.1",
+    "@types/express": "5.0.6",
+    "@types/cors": "2.8.19"
+  }
+}",
+    "relativePath": "package.json",
+  },
+  {
+    "content": "import express, { Express } from 'express';
+import cors from 'cors';
+import path from 'node:path';
+import { NoteRepository } from './repositories/note-repository';
+import { requestLogger } from './middleware/request-logger';
+import { errorHandler } from './middleware/error-handler';
+import { notFound } from './middleware/not-found';
+import { createHealthRouter } from './routes/health';
+import { createNotesRouter } from './routes/notes';
+
+export interface AppDeps {
+  notes: NoteRepository;
+  corsOrigin: string;
+  // Set only when this app map is embedded in a Fullstack build (server serves
+  // the FE's static dist/) — absent for the standalone Backend API project type.
+  staticDir?: string;
+}
+
+export const createApp = (deps: AppDeps): Express => {
+  const app = express();
+
+  app.use(cors({ origin: deps.corsOrigin }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(requestLogger);
+
+  app.use('/health', createHealthRouter());
+  app.use('/api/notes', createNotesRouter(deps.notes));
+
+  if (deps.staticDir) {
+    // Resolved so a relative STATIC_DIR works (res.sendFile needs an absolute path).
+    const staticDir = path.resolve(deps.staticDir);
+    app.use(express.static(staticDir));
+    // Pathless SPA fallback. Express 5's path-to-regexp v8 rejects a bare '*'
+    // route string (app.get('*', ...) throws at startup) — a path-less
+    // app.use() middleware matches every request under both Express 4 and 5.
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.originalUrl.startsWith('/api') || req.originalUrl.startsWith('/health')) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(staticDir, 'index.html'));
+    });
+  }
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+};
+",
+    "relativePath": "src/app.ts",
+  },
+  {
+    "content": "import 'dotenv/config';
+
+export interface Config {
+  port: number;
+  dbPath: string;
+  corsOrigin: string;
+  // Set only inside the Docker fullstack image (STATIC_DIR=/app/web/dist);
+  // absent in standalone/dev mode, so app.ts skips serving static files.
+  staticDir?: string;
+}
+
+const parsePort = (raw: string | undefined): number => {
+  if (raw === undefined) return 3000;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(\`PORT must be an integer between 1 and 65535 (got "\${raw}")\`);
+  }
+  return port;
+};
+
+export const loadConfig = (): Config => ({
+  port: parsePort(process.env.PORT),
+  dbPath: process.env.DB_PATH ?? './data/db.json',
+  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  staticDir: process.env.STATIC_DIR || undefined,
+});
+",
+    "relativePath": "src/config.ts",
+  },
+  {
+    "content": "// Thrown from routes/repositories and caught by middleware/error-handler.ts,
+// which maps it to the { error: { code, message } } envelope.
+export class HttpError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = 'HttpError';
+  }
+}
+",
+    "relativePath": "src/errors.ts",
+  },
+  {
+    "content": "import path from 'node:path';
+import { createApp } from './app';
+import { Config, loadConfig } from './config';
+import { JsonStore } from './repositories/json/json-store';
+import { JsonNoteRepository } from './repositories/json/json-note-repository';
+
+// A bad or missing env var is a startup error: print one clear line and exit 1.
+const loadConfigOrExit = (): Config => {
+  try {
+    return loadConfig();
+  } catch (err) {
+    console.error(\`Configuration error: \${err instanceof Error ? err.message : String(err)}\`);
+    process.exit(1);
+  }
+};
+
+const config = loadConfigOrExit();
+
+const notes = new JsonNoteRepository(new JsonStore(config.dbPath, { notes: [] }));
+
+const app = createApp({
+  notes,
+  corsOrigin: config.corsOrigin,
+  staticDir: config.staticDir,
+});
+
+// Express 5 hands listen errors (e.g. EADDRINUSE) to this callback instead of
+// throwing, so a failed bind must be checked here — never log "listening" blindly.
+const server = app.listen(config.port, (err?: Error) => {
+  if (err) {
+    console.error(\`Failed to start server on port \${config.port}: \${err.message}\`);
+    process.exit(1);
+  }
+  console.log(\`Server listening on port \${config.port}\`);
+});
+
+const shutdown = (signal: string) => {
+  console.log(\`Received \${signal}, shutting down gracefully...\`);
+  server.close(() => process.exit(0));
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+",
+    "relativePath": "src/index.ts",
+  },
+  {
+    "content": "import { ErrorRequestHandler } from 'express';
+import { HttpError } from '../errors';
+
+// Error envelope: { error: { code, message } } — every 4xx/5xx response shares
+// this shape so clients (and tests) can assert on it uniformly.
+const CLIENT_ERRORS: Record<number, { code: string; message: string }> = {
+  400: { code: 'BAD_REQUEST', message: 'Malformed request' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' },
+  415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported media type' },
+};
+
+// http-errors-style errors (malformed JSON, body too large, bad percent-encoding)
+// carry a numeric 4xx status. They are the client's fault, so answer with that
+// status and a fixed message — never err.message or a stack.
+const clientErrorStatus = (err: unknown): number | null => {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500
+    ? status
+    : null;
+};
+
+export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    return;
+  }
+  const status = clientErrorStatus(err);
+  if (status !== null) {
+    res.status(status).json({ error: CLIENT_ERRORS[status] ?? { code: 'BAD_REQUEST', message: 'Bad request' } });
+    return;
+  }
+  console.error(err);
+  res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
+};
+",
+    "relativePath": "src/middleware/error-handler.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+import { HttpError } from '../errors';
+
+export const notFound: RequestHandler = (req, _res, next) => {
+  next(new HttpError(404, 'NOT_FOUND', \`Route \${req.method} \${req.originalUrl} not found\`));
+};
+",
+    "relativePath": "src/middleware/not-found.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+
+export const requestLogger: RequestHandler = (req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    console.log(\`\${req.method} \${req.originalUrl} \${res.statusCode} \${ms}ms\`);
+  });
+  next();
+};
+",
+    "relativePath": "src/middleware/request-logger.ts",
+  },
+  {
+    "content": "import { randomUUID } from 'node:crypto';
+import { Note, NoteInput } from '../../types';
+import { NoteRepository } from '../note-repository';
+import { JsonStore } from './json-store';
+
+interface NotesSchema {
+  notes: Note[];
+}
+
+export class JsonNoteRepository implements NoteRepository {
+  constructor(private readonly store: JsonStore<NotesSchema>) {}
+
+  async list(): Promise<Note[]> {
+    const data = await this.store.read();
+    return data.notes;
+  }
+
+  async get(id: string): Promise<Note | null> {
+    const data = await this.store.read();
+    return data.notes.find((note) => note.id === id) ?? null;
+  }
+
+  async create(input: NoteInput): Promise<Note> {
+    const now = new Date().toISOString();
+    const note: Note = {
+      id: randomUUID(),
+      title: input.title,
+      body: input.body ?? '',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.store.update((data) => ({ notes: [...data.notes, note] }));
+    return note;
+  }
+
+  async update(id: string, input: Partial<NoteInput>): Promise<Note | null> {
+    let updated: Note | null = null;
+    await this.store.update((data) => ({
+      notes: data.notes.map((note) => {
+        if (note.id !== id) return note;
+        // Only title/body can change — id and createdAt are never taken from input.
+        updated = {
+          ...note,
+          title: input.title ?? note.title,
+          body: input.body ?? note.body,
+          updatedAt: new Date().toISOString(),
+        };
+        return updated;
+      }),
+    }));
+    return updated;
+  }
+
+  async remove(id: string): Promise<boolean> {
+    let removed = false;
+    await this.store.update((data) => {
+      const notes = data.notes.filter((note) => note.id !== id);
+      removed = notes.length !== data.notes.length;
+      return { notes };
+    });
+    return removed;
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-note-repository.ts",
+  },
+  {
+    "content": "import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+export class JsonStore<T extends object> {
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    private readonly filePath: string,
+    private readonly initial: T
+  ) {}
+
+  read(): Promise<T> {
+    return this.enqueue(() => this.readRaw());
+  }
+
+  update(mutate: (data: T) => T): Promise<T> {
+    return this.enqueue(async () => {
+      const data = await this.readRaw();
+      const next = mutate(data);
+      await this.writeAtomic(next);
+      return next;
+    });
+  }
+
+  // Every task is chained off the previous one. The chain is always reassigned
+  // with a caught tail so a single rejected task can never wedge every task
+  // queued after it.
+  private enqueue<R>(task: () => Promise<R>): Promise<R> {
+    const result = this.queue.then(task);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  private async readRaw(): Promise<T> {
+    try {
+      const raw = await readFile(this.filePath, 'utf-8');
+      const parsed = JSON.parse(raw) as Partial<T>;
+      // Merge over 'initial' so a file written before a schema field existed
+      // (e.g. 'users' added after 'notes') still reads with that field present.
+      return { ...this.initial, ...parsed };
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+        return this.initial;
+      }
+      throw err;
+    }
+  }
+
+  private async writeAtomic(data: T): Promise<void> {
+    await mkdir(path.dirname(this.filePath), { recursive: true });
+    const tmpPath = \`\${this.filePath}.\${process.pid}.tmp\`;
+    await writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
+    await rename(tmpPath, this.filePath);
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-store.ts",
+  },
+  {
+    "content": "import { Note, NoteInput } from '../types';
+
+export interface NoteRepository {
+  list(): Promise<Note[]>;
+  get(id: string): Promise<Note | null>;
+  create(input: NoteInput): Promise<Note>;
+  update(id: string, input: Partial<NoteInput>): Promise<Note | null>;
+  // true if a note was removed, false if the id did not exist.
+  remove(id: string): Promise<boolean>;
+}
+",
+    "relativePath": "src/repositories/note-repository.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+
+export const createHealthRouter = (): Router => {
+  const router = Router();
+
+  router.get('/', (_req, res) => {
+    res.json({ status: 'ok', uptime: process.uptime() });
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/health.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+import { NoteRepository } from '../repositories/note-repository';
+import { HttpError } from '../errors';
+import { parseNoteInput, parseNoteUpdate } from '../validation';
+
+export const createNotesRouter = (notes: NoteRepository): Router => {
+  const router = Router();
+
+  router.get('/', async (_req, res, next) => {
+    try {
+      res.json(await notes.list());
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/:id', async (req, res, next) => {
+    try {
+      const note = await notes.get(req.params.id);
+      if (!note) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/', async (req, res, next) => {
+    try {
+      const note = await notes.create(parseNoteInput(req.body));
+      res.status(201).json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/:id', async (req, res, next) => {
+    try {
+      const note = await notes.update(req.params.id, parseNoteUpdate(req.body));
+      if (!note) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/:id', async (req, res, next) => {
+    try {
+      const removed = await notes.remove(req.params.id);
+      if (!removed) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.status(204).send();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/notes.ts",
+  },
+  {
+    "content": "export interface Note {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NoteInput {
+  title: string;
+  body?: string;
+}
+",
+    "relativePath": "src/types.ts",
+  },
+  {
+    "content": "import { HttpError } from './errors';
+import { NoteInput } from './types';
+
+const readFields = (raw: unknown): Partial<NoteInput> => {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new HttpError(400, 'BAD_REQUEST', 'Request body must be a JSON object');
+  }
+  const data = raw as Record<string, unknown>;
+  const fields: Partial<NoteInput> = {};
+
+  if (data.title !== undefined) {
+    if (typeof data.title !== 'string' || data.title.trim() === '') {
+      throw new HttpError(400, 'BAD_REQUEST', 'title must be a non-blank string');
+    }
+    fields.title = data.title;
+  }
+  if (data.body !== undefined) {
+    if (typeof data.body !== 'string') {
+      throw new HttpError(400, 'BAD_REQUEST', 'body must be a string');
+    }
+    fields.body = data.body;
+  }
+  return fields;
+};
+
+export const parseNoteInput = (raw: unknown): NoteInput => {
+  const { title, body } = readFields(raw);
+  if (title === undefined) {
+    throw new HttpError(400, 'BAD_REQUEST', 'title is required');
+  }
+  return { title, body };
+};
+
+// Partial update: at least one known field must be present.
+export const parseNoteUpdate = (raw: unknown): Partial<NoteInput> => {
+  const fields = readFields(raw);
+  if (Object.keys(fields).length === 0) {
+    throw new HttpError(400, 'BAD_REQUEST', 'Provide at least one of: title, body');
+  }
+  return fields;
+};
+",
+    "relativePath": "src/validation.ts",
+  },
+  {
+    "content": "{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "lib": [
+      "ES2022"
+    ],
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "sourceMap": true
+  },
+  "include": [
+    "src"
+  ]
+}",
+    "relativePath": "tsconfig.json",
+  },
+]
+`;
+
+exports[`backend filemap (Node + Express) > NODE_EXPRESS-NOT_USING-STANDARD > snapshot 1`] = `
+[
+  {
+    "content": "PORT=3000
+DB_PATH=./data/db.json
+CORS_ORIGIN=http://localhost:5173
+",
+    "relativePath": ".env.example",
+  },
+  {
+    "content": "# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Local data (JSON store temp files)
+*.tmp
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Guard-script audit log (local-only noise, not team-shared)
+.agents/audit.log
+",
+    "relativePath": ".gitignore",
+  },
+  {
+    "content": "{
+  "name": "my-api",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "dependencies": {
+    "express": "5.2.1",
+    "cors": "2.8.6",
+    "dotenv": "17.4.2"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3",
+    "tsx": "4.23.11",
+    "@types/node": "22.20.1",
+    "@types/express": "5.0.6",
+    "@types/cors": "2.8.19",
+    "vitest": "3.2.4",
+    "supertest": "7.2.2",
+    "@types/supertest": "7.2.1"
+  }
+}",
+    "relativePath": "package.json",
+  },
+  {
+    "content": "import express, { Express } from 'express';
+import cors from 'cors';
+import path from 'node:path';
+import { NoteRepository } from './repositories/note-repository';
+import { requestLogger } from './middleware/request-logger';
+import { errorHandler } from './middleware/error-handler';
+import { notFound } from './middleware/not-found';
+import { createHealthRouter } from './routes/health';
+import { createNotesRouter } from './routes/notes';
+
+export interface AppDeps {
+  notes: NoteRepository;
+  corsOrigin: string;
+  // Set only when this app map is embedded in a Fullstack build (server serves
+  // the FE's static dist/) — absent for the standalone Backend API project type.
+  staticDir?: string;
+}
+
+export const createApp = (deps: AppDeps): Express => {
+  const app = express();
+
+  app.use(cors({ origin: deps.corsOrigin }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(requestLogger);
+
+  app.use('/health', createHealthRouter());
+  app.use('/api/notes', createNotesRouter(deps.notes));
+
+  if (deps.staticDir) {
+    // Resolved so a relative STATIC_DIR works (res.sendFile needs an absolute path).
+    const staticDir = path.resolve(deps.staticDir);
+    app.use(express.static(staticDir));
+    // Pathless SPA fallback. Express 5's path-to-regexp v8 rejects a bare '*'
+    // route string (app.get('*', ...) throws at startup) — a path-less
+    // app.use() middleware matches every request under both Express 4 and 5.
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' || req.originalUrl.startsWith('/api') || req.originalUrl.startsWith('/health')) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(staticDir, 'index.html'));
+    });
+  }
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+};
+",
+    "relativePath": "src/app.ts",
+  },
+  {
+    "content": "import 'dotenv/config';
+
+export interface Config {
+  port: number;
+  dbPath: string;
+  corsOrigin: string;
+  // Set only inside the Docker fullstack image (STATIC_DIR=/app/web/dist);
+  // absent in standalone/dev mode, so app.ts skips serving static files.
+  staticDir?: string;
+}
+
+const parsePort = (raw: string | undefined): number => {
+  if (raw === undefined) return 3000;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(\`PORT must be an integer between 1 and 65535 (got "\${raw}")\`);
+  }
+  return port;
+};
+
+export const loadConfig = (): Config => ({
+  port: parsePort(process.env.PORT),
+  dbPath: process.env.DB_PATH ?? './data/db.json',
+  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  staticDir: process.env.STATIC_DIR || undefined,
+});
+",
+    "relativePath": "src/config.ts",
+  },
+  {
+    "content": "// Thrown from routes/repositories and caught by middleware/error-handler.ts,
+// which maps it to the { error: { code, message } } envelope.
+export class HttpError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string
+  ) {
+    super(message);
+    this.name = 'HttpError';
+  }
+}
+",
+    "relativePath": "src/errors.ts",
+  },
+  {
+    "content": "import path from 'node:path';
+import { createApp } from './app';
+import { Config, loadConfig } from './config';
+import { JsonStore } from './repositories/json/json-store';
+import { JsonNoteRepository } from './repositories/json/json-note-repository';
+
+// A bad or missing env var is a startup error: print one clear line and exit 1.
+const loadConfigOrExit = (): Config => {
+  try {
+    return loadConfig();
+  } catch (err) {
+    console.error(\`Configuration error: \${err instanceof Error ? err.message : String(err)}\`);
+    process.exit(1);
+  }
+};
+
+const config = loadConfigOrExit();
+
+const notes = new JsonNoteRepository(new JsonStore(config.dbPath, { notes: [] }));
+
+const app = createApp({
+  notes,
+  corsOrigin: config.corsOrigin,
+  staticDir: config.staticDir,
+});
+
+// Express 5 hands listen errors (e.g. EADDRINUSE) to this callback instead of
+// throwing, so a failed bind must be checked here — never log "listening" blindly.
+const server = app.listen(config.port, (err?: Error) => {
+  if (err) {
+    console.error(\`Failed to start server on port \${config.port}: \${err.message}\`);
+    process.exit(1);
+  }
+  console.log(\`Server listening on port \${config.port}\`);
+});
+
+const shutdown = (signal: string) => {
+  console.log(\`Received \${signal}, shutting down gracefully...\`);
+  server.close(() => process.exit(0));
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+",
+    "relativePath": "src/index.ts",
+  },
+  {
+    "content": "import { ErrorRequestHandler } from 'express';
+import { HttpError } from '../errors';
+
+// Error envelope: { error: { code, message } } — every 4xx/5xx response shares
+// this shape so clients (and tests) can assert on it uniformly.
+const CLIENT_ERRORS: Record<number, { code: string; message: string }> = {
+  400: { code: 'BAD_REQUEST', message: 'Malformed request' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' },
+  415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported media type' },
+};
+
+// http-errors-style errors (malformed JSON, body too large, bad percent-encoding)
+// carry a numeric 4xx status. They are the client's fault, so answer with that
+// status and a fixed message — never err.message or a stack.
+const clientErrorStatus = (err: unknown): number | null => {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500
+    ? status
+    : null;
+};
+
+export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    return;
+  }
+  const status = clientErrorStatus(err);
+  if (status !== null) {
+    res.status(status).json({ error: CLIENT_ERRORS[status] ?? { code: 'BAD_REQUEST', message: 'Bad request' } });
+    return;
+  }
+  console.error(err);
+  res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Internal server error' } });
+};
+",
+    "relativePath": "src/middleware/error-handler.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+import { HttpError } from '../errors';
+
+export const notFound: RequestHandler = (req, _res, next) => {
+  next(new HttpError(404, 'NOT_FOUND', \`Route \${req.method} \${req.originalUrl} not found\`));
+};
+",
+    "relativePath": "src/middleware/not-found.ts",
+  },
+  {
+    "content": "import { RequestHandler } from 'express';
+
+export const requestLogger: RequestHandler = (req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    console.log(\`\${req.method} \${req.originalUrl} \${res.statusCode} \${ms}ms\`);
+  });
+  next();
+};
+",
+    "relativePath": "src/middleware/request-logger.ts",
+  },
+  {
+    "content": "import { randomUUID } from 'node:crypto';
+import { Note, NoteInput } from '../../types';
+import { NoteRepository } from '../note-repository';
+import { JsonStore } from './json-store';
+
+interface NotesSchema {
+  notes: Note[];
+}
+
+export class JsonNoteRepository implements NoteRepository {
+  constructor(private readonly store: JsonStore<NotesSchema>) {}
+
+  async list(): Promise<Note[]> {
+    const data = await this.store.read();
+    return data.notes;
+  }
+
+  async get(id: string): Promise<Note | null> {
+    const data = await this.store.read();
+    return data.notes.find((note) => note.id === id) ?? null;
+  }
+
+  async create(input: NoteInput): Promise<Note> {
+    const now = new Date().toISOString();
+    const note: Note = {
+      id: randomUUID(),
+      title: input.title,
+      body: input.body ?? '',
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.store.update((data) => ({ notes: [...data.notes, note] }));
+    return note;
+  }
+
+  async update(id: string, input: Partial<NoteInput>): Promise<Note | null> {
+    let updated: Note | null = null;
+    await this.store.update((data) => ({
+      notes: data.notes.map((note) => {
+        if (note.id !== id) return note;
+        // Only title/body can change — id and createdAt are never taken from input.
+        updated = {
+          ...note,
+          title: input.title ?? note.title,
+          body: input.body ?? note.body,
+          updatedAt: new Date().toISOString(),
+        };
+        return updated;
+      }),
+    }));
+    return updated;
+  }
+
+  async remove(id: string): Promise<boolean> {
+    let removed = false;
+    await this.store.update((data) => {
+      const notes = data.notes.filter((note) => note.id !== id);
+      removed = notes.length !== data.notes.length;
+      return { notes };
+    });
+    return removed;
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-note-repository.ts",
+  },
+  {
+    "content": "import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+export class JsonStore<T extends object> {
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    private readonly filePath: string,
+    private readonly initial: T
+  ) {}
+
+  read(): Promise<T> {
+    return this.enqueue(() => this.readRaw());
+  }
+
+  update(mutate: (data: T) => T): Promise<T> {
+    return this.enqueue(async () => {
+      const data = await this.readRaw();
+      const next = mutate(data);
+      await this.writeAtomic(next);
+      return next;
+    });
+  }
+
+  // Every task is chained off the previous one. The chain is always reassigned
+  // with a caught tail so a single rejected task can never wedge every task
+  // queued after it.
+  private enqueue<R>(task: () => Promise<R>): Promise<R> {
+    const result = this.queue.then(task);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  private async readRaw(): Promise<T> {
+    try {
+      const raw = await readFile(this.filePath, 'utf-8');
+      const parsed = JSON.parse(raw) as Partial<T>;
+      // Merge over 'initial' so a file written before a schema field existed
+      // (e.g. 'users' added after 'notes') still reads with that field present.
+      return { ...this.initial, ...parsed };
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+        return this.initial;
+      }
+      throw err;
+    }
+  }
+
+  private async writeAtomic(data: T): Promise<void> {
+    await mkdir(path.dirname(this.filePath), { recursive: true });
+    const tmpPath = \`\${this.filePath}.\${process.pid}.tmp\`;
+    await writeFile(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
+    await rename(tmpPath, this.filePath);
+  }
+}
+",
+    "relativePath": "src/repositories/json/json-store.ts",
+  },
+  {
+    "content": "import { Note, NoteInput } from '../types';
+
+export interface NoteRepository {
+  list(): Promise<Note[]>;
+  get(id: string): Promise<Note | null>;
+  create(input: NoteInput): Promise<Note>;
+  update(id: string, input: Partial<NoteInput>): Promise<Note | null>;
+  // true if a note was removed, false if the id did not exist.
+  remove(id: string): Promise<boolean>;
+}
+",
+    "relativePath": "src/repositories/note-repository.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+
+export const createHealthRouter = (): Router => {
+  const router = Router();
+
+  router.get('/', (_req, res) => {
+    res.json({ status: 'ok', uptime: process.uptime() });
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/health.ts",
+  },
+  {
+    "content": "import { Router } from 'express';
+import { NoteRepository } from '../repositories/note-repository';
+import { HttpError } from '../errors';
+import { parseNoteInput, parseNoteUpdate } from '../validation';
+
+export const createNotesRouter = (notes: NoteRepository): Router => {
+  const router = Router();
+
+  router.get('/', async (_req, res, next) => {
+    try {
+      res.json(await notes.list());
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get('/:id', async (req, res, next) => {
+    try {
+      const note = await notes.get(req.params.id);
+      if (!note) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/', async (req, res, next) => {
+    try {
+      const note = await notes.create(parseNoteInput(req.body));
+      res.status(201).json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put('/:id', async (req, res, next) => {
+    try {
+      const note = await notes.update(req.params.id, parseNoteUpdate(req.body));
+      if (!note) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.json(note);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete('/:id', async (req, res, next) => {
+    try {
+      const removed = await notes.remove(req.params.id);
+      if (!removed) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
+      res.status(204).send();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+};
+",
+    "relativePath": "src/routes/notes.ts",
+  },
+  {
+    "content": "export interface Note {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NoteInput {
+  title: string;
+  body?: string;
+}
+",
+    "relativePath": "src/types.ts",
+  },
+  {
+    "content": "import { HttpError } from './errors';
+import { NoteInput } from './types';
+
+const readFields = (raw: unknown): Partial<NoteInput> => {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new HttpError(400, 'BAD_REQUEST', 'Request body must be a JSON object');
+  }
+  const data = raw as Record<string, unknown>;
+  const fields: Partial<NoteInput> = {};
+
+  if (data.title !== undefined) {
+    if (typeof data.title !== 'string' || data.title.trim() === '') {
+      throw new HttpError(400, 'BAD_REQUEST', 'title must be a non-blank string');
+    }
+    fields.title = data.title;
+  }
+  if (data.body !== undefined) {
+    if (typeof data.body !== 'string') {
+      throw new HttpError(400, 'BAD_REQUEST', 'body must be a string');
+    }
+    fields.body = data.body;
+  }
+  return fields;
+};
+
+export const parseNoteInput = (raw: unknown): NoteInput => {
+  const { title, body } = readFields(raw);
+  if (title === undefined) {
+    throw new HttpError(400, 'BAD_REQUEST', 'title is required');
+  }
+  return { title, body };
+};
+
+// Partial update: at least one known field must be present.
+export const parseNoteUpdate = (raw: unknown): Partial<NoteInput> => {
+  const fields = readFields(raw);
+  if (Object.keys(fields).length === 0) {
+    throw new HttpError(400, 'BAD_REQUEST', 'Provide at least one of: title, body');
+  }
+  return fields;
+};
+",
+    "relativePath": "src/validation.ts",
+  },
+  {
+    "content": "import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import path from 'node:path';
+import os from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { createApp } from '../../src/app';
+import { JsonStore } from '../../src/repositories/json/json-store';
+import { JsonNoteRepository } from '../../src/repositories/json/json-note-repository';
+
+// Paired contract: test/specs/api/notes.spec.md
+describe('GET /health', () => {
+  it('returns an ok status', async () => {
+    const dbPath = path.join(os.tmpdir(), 'health-test-' + randomUUID() + '.json');
+    const notes = new JsonNoteRepository(new JsonStore(dbPath, { notes: [] }));
+    const app = createApp({
+      notes,
+      corsOrigin: 'http://localhost:5173',
+    });
+
+    const res = await request(app).get('/health');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ok');
+  });
+});
+",
+    "relativePath": "test/api/health.test.ts",
+  },
+  {
+    "content": "import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import { Express } from 'express';
+import path from 'node:path';
+import os from 'node:os';
+import { randomUUID } from 'node:crypto';
+import { createApp } from '../../src/app';
+import { JsonStore } from '../../src/repositories/json/json-store';
+import { JsonNoteRepository } from '../../src/repositories/json/json-note-repository';
+
+const buildApp = (): Express => {
+  const dbPath = path.join(os.tmpdir(), 'notes-test-' + randomUUID() + '.json');
+  const notes = new JsonNoteRepository(new JsonStore(dbPath, { notes: [] }));
+  return createApp({
+    notes,
+    corsOrigin: 'http://localhost:5173',
+  });
+};
+
+// Paired contract: test/specs/api/notes.spec.md
+describe('/api/notes', () => {
+  it('creates and lists a note', async () => {
+    const app = buildApp();
+
+    const created = await request(app)
+      .post('/api/notes')
+      .send({ title: 'hello' });
+    expect(created.status).toBe(201);
+    expect(created.body.title).toBe('hello');
+
+    const list = await request(app)
+      .get('/api/notes');
+    expect(list.status).toBe(200);
+    expect(list.body).toHaveLength(1);
+  });
+
+  it('returns 404 with the error envelope for an unknown id', async () => {
+    const app = buildApp();
+
+    const res = await request(app)
+      .get('/api/notes/does-not-exist');
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('rejects a missing, blank or non-string title and a non-string body with 400', async () => {
+    const app = buildApp();
+
+    const payloads = [{}, { title: '' }, { title: '   ' }, { title: { a: 1 } }, { title: 'ok', body: 5 }];
+    for (const payload of payloads) {
+      const res = await request(app)
+        .post('/api/notes')
+        .send(payload);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('BAD_REQUEST');
+    }
+  });
+
+  it('updates only title and body, never id or createdAt', async () => {
+    const app = buildApp();
+
+    const created = await request(app)
+      .post('/api/notes')
+      .send({ title: 'before' });
+
+    const res = await request(app)
+      .put('/api/notes/' + created.body.id)
+      .send({ id: 'hijacked', createdAt: '1970-01-01T00:00:00.000Z', extra: true, title: 'after' });
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(created.body.id);
+    expect(res.body.createdAt).toBe(created.body.createdAt);
+    expect(res.body.title).toBe('after');
+    expect(res.body).not.toHaveProperty('extra');
+  });
+
+  it('rejects an update with no known field with 400', async () => {
+    const app = buildApp();
+
+    const created = await request(app)
+      .post('/api/notes')
+      .send({ title: 'keep' });
+
+    for (const payload of [{}, { id: 'x' }]) {
+      const res = await request(app)
+        .put('/api/notes/' + created.body.id)
+        .send(payload);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('BAD_REQUEST');
+    }
+  });
+
+  it('deletes a note once, then returns 404', async () => {
+    const app = buildApp();
+
+    const created = await request(app)
+      .post('/api/notes')
+      .send({ title: 'bye' });
+
+    const first = await request(app)
+      .delete('/api/notes/' + created.body.id);
+    expect(first.status).toBe(204);
+
+    const second = await request(app)
+      .delete('/api/notes/' + created.body.id);
+    expect(second.status).toBe(404);
+    expect(second.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('answers client errors with 4xx in the error envelope, not 500', async () => {
+    const app = buildApp();
+
+    const malformed = await request(app)
+      .post('/api/notes')
+      .set('Content-Type', 'application/json')
+      .send('{"title":');
+    expect(malformed.status).toBe(400);
+    expect(malformed.body.error.code).toBe('BAD_REQUEST');
+
+    const tooLarge = await request(app)
+      .post('/api/notes')
+      .send({ title: 'x'.repeat(200 * 1024) });
+    expect(tooLarge.status).toBe(413);
+    expect(tooLarge.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+
+    const badEncoding = await request(app)
+      .get('/api/notes/%E0%A4%A');
+    expect(badEncoding.status).toBe(400);
+    expect(badEncoding.body.error.code).toBe('BAD_REQUEST');
+  });
+});
+",
+    "relativePath": "test/api/notes.test.ts",
+  },
+  {
+    "content": "# test/ — Centralized API Tests
+
+All test code lives here — never inside \`src/\`.
+
+## Layout
+
+\`\`\`
+test/
+├── api/                # supertest-driven HTTP tests, one file per route group
+├── specs/api/           # paired *.spec.md contracts — documentation, NEVER executed
+└── tsconfig.json        # extends root tsconfig for editor support
+\`\`\`
+
+## Conventions
+
+- Every test file has a paired contract at \`test/specs/<same-path>/<name>.spec.md\` listing what each case covers.
+- Tests drive \`createApp()\` directly via supertest — no port is bound, no real network I/O.
+- Each test builds its own \`JsonStore\` against a temp-dir db file so tests never share or mutate the project's real \`data/db.json\`.
+
+## Running
+
+- \`npm test\` — watch mode
+- \`npm run test:run\` — single run (CI)
+",
+    "relativePath": "test/README.md",
+  },
+  {
+    "content": "# health.test.ts / notes.test.ts — Contract
+
+Traces to: \`docs/features/notes/notes.spec.en.md\`
+
+| Case | Covers |
+|---|---|
+| GET /health returns ok | Health route responds 200 with a status payload |
+| create and list a note | POST /api/notes then GET /api/notes round-trips through the JSON store |
+| 404 error envelope | GET /api/notes/:id with an unknown id returns \`{ error: { code, message } }\` |
+| invalid POST body | Missing, blank or non-string \`title\` and non-string \`body\` return 400 \`BAD_REQUEST\` |
+| update picks title/body only | PUT never changes \`id\` or \`createdAt\` and drops unknown keys |
+| update with no known field | PUT with neither \`title\` nor \`body\` returns 400 |
+| delete twice | DELETE returns 204 once, then 404 for the same id |
+| client errors are 4xx | Malformed JSON 400, body over 100kb 413, bad percent-encoding in the id 400 — all in the error envelope |
+
+Add a row here for every new test case in \`test/api/*.test.ts\`.
+",
+    "relativePath": "test/specs/api/notes.spec.md",
+  },
+  {
+    "content": "{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true
+  },
+  "include": [
+    "."
+  ]
+}",
+    "relativePath": "test/tsconfig.json",
+  },
+  {
+    "content": "{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "lib": [
+      "ES2022"
+    ],
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "sourceMap": true
+  },
+  "include": [
+    "src"
+  ]
+}",
+    "relativePath": "tsconfig.json",
+  },
+  {
+    "content": "import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: 'node',
+    include: ['test/api/**/*.test.ts'],
+  },
+});
+",
+    "relativePath": "vitest.config.ts",
+  },
+]
+`;

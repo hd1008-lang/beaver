@@ -30,6 +30,13 @@ const CONTAINER_PORT: Record<DockerLanguage, number> = {
 //  (c) `alpine:3.20` (Go runtime), never distroless/scratch — the entrypoint
 //      needs a shell plus `cp`/`chown`.
 
+// A fresh scaffold has no package-lock.json yet, and `npm ci` exits EUSAGE without
+// one — so use `npm ci` when a lockfile exists and fall back to `npm install`.
+const npmInstall = (flags = ''): string => {
+  const suffix = flags ? ` ${flags}` : '';
+  return `RUN if [ -f package-lock.json ]; then npm ci${suffix}; else npm install${suffix}; fi`;
+};
+
 const goDockerfileTemplate = (mode: DockerMode): string => {
   const isFullstack = mode === 'fullstack';
 
@@ -37,7 +44,7 @@ const goDockerfileTemplate = (mode: DockerMode): string => {
     ? `FROM node:22-bookworm-slim AS web
 WORKDIR /app/web
 COPY web/package.json web/package-lock.json* ./
-RUN npm ci
+${npmInstall()}
 COPY web/ ./
 RUN npm run build
 
@@ -85,7 +92,7 @@ RUN npm run build -w server`
 RUN npm run build`;
 
   const runtimeServerPackageCopy = isFullstack ? `COPY server/package.json server/package.json\n` : '';
-  const npmCiRuntime = isFullstack ? 'RUN npm ci --omit=dev -w server' : 'RUN npm ci --omit=dev';
+  const npmCiRuntime = npmInstall(isFullstack ? '--omit=dev -w server' : '--omit=dev');
   const distCopy = isFullstack
     ? `COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/web/dist web/dist`
@@ -96,7 +103,7 @@ COPY --from=build /app/web/dist web/dist`
   return `FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
-${webPackageCopy}${serverPackageCopy}RUN npm ci
+${webPackageCopy}${serverPackageCopy}${npmInstall()}
 ${buildCopy}
 
 FROM node:22-bookworm-slim AS runtime
@@ -146,12 +153,22 @@ const dockerComposeTemplate = (params: DockerFileMapParams): string => {
 // app). Ignoring it here breaks every image build ("file not found in build
 // context") and silently disables the seed-on-first-run entrypoint path. The
 // reference repo (hd1008-lang/translate) doesn't ignore it either.
+//
+// What it DOES keep out of the image: .env files (compose injects them at run
+// time via env_file, they must never be baked in) and the secret / transient
+// files that can sit inside data/ — users.json (password hashes) would otherwise
+// be copied into /app/seed-data — plus the JSON store's *.tmp write files.
 const dockerignoreTemplate = (): string =>
   `node_modules
 **/node_modules
 dist
 **/dist
 .git
+**/.env
+**/.env.*
+!**/.env.example
+data/users.json
+**/*.tmp
 `;
 
 // Verbatim shape from the design doc (mirrors the user's translate repo):

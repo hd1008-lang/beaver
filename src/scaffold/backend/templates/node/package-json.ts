@@ -41,7 +41,9 @@ export const backendPackageJsonTemplate = (cart: BackendCore): string => {
 
   return JSON.stringify(
     {
-      name: cart.projectName,
+      // Only the package.json name is sanitized: npm names must be lowercase and
+      // cannot start with '.' or '_' (the directory name keeps the user's casing).
+      name: cart.projectName.toLowerCase().replace(/^[._-]+/, '') || 'app',
       private: true,
       version: '0.0.0',
       scripts,

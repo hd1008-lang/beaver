@@ -48,10 +48,15 @@ export const scaffoldBackend = async (cart: Cart): Promise<void> => {
     console.log(chalk.whiteBright('Next steps:'));
     console.log(chalk.cyan(`  cd ${projectName}`));
     console.log(chalk.cyan('  cp .env.example .env'));
+    if (cart.auth === 'JWT') {
+      console.log(chalk.cyan('  # set JWT_SECRET in .env (32+ random characters, see README)'));
+    }
     console.log(chalk.cyan('  npm install'));
     console.log(chalk.cyan('  npm run dev'));
     console.log('');
-    console.log(chalk.gray('  Or with Docker: docker compose up --build'));
+    console.log(chalk.gray('  Or with Docker (compose reads .env):'));
+    console.log(chalk.gray('    cp .env.example .env   # skip if already done'));
+    console.log(chalk.gray('    docker compose up --build'));
     console.log('');
   } catch (err) {
     spinner.error({ text: chalk.red('Scaffolding failed.') });

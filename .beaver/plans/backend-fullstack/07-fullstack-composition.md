@@ -23,6 +23,10 @@ both halves via `ai: 'NOT_USING'` (it is re-added once at root in Phase 08).
       `package.json` named `<projectName>` with `workspaces: ["web", "server"]`.
       The **Go variant has no root `package.json`**: `web/` is a standalone npm project and
       `server/` is a Go module.
+      The root `.gitignore` must ignore `.env`, `data/users.json` (password hashes, JWT auth) and
+      `data/*.tmp` (JSON-store temp files) — the Backend map's own `.gitignore` only covers `server/`.
+      The root README and the printed next steps must put `cp .env.example .env` before
+      `docker compose up --build` (compose fails without the env file).
 - [ ] `src/scaffold/fullstack/templates/fullstack-map.ts` — `getFullstackFileMap(cart)`:
       ```ts
       const feCart = toReactViteCart(cart);

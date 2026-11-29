@@ -26,9 +26,34 @@ import { HttpError } from '../errors';
 
 // Error envelope: { error: { code, message } } — every 4xx/5xx response shares
 // this shape so clients (and tests) can assert on it uniformly.
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+const CLIENT_ERRORS: Record<number, { code: string; message: string }> = {
+  400: { code: 'BAD_REQUEST', message: 'Malformed request' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body too large' },
+  415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported media type' },
+};
+
+// http-errors-style errors (malformed JSON, body too large, bad percent-encoding)
+// carry a numeric 4xx status. They are the client's fault, so answer with that
+// status and a fixed message — never err.message or a stack.
+const clientErrorStatus = (err: unknown): number | null => {
+  const status = (err as { status?: unknown } | null)?.status;
+  return typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500
+    ? status
+    : null;
+};
+
+export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
+  if (res.headersSent) {
+    next(err);
+    return;
+  }
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    return;
+  }
+  const status = clientErrorStatus(err);
+  if (status !== null) {
+    res.status(status).json({ error: CLIENT_ERRORS[status] ?? { code: 'BAD_REQUEST', message: 'Bad request' } });
     return;
   }
   console.error(err);

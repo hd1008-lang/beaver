@@ -18,11 +18,20 @@ ${hasTesting ? '- Vitest + supertest for API tests\n' : ''}
 ## Getting started
 
 \`\`\`bash
-npm install
 cp .env.example .env
+npm install
 npm run dev
 \`\`\`
+${hasAuth
+  ? `
+Set \`JWT_SECRET\` in \`.env\` before starting — the server refuses to boot without a
+random value of at least 32 characters. Generate one with:
 
+\`\`\`bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+\`\`\`
+`
+  : ''}
 ## Scripts
 
 - \`npm run dev\` — run with hot reload
@@ -31,9 +40,12 @@ npm run dev
 ${hasTesting ? '- `npm test` / `npm run test:run` — API tests (watch / single run)\n' : ''}
 ## Docker
 
+Compose reads \`.env\`, so create it first (skip if you already did):
+
 \`\`\`bash
+cp .env.example .env
 docker compose up --build
-\`\`\`
+\`\`\`${hasAuth ? '\n\nSet `JWT_SECRET` in `.env` before the first run (see above).' : ''}
 
 ## Database limitation
 

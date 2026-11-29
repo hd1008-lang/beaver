@@ -7,6 +7,7 @@ import { appTsTemplate } from './node/app';
 import { configTsTemplate } from './node/config';
 import { errorsTsTemplate } from './node/errors';
 import { typesTsTemplate } from './node/types';
+import { validationTsTemplate } from './node/validation';
 import { requestLoggerTsTemplate, notFoundTsTemplate, errorHandlerTsTemplate } from './node/middleware';
 import { healthRouteTsTemplate, notesRouteTsTemplate } from './node/routes';
 import { noteRepositoryTsTemplate } from './node/repositories';
@@ -25,6 +26,7 @@ import {
   testTsconfigTemplate,
   healthTestTemplate,
   notesTestTemplate,
+  authTestTemplate,
   notesSpecMdTemplate,
 } from './node/tests';
 import { envExampleTemplate } from './env-example';
@@ -41,13 +43,14 @@ export const getNodeFileMap = (cart: BackendCore): FileMap => {
     { relativePath: 'package.json', content: backendPackageJsonTemplate(cart) },
     { relativePath: 'tsconfig.json', content: backendTsconfigTemplate() },
     { relativePath: '.env.example', content: envExampleTemplate(hasAuth) },
-    { relativePath: '.gitignore', content: backendGitignoreTemplate() },
+    { relativePath: '.gitignore', content: backendGitignoreTemplate(hasAuth) },
 
     { relativePath: 'src/index.ts', content: indexTsTemplate(hasAuth) },
     { relativePath: 'src/app.ts', content: appTsTemplate(hasAuth) },
     { relativePath: 'src/config.ts', content: configTsTemplate(hasAuth) },
     { relativePath: 'src/errors.ts', content: errorsTsTemplate() },
     { relativePath: 'src/types.ts', content: typesTsTemplate() },
+    { relativePath: 'src/validation.ts', content: validationTsTemplate() },
 
     { relativePath: 'src/middleware/request-logger.ts', content: requestLoggerTsTemplate() },
     { relativePath: 'src/middleware/error-handler.ts', content: errorHandlerTsTemplate() },
@@ -84,8 +87,11 @@ export const getNodeFileMap = (cart: BackendCore): FileMap => {
       { relativePath: 'test/tsconfig.json', content: testTsconfigTemplate() },
       { relativePath: 'test/api/health.test.ts', content: healthTestTemplate(hasAuth) },
       { relativePath: 'test/api/notes.test.ts', content: notesTestTemplate(hasAuth) },
-      { relativePath: 'test/specs/api/notes.spec.md', content: notesSpecMdTemplate() }
+      { relativePath: 'test/specs/api/notes.spec.md', content: notesSpecMdTemplate(hasAuth) }
     );
+    if (hasAuth) {
+      files.push({ relativePath: 'test/api/auth.test.ts', content: authTestTemplate() });
+    }
   }
 
   return files;

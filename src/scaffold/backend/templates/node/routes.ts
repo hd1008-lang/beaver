@@ -17,6 +17,7 @@ export const createHealthRouter = (): Router => {
 export const notesRouteTsTemplate = (hasAuth: boolean): string => `import { Router } from 'express';
 import { NoteRepository } from '../repositories/note-repository';
 import { HttpError } from '../errors';
+import { parseNoteInput, parseNoteUpdate } from '../validation';
 ${hasAuth ? "import { requireAuth } from '../middleware/require-auth';\n" : ''}
 export const createNotesRouter = (notes: NoteRepository${hasAuth ? ', jwtSecret: string' : ''}): Router => {
   const router = Router();
@@ -41,9 +42,7 @@ ${hasAuth ? '  router.use(requireAuth(jwtSecret));\n' : ''}
 
   router.post('/', async (req, res, next) => {
     try {
-      const { title, body } = req.body ?? {};
-      if (!title) throw new HttpError(400, 'BAD_REQUEST', 'title is required');
-      const note = await notes.create({ title, body });
+      const note = await notes.create(parseNoteInput(req.body));
       res.status(201).json(note);
     } catch (err) {
       next(err);
@@ -52,7 +51,7 @@ ${hasAuth ? '  router.use(requireAuth(jwtSecret));\n' : ''}
 
   router.put('/:id', async (req, res, next) => {
     try {
-      const note = await notes.update(req.params.id, req.body ?? {});
+      const note = await notes.update(req.params.id, parseNoteUpdate(req.body));
       if (!note) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
       res.json(note);
     } catch (err) {
@@ -62,7 +61,8 @@ ${hasAuth ? '  router.use(requireAuth(jwtSecret));\n' : ''}
 
   router.delete('/:id', async (req, res, next) => {
     try {
-      await notes.remove(req.params.id);
+      const removed = await notes.remove(req.params.id);
+      if (!removed) throw new HttpError(404, 'NOT_FOUND', \`Note \${req.params.id} not found\`);
       res.status(204).send();
     } catch (err) {
       next(err);

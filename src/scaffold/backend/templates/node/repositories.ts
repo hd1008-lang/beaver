@@ -10,6 +10,7 @@ export interface NoteRepository {
   get(id: string): Promise<Note | null>;
   create(input: NoteInput): Promise<Note>;
   update(id: string, input: Partial<NoteInput>): Promise<Note | null>;
-  remove(id: string): Promise<void>;
+  // true if a note was removed, false if the id did not exist.
+  remove(id: string): Promise<boolean>;
 }
 `;

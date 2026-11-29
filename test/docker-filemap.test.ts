@@ -84,6 +84,27 @@ describe('docker filemap', () => {
         expect(dockerfile?.content).not.toMatch(/^USER /m);
       });
 
+      it(`${name}: .dockerignore keeps .env files and users.json out of the image but not data/`, () => {
+        const entries = (dockerignore?.content ?? '').split('\n').map((l) => l.trim());
+        expect(entries).toEqual(
+          expect.arrayContaining(['**/.env', '**/.env.*', '!**/.env.example', 'data/users.json'])
+        );
+        expect(entries).not.toContain('data');
+        expect(entries).not.toContain('data/');
+      });
+
+      it(`${name}: every npm install step falls back when there is no lockfile`, () => {
+        // A fresh scaffold has no package-lock.json: a bare `npm ci` exits EUSAGE.
+        expect(dockerfile?.content).not.toMatch(/^RUN npm ci/m);
+        const installs = (dockerfile?.content ?? '').match(/^RUN if \[ -f package-lock\.json \].*$/gm) ?? [];
+        // Node: build + runtime stage; Go fullstack: the web stage; Go backend: none.
+        expect(installs).toHaveLength(language === 'NODE_EXPRESS' ? 2 : mode === 'fullstack' ? 1 : 0);
+        // The fallback keeps the same flags as the `npm ci` branch (backreference).
+        for (const line of installs) {
+          expect(line).toMatch(/then npm ci( [^;]+)?; else npm install\1; fi$/);
+        }
+      });
+
       if (language === 'GO_FIBER') {
         it(`${name}: Go runtime stage is alpine:3.20`, () => {
           expect(dockerfile?.content).toContain('FROM alpine:3.20 AS runtime');

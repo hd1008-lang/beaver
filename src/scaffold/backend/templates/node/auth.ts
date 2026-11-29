@@ -91,7 +91,9 @@ export const userRepositoryTsTemplate = (): string =>
 
 export interface UserRepository {
   findByEmail(email: string): Promise<User | null>;
-  create(input: { email: string; passwordHash: string }): Promise<User>;
+  // Uniqueness is decided atomically inside the store's update: returns null
+  // when the email is already registered (the caller maps that to 409).
+  create(input: { email: string; passwordHash: string }): Promise<User | null>;
 }
 `;
 
@@ -112,15 +114,19 @@ export class JsonUserRepository implements UserRepository {
     return data.users.find((user) => user.email === email) ?? null;
   }
 
-  async create(input: { email: string; passwordHash: string }): Promise<User> {
-    const user: User = {
-      id: randomUUID(),
-      email: input.email,
-      passwordHash: input.passwordHash,
-      createdAt: new Date().toISOString(),
-    };
-    await this.store.update((data) => ({ users: [...data.users, user] }));
-    return user;
+  async create(input: { email: string; passwordHash: string }): Promise<User | null> {
+    let created: User | null = null;
+    await this.store.update((data) => {
+      if (data.users.some((user) => user.email === input.email)) return data;
+      created = {
+        id: randomUUID(),
+        email: input.email,
+        passwordHash: input.passwordHash,
+        createdAt: new Date().toISOString(),
+      };
+      return { users: [...data.users, created] };
+    });
+    return created;
   }
 }
 `;
@@ -149,23 +155,28 @@ const verifyPassword = async (password: string, stored: string): Promise<boolean
   return storedBuf.length === derived.length && timingSafeEqual(storedBuf, derived);
 };
 
+// Emails are compared trimmed and lower-cased (register and login alike).
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+const readCredentials = (raw: unknown): { email: string; password: string } => {
+  const { email, password } = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  if (typeof email !== 'string' || normalizeEmail(email) === '' || typeof password !== 'string' || password === '') {
+    throw new HttpError(400, 'BAD_REQUEST', 'email and password must be non-empty strings');
+  }
+  return { email: normalizeEmail(email), password };
+};
+
 export const createAuthRouter = (users: UserRepository, jwtSecret: string): Router => {
   const router = Router();
 
   router.post('/register', async (req, res, next) => {
     try {
-      const { email, password } = req.body ?? {};
-      if (!email || !password) {
-        throw new HttpError(400, 'BAD_REQUEST', 'email and password are required');
-      }
-
-      const existing = await users.findByEmail(email);
-      if (existing) {
-        throw new HttpError(409, 'CONFLICT', 'Email already registered');
-      }
-
+      const { email, password } = readCredentials(req.body);
       const passwordHash = await hashPassword(password);
       const user = await users.create({ email, passwordHash });
+      if (!user) {
+        throw new HttpError(409, 'CONFLICT', 'Email already registered');
+      }
       const token = signToken({ sub: user.id }, jwtSecret);
       res.status(201).json({ token });
     } catch (err) {
@@ -175,11 +186,7 @@ export const createAuthRouter = (users: UserRepository, jwtSecret: string): Rout
 
   router.post('/login', async (req, res, next) => {
     try {
-      const { email, password } = req.body ?? {};
-      if (!email || !password) {
-        throw new HttpError(400, 'BAD_REQUEST', 'email and password are required');
-      }
-
+      const { email, password } = readCredentials(req.body);
       const user = await users.findByEmail(email);
       if (!user || !(await verifyPassword(password, user.passwordHash))) {
         throw new HttpError(401, 'UNAUTHORIZED', 'Invalid credentials');

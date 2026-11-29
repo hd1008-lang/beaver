@@ -28,6 +28,13 @@ halves drifting" decision — so this pre-dates Phase 04 and affects every scaff
 project with Vitest testing enabled (react-vite, backend, and future fullstack), not
 just the backend template.
 
+Update 2026-11-29: `npm audit` in the Backend Node fixtures (JWT/STANDARD and
+NOT_USING/STANDARD) reported 3 findings in the `vitest` 3.2.4 dependency tree: 2 critical
+in `tinypool` (GHSA-5gmw-xhrv-c9v3 and GHSA-85c8-ppgw-ccpr) and 1 moderate in
+`@vitest/mocker`. `npm audit --omit=dev` is clean (dev dependency only), and npm suggests
+`vitest` 3.2.7. The GHSA above and the "practical risk" reasoning in this entry concern the
+Vitest UI server; that reasoning was not re-evaluated for these new advisories.
+
 ## Tried
 
 N/A — discovered during Phase 04 end-to-end verification (`npm install` on the
@@ -52,4 +59,4 @@ GHSA-5xrq-8626-4rwp) in both `src/scaffold/react-vite/templates/package-json.ts`
 `test/helpers/beaver-sections.md`'s versions table, then regenerate
 (`npx tsx test/helpers/regen-dogfood.ts`). Practical risk today is low (no generated
 script starts the Vitest UI server), so this can ride with Phase 10 rather than being
-treated as urgent.
+treated as urgent. After the bump, rerun `npm audit` in a react-vite and a backend fixture.

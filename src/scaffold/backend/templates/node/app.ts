@@ -22,14 +22,15 @@ export const createApp = (deps: AppDeps): Express => {
   const app = express();
 
   app.use(cors({ origin: deps.corsOrigin }));
-  app.use(express.json());
+  app.use(express.json({ limit: '100kb' }));
   app.use(requestLogger);
 
   app.use('/health', createHealthRouter());
 ${hasAuth ? "  app.use('/api/auth', createAuthRouter(deps.users, deps.jwtSecret));\n" : ''}  app.use('/api/notes', createNotesRouter(deps.notes${hasAuth ? ', deps.jwtSecret' : ''}));
 
   if (deps.staticDir) {
-    const staticDir = deps.staticDir;
+    // Resolved so a relative STATIC_DIR works (res.sendFile needs an absolute path).
+    const staticDir = path.resolve(deps.staticDir);
     app.use(express.static(staticDir));
     // Pathless SPA fallback. Express 5's path-to-regexp v8 rejects a bare '*'
     // route string (app.get('*', ...) throws at startup) — a path-less
