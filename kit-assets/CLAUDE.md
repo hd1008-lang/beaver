@@ -13,4 +13,7 @@ Skills: `.claude/skills/{{slug}}-conventions` (architecture depth), `.claude/ski
   (`allow`/`ask`/`deny`), and hook registration.
 - `.claude/scripts/agent-guard.mjs` — Claude adapter enforcing each agent's `writeScope`
   boundary via a `PreToolUse` hook on `Write`/`Edit`/`MultiEdit`.
+- `.claude/scripts/command-guard.mjs` — Claude adapter for a `PreToolUse` hook on `Bash`/`PowerShell`
+  that denies dangerous git, secret-file reads and environment dumps (accident prevention, not a
+  security boundary).
 {{claudeExtras}}

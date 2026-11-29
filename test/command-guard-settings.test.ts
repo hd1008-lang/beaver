@@ -1,5 +1,9 @@
+import { spawnSync } from 'child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { dirname, join } from 'path';
 import { pathToFileURL } from 'url';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildKitFileMap } from '@src/scaffold/shared/kit-setup';
 import { beaverParams } from './helpers/beaver-params';
 import { prepareGuardDir } from './helpers/prepare-guard-dir';
@@ -16,14 +20,27 @@ let GUARDED_GIT: string[];
 let SECRET_GLOBS: string[];
 let SECRET_HOME_DIRS: string[];
 
+interface HookEntry {
+  matcher?: string;
+  hooks: Record<string, unknown>[];
+}
 interface Settings {
   permissions: { deny: string[]; ask: string[]; allow: string[] };
+  hooks: { UserPromptSubmit: HookEntry[]; PreToolUse: HookEntry[] };
   sandbox: unknown;
 }
 let settings: Settings;
+let renderedFiles: { relativePath: string; content: string }[];
+const tempDirs: string[] = [];
+
+afterAll(() => {
+  // The imported core stays loaded in memory; only the files are removed.
+  for (const d of tempDirs) rmSync(d, { recursive: true, force: true });
+});
 
 beforeAll(async () => {
   const dir = prepareGuardDir();
+  tempDirs.push(dir.root);
   const mod = (await import(pathToFileURL(dir.commandGuardCore).href)) as {
     checkCommand: typeof checkCommand;
     GUARDED_GIT: string[];
@@ -32,7 +49,8 @@ beforeAll(async () => {
   };
   ({ checkCommand, GUARDED_GIT, SECRET_GLOBS, SECRET_HOME_DIRS } = mod);
 
-  const rendered = buildKitFileMap(beaverParams).find((f) => f.relativePath === '.claude/settings.json');
+  renderedFiles = buildKitFileMap(beaverParams);
+  const rendered = renderedFiles.find((f) => f.relativePath === '.claude/settings.json');
   if (!rendered) throw new Error('rendered .claude/settings.json not found');
   settings = JSON.parse(rendered.content) as Settings;
 });
@@ -101,6 +119,69 @@ describe('native rules stay in sync with command-guard-core', () => {
         ],
       },
     });
+  });
+
+  it('PreToolUse command-guard entry is exact (exec form, no shell)', () => {
+    expect(settings.hooks.PreToolUse).toHaveLength(2);
+    expect(settings.hooks.PreToolUse[1]).toEqual({
+      matcher: 'Bash|PowerShell',
+      hooks: [
+        {
+          type: 'command',
+          command: 'node',
+          args: ['${CLAUDE_PROJECT_DIR}/.claude/scripts/command-guard.mjs'],
+          timeout: 10,
+          onFailure: 'block',
+        },
+      ],
+    });
+  });
+
+  it('the pre-existing hook entries are unchanged', () => {
+    expect(settings.hooks.UserPromptSubmit).toEqual([
+      {
+        hooks: [{ type: 'command', command: 'bash "$CLAUDE_PROJECT_DIR/.beaver/scripts/docs-first-reminder.sh"' }],
+      },
+    ]);
+    expect(settings.hooks.PreToolUse[0]).toEqual({
+      matcher: 'Write|Edit|MultiEdit',
+      hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR/.claude/scripts/agent-guard.mjs"' }],
+    });
+  });
+
+  it('the registered command+args, run from a root with a space and another cwd, denies git and allows benign', () => {
+    const root = mkdtempSync(join(tmpdir(), 'beaver cg '));
+    const elsewhere = mkdtempSync(join(tmpdir(), 'beaver-cwd-'));
+    tempDirs.push(root, elsewhere);
+    expect(root).toContain(' ');
+
+    // Write the rendered guard files (baseDir '.beaver') into the temp root.
+    for (const rel of ['.claude/scripts/command-guard.mjs', '.beaver/scripts/command-guard-core.mjs', '.beaver/scripts/audit-log.mjs']) {
+      const f = renderedFiles.find((x) => x.relativePath === rel);
+      if (!f) throw new Error(`rendered ${rel} not found`);
+      mkdirSync(dirname(join(root, rel)), { recursive: true });
+      writeFileSync(join(root, rel), f.content);
+    }
+
+    const hook = settings.hooks.PreToolUse[1].hooks[0] as { command: string; args: string[] };
+    const args = hook.args.map((a) => a.replace('${CLAUDE_PROJECT_DIR}', root));
+    const run = (command: string) =>
+      spawnSync(hook.command, args, {
+        input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+        cwd: elsewhere,
+        encoding: 'utf-8',
+      });
+    expect(elsewhere).not.toBe(root);
+
+    const denied = run('git push origin main');
+    expect(denied.error).toBeUndefined();
+    expect(denied.status).toBe(0);
+    expect(JSON.parse(denied.stdout).hookSpecificOutput.permissionDecision).toBe('deny');
+
+    const benign = run('git status');
+    expect(benign.error).toBeUndefined();
+    expect(benign.status).toBe(0);
+    expect(benign.stdout).toBe('');
   });
 
   it('non-secret names match no Read rule and pass the core', () => {

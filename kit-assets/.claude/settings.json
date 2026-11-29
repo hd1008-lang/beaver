@@ -66,6 +66,18 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/agent-guard.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/scripts/command-guard.mjs"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
       }
     ]
   },

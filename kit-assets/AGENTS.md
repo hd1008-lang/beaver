@@ -40,4 +40,4 @@ After any non-trivial fix or new pattern: copy `{{docsDir}}/_template.md`, fill 
 
 ## Provider Adapters
 
-**Claude Code**: entry point `CLAUDE.md` (thin `@AGENTS.md` adapter). Subagents: `.claude/agents/*.md`. Skills: `.claude/skills/`. Workspace config: `.claude/settings.json` (env vars, tool permissions — `allow`/`ask`/`deny` — and hooks). Write-scope enforcement: `.claude/scripts/agent-guard.mjs` (`PreToolUse` hook).
+**Claude Code**: entry point `CLAUDE.md` (thin `@AGENTS.md` adapter). Subagents: `.claude/agents/*.md`. Skills: `.claude/skills/`. Workspace config: `.claude/settings.json` (env vars, tool permissions — `allow`/`ask`/`deny` — and hooks). Write-scope enforcement: `.claude/scripts/agent-guard.mjs` (`PreToolUse` hook). Shell-command guard: `.claude/scripts/command-guard.mjs` (`PreToolUse` hook on `Bash`/`PowerShell`, logic in `{{scriptsDir}}/command-guard-core.mjs`) denies dangerous git, secret-file reads and environment dumps — accident prevention, not a security boundary.

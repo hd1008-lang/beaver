@@ -37,6 +37,16 @@ function mismatches(rows: string[], dialect: Dialect, expected: 'allow' | 'deny'
 }
 
 const bashGitDeny = [
+  '((x = 1 << 2))\ngit push',
+  'echo $((1 << 2))\ngit push',
+  'echo ${x:-$(git push)}',
+  'echo "${x:-$(git push)}"',
+  'echo ${x:-${y:-$(git push)}}',
+  'echo ${x:-"}"$(git push)}',
+  'cmd //c git push',
+  'powershell "git push"',
+  'pwsh "git push"',
+  'pwsh -NoProfile -ExecutionPolicy Bypass "git push"',
   ...['push', 'commit', 'merge', 'rebase', 'tag', 'branch -D', 'branch -d', 'reset --hard', 'clean'].map((e) => `git ${e}`),
   'git -C "a b" push',
   'git -c k=v commit -m x',
@@ -96,6 +106,11 @@ const bashGitDeny = [
 ];
 
 const bashGitAllow = [
+  'echo $((1 << 2))\ngit status',
+  '((x = 1 << 2))\ngit status',
+  'echo ${x:-$(git status)}',
+  'powershell -File a.ps1 "git push"',
+  'pwsh -NoProfile -File a.ps1 "git push"',
   'echo "git push"',
   "echo 'a && git push'",
   "echo '$(git push)'",
@@ -131,6 +146,9 @@ const bashGitAllow = [
 ];
 
 const psGitDeny = [
+  'cmd //c git push',
+  'powershell "git push"',
+  'pwsh "git push"',
   ...['push', 'commit', 'merge', 'rebase', 'tag', 'branch -D', 'branch -d', 'reset --hard', 'clean'].map((e) => `git ${e}`),
   '& git push',
   String.raw`& "C:\Program Files\Git\cmd\git.exe" push`,
@@ -155,6 +173,7 @@ const psGitDeny = [
 ];
 
 const psGitAllow = [
+  'powershell -File a.ps1 "git push"',
   'Write-Output "git push"',
   "Write-Output 'git push'",
   "Write-Output @'\ngit push\n'@",
@@ -171,6 +190,26 @@ const psGitAllow = [
 ];
 
 const bashSecretDeny = [
+  'cat -A .env',
+  'cat -e .env',
+  'hexdump -C server.key',
+  'less -m .env',
+  'diff -B .env x',
+  'sort -m .env x',
+  'jq -C . credentials.json',
+  'cut -f 2 -d = .env',
+  'sort -f .env',
+  'uniq -f 1 .env',
+  'grep -A 3 KEY .env',
+  'grep -f pats.txt .env',
+  'jq -f f.jq secrets.json',
+  'jq --arg a b . secrets.json',
+  'rg -t ts KEY .env',
+  'grep -ie KEY .env',
+  'grep -ffile .env',
+  'grep --file=pats .env',
+  'jq --slurpfile a secrets.json .',
+  'rg --type ts KEY .env',
   'cat .env',
   'cat ./a/.env.local',
   'head -5 .env.production.local',
@@ -204,6 +243,16 @@ const bashSecretDeny = [
 ];
 
 const bashSecretAllow = [
+  'rg -t ts "\\.env" src',
+  'rg --type ts .env src',
+  'rg -T md .env src',
+  'jq --arg n v .key f.json',
+  'jq --argjson n 1 .key f.json',
+  'grep -C2 .env README.md',
+  "awk -v k=.key '{print}' a.txt",
+  "rg foo -g '*.pem'",
+  'head -n 5 README.md',
+  'cut -f 2 -d = README.md',
   'cat .env.example',
   'cat .env.development',
   'cat .env.test',
@@ -412,6 +461,14 @@ describe('command-guard-core checkCommand', () => {
       `cat ${'x*'.repeat(50_000)}.pem`,
       `grep ${'-A 1 '.repeat(20_000)} x`,
       `echo ${'`'.repeat(100_000)}`,
+      `echo ${'${a:-'.repeat(20_000)}x`,
+      `echo ${'${a:-$(echo '.repeat(10_000)}x`,
+      `echo ${'${a:-"'.repeat(20_000)}x`,
+      '(('.repeat(50_000),
+      `echo ${'$(('.repeat(30_000)}`,
+      `${'((x = 1 << 2))\n'.repeat(5_000)}git status`,
+      `${'echo $((1 << 2)) <<E\n'.repeat(4_000)}git status`,
+      `powershell ${'-NoProfile '.repeat(10_000)}"git status"`,
     ];
     const slow: string[] = [];
     for (const c of big) {

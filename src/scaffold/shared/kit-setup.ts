@@ -322,7 +322,7 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
       relativePath: '.claude/scripts/agent-guard.mjs',
       content: interpolate(readAsset('.claude/scripts/agent-guard.mjs'), { scriptsDir }),
     },
-    // Command-guard adapter (not yet registered in settings.json); same import
+    // Command-guard adapter (registered as a PreToolUse hook on Bash|PowerShell in settings.json); same import
     // layout as agent-guard, imports scripts/command-guard-core.mjs.
     {
       relativePath: '.claude/scripts/command-guard.mjs',

@@ -10,7 +10,10 @@
 // aliases and `-c alias.x=push`, variables (`$g push`), base64 / -EncodedCommand,
 // `bash <<EOF`, `find -exec`, `echo .env | xargs cat`, `grep -r KEY .`, brace expansion,
 // `cd ~ && cat .ssh/id_rsa`, `cp .env x && cat x`, `git show HEAD:.env`, Start-Process,
-// .NET file APIs, `set` / `export -p` / `declare -p`, MCP or other execution tools.
+// .NET file APIs, `set` / `export -p` / `declare -p`, MCP or other execution tools; option
+// abbreviations (`--exclu`), jq `--args` positionals, options of commands missing from the
+// option table (their short options never take a value, so a value may be read as a file: this
+// can only over-deny).
 //
 // Method: tokenise (never regex over raw text), split into simple commands, then look only
 // at command words and their operands. Quoted text is an operand, so `echo "git push"` is fine.
@@ -38,7 +41,55 @@ const READERS = new Set(
   'cat tac nl less more head tail grep egrep fgrep rg sed awk strings bat od xxd hexdump base64 jq cut sort uniq diff'.split(' ')
 );
 const PS_READERS = new Set(['get-content', 'gc', 'type', 'select-string', 'sls']);
-const PATTERN_CMDS = new Set(['grep', 'egrep', 'fgrep', 'rg', 'sed', 'awk', 'jq', 'select-string', 'sls']);
+
+// Options per reader. Anything not listed is a flag: a short option never consumes the next word,
+// so an unknown value is checked as a file (can only over-deny).
+//   pat: the first operand is a pattern/script (unless pe/fl supplied it)
+//   pe: option whose value is a pattern or script   fl: option whose value is a file
+//   fl2: option taking a name, then a file          n2: option taking two values
+//   val: option taking one non-file value (count, glob, type, format, ...)
+const L = (s) => s.split(' ');
+const GREP = {
+  pat: true, pe: ['-e', '--regexp'], fl: ['-f', '--file'],
+  val: L('-A -B -C -m -d -D --max-count --context --after-context --before-context --label --directories --devices --include --exclude --exclude-dir --include-dir --exclude-from --binary-files'),
+};
+const SPECS = new Map([
+  ['grep', GREP], ['egrep', GREP], ['fgrep', GREP],
+  ['rg', {
+    pat: true, pe: ['-e', '--regexp'], fl: ['-f', '--file'],
+    val: L('-A -B -C -m -g -t -T -d -j -M -E -r --glob --iglob --type --type-not --type-add --type-clear --max-depth --threads --max-columns --engine --encoding --replace --sort --sortr --max-filesize --path-separator --pre --pre-glob --color --colors --max-count --context --after-context --before-context --context-separator --ignore-file'),
+  }],
+  ['sed', { pat: true, pe: ['-e', '--expression'], fl: ['-f', '--file'], val: ['-l', '--line-length'] }],
+  ['awk', { pat: true, pe: ['-e', '--source'], fl: ['-f', '--file'], val: L('-v -F -W -d -D -l -i --assign --field-separator --load --include') }],
+  ['jq', { pat: true, fl: ['-f', '--from-file'], n2: ['--arg', '--argjson'], fl2: ['--slurpfile', '--rawfile'], val: L('--indent -L --library-path') }],
+  ['head', { val: L('-n -c --lines --bytes') }],
+  ['tail', { val: L('-n -c -s --lines --bytes --sleep-interval --pid') }],
+  ['cut', { val: L('-f -d -c -b --fields --delimiter --characters --bytes --output-delimiter') }],
+  ['sort', { val: L('-k -t -o -S -T --key --field-separator --output --buffer-size --temporary-directory --parallel --batch-size --random-source --files0-from --compress-program') }],
+  ['uniq', { val: L('-f -s -w --skip-fields --skip-chars --check-chars') }],
+  ['nl', { val: L('-b -d -f -h -i -l -n -s -v -w --body-numbering --section-delimiter --number-format --number-separator --number-width') }],
+  ['tac', { val: ['-s', '--separator'] }],
+  ['less', { val: L('-b -h -j -p -P -t -T -x -y -z -o -O -k --pattern --tag') }],
+  ['strings', { val: L('-n -t -e -T --bytes --radix --encoding --target') }],
+  ['bat', { val: L('-l -r -H -m --language --line-range --theme --highlight-line --tabs --wrap --map-syntax --style --color --terminal-width --paging --decorations --file-name') }],
+  ['od', { val: L('-A -j -N -S -t -w --address-radix --skip-bytes --read-bytes --strings --format --width') }],
+  ['xxd', { val: L('-c -g -l -s -o -n') }],
+  ['hexdump', { fl: ['-f'], val: L('-n -s -e --length --skip --format') }],
+  ['base64', { val: ['-w', '--wrap'] }],
+  ['diff', { val: L('-U -x -I -L -F -W --label --exclude --ignore-matching-lines --width --tabsize') }],
+  // PowerShell: case-insensitive, whole-word options, `-Name:value` allowed.
+  ['get-content', {
+    fl: ['-path', '-literalpath'],
+    val: L('-tail -totalcount -head -first -last -readcount -delimiter -encoding -stream -filter -include -exclude -skip -credential'),
+  }],
+  ['select-string', {
+    pat: true, pe: ['-pattern'], fl: ['-path', '-literalpath'],
+    val: L('-context -encoding -include -exclude -culture -inputobject'),
+  }],
+]);
+const SPEC_ALIAS = new Map([['gc', 'get-content'], ['type', 'get-content'], ['sls', 'select-string']]);
+const NO_SPEC = {};
+const PS_VALUE_OPTS = L('-executionpolicy -ep -windowstyle -w -inputformat -outputformat -workingdirectory -wd -configurationname -version -psconsolefile -settingsfile');
 const PS_LISTERS = new Set(['get-childitem', 'gci', 'ls', 'dir', 'get-item', 'gi']);
 const GIT_OPT_VAL = ['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--attr-source'];
 const LONG_ALIAS = { d: '--delete', D: '--delete' };
@@ -84,6 +135,53 @@ function findBacktick(src, start) {
   return n;
 }
 
+// End (just after the closing brace) of a bash `${..}` whose body starts at p. Substitutions inside
+// are scanned like anywhere else; nested `${`, quotes and escapes are skipped. One linear pass.
+function braceEnd(src, p, subs, level) {
+  const n = src.length;
+  let depth = 1;
+  let i = p;
+  while (i < n) {
+    const c = src[i];
+    if (c === '\\') {
+      i += 2;
+    } else if (c === "'") {
+      const e = src.indexOf("'", i + 1);
+      i = e < 0 ? n : e + 1;
+    } else if (c === '"') {
+      i++;
+      while (i < n && src[i] !== '"') {
+        if (src[i] === '\\') i += 2;
+        else if (src[i] === '$' && src[i + 1] === '(') {
+          const r = scan(src, false, i + 2, true, level + 1);
+          subs.push(r);
+          i = r.end;
+        } else if (src[i] === '`') {
+          const close = findBacktick(src, i + 1);
+          subs.push(scan(src.slice(i + 1, close), false, 0, false, level + 1));
+          i = close + 1;
+        } else i++;
+      }
+      i++;
+    } else if (c === '$' && src[i + 1] === '(') {
+      const r = scan(src, false, i + 2, true, level + 1);
+      subs.push(r);
+      i = r.end;
+    } else if (c === '$' && src[i + 1] === '{') {
+      depth++;
+      i += 2;
+    } else if (c === '`') {
+      const close = findBacktick(src, i + 1);
+      subs.push(scan(src.slice(i + 1, close), false, 0, false, level + 1));
+      i = close + 1;
+    } else if (c === '}') {
+      i++;
+      if (--depth === 0) return i;
+    } else i++;
+  }
+  return n;
+}
+
 // Pull $(..) (and backticks in bash) out of text that is otherwise data.
 function collectSubs(text, ps, subs, level) {
   const n = text.length;
@@ -117,6 +215,8 @@ function scan(src, ps, from, stop, level) {
   let redir = null;
   let heredocs = [];
   let pd = 0;
+  // Paren depth before an arithmetic `((`/`$((` opened; -1 outside. Inside it `<<` is a shift.
+  let arithAt = -1;
   let i = from;
 
   const word = () => {
@@ -186,6 +286,14 @@ function scan(src, ps, from, stop, level) {
       continue;
     }
 
+    if (arithAt >= 0 && c === '<') {
+      const x = word();
+      x.v += c;
+      x.u += c;
+      i++;
+      continue;
+    }
+
     // Process substitution <(..) / >(..) (bash).
     if (!ps && (c === '<' || c === '>') && d === '(') {
       const r = scan(src, ps, i + 2, true, level + 1);
@@ -230,11 +338,15 @@ function scan(src, ps, from, stop, level) {
       i++;
       if (stop && pd === 0) return { cmds, subs, deep: false, end: i, level };
       if (pd > 0) pd--;
+      if (pd === arithAt) arithAt = -1;
       continue;
     }
     if (c === ';' || c === '(' || (ps && (c === '{' || c === '}'))) {
       endCmd();
-      if (c === '(') pd++;
+      if (c === '(') {
+        if (!ps && arithAt < 0 && !w && (d === '(' || (stop && i === from))) arithAt = pd;
+        pd++;
+      }
       i++;
       continue;
     }
@@ -256,12 +368,17 @@ function scan(src, ps, from, stop, level) {
       continue;
     }
     if (c === '$' && d === '{') {
-      const e = src.indexOf('}', i + 2);
-      const stop = e < 0 ? n : e + 1;
+      let e;
+      if (ps) {
+        const f = src.indexOf('}', i + 2);
+        e = f < 0 ? n : f + 1;
+      } else {
+        e = braceEnd(src, i + 2, subs, level);
+      }
       const x = word();
-      x.v += src.slice(i, stop);
-      x.u += src.slice(i, stop);
-      i = stop;
+      x.v += src.slice(i, e);
+      x.u += src.slice(i, e);
+      i = e;
       continue;
     }
     if (!ps && c === '$' && d === "'") {
@@ -452,11 +569,6 @@ function isSecretPath(p) {
   return underHome(segs);
 }
 
-const PATTERN_OPTS = { bash: ['-e', '--regexp'], ps: ['-pattern'] };
-const FILE_OPTS = { bash: ['-f'], ps: ['-path', '-literalpath'] };
-// Options whose separate value is a pattern, context count or file filter, never a file to read.
-const SKIP_VAL = ['-A', '-B', '-C', '-m', '-g', '--glob', '--iglob', '--include', '--exclude', '--exclude-dir', '--include-dir'];
-
 // PowerShell lists are comma separated: `Get-Content a,.env`.
 const pieces = (v, ps) => (ps ? v.split(',') : [v]);
 
@@ -471,45 +583,68 @@ function operandKind(v, ps) {
 }
 
 function readsSecret(name, args, ps) {
-  let needPattern = PATTERN_CMDS.has(name);
+  // PowerShell readers (and `cat`, an alias there) use whole-word, case-insensitive options.
+  const ci = ps && (PS_READERS.has(name) || name === 'cat');
+  const spec = SPECS.get(ci && name === 'cat' ? 'get-content' : (SPEC_ALIAS.get(name) ?? name)) ?? NO_SPEC;
+  let needPattern = spec.pat === true;
   let ended = false;
-  const kind = ps ? 'ps' : 'bash';
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i].v;
-    const key = ps ? a.toLowerCase() : a;
-    if (!ended && key === '--') {
-      ended = true;
-    } else if (!ended && key.length > 1 && key[0] === '-') {
-      // PowerShell also takes `-Path:value`.
-      let opt = key;
-      let val = null;
-      const colon = ps ? key.indexOf(':') : -1;
-      if (colon > 1) {
-        opt = key.slice(0, colon);
-        val = a.slice(colon + 1);
-      }
-      if (PATTERN_OPTS[kind].includes(opt)) {
-        needPattern = false;
-        if (val === null) i++;
-      } else if (FILE_OPTS[kind].includes(opt)) {
-        if (opt === '-f') needPattern = false;
-        const v = val === null ? args[i + 1]?.v : val;
-        if (val === null) i++;
-        const r = v === undefined ? null : operandKind(v, ps);
-        if (r) return r;
-      } else if (key.startsWith('--file=')) {
-        needPattern = false;
-        const r = operandKind(a.slice(7), ps);
-        if (r) return r;
-      } else if (SKIP_VAL.includes(a)) {
-        i++;
-      }
-    } else if (needPattern) {
+  let i = 0;
+  const known = (o) => [spec.pe, spec.fl, spec.fl2, spec.n2, spec.val].some((l) => l?.includes(o));
+  const fileAt = (v) => (v === undefined ? null : operandKind(v, ps));
+  // Option `o`; `val` is its attached value, or null when the value (if any) is the next word.
+  const apply = (o, val) => {
+    if (spec.pe?.includes(o)) {
       needPattern = false;
-    } else {
-      const r = operandKind(a, ps);
-      if (r) return r;
+      if (val === null) i++;
+    } else if (spec.fl?.includes(o)) {
+      if (!ci) needPattern = false;
+      if (val === null) i++;
+      return fileAt(val ?? args[i]?.v);
+    } else if (spec.fl2?.includes(o)) {
+      if (val !== null) return null;
+      i += 2;
+      return fileAt(args[i]?.v);
+    } else if (spec.n2?.includes(o)) {
+      if (val === null) i += 2;
+    } else if (spec.val?.includes(o) && val === null) {
+      i++;
     }
+    return null;
+  };
+  for (; i < args.length; i++) {
+    const a = args[i].v;
+    if (!ended && a === '--') {
+      ended = true;
+      continue;
+    }
+    if (ended || a.length < 2 || a[0] !== '-') {
+      if (needPattern) needPattern = false;
+      else {
+        const r = operandKind(a, ps);
+        if (r) return r;
+      }
+      continue;
+    }
+    let r = null;
+    if (ci) {
+      const lower = a.toLowerCase();
+      const colon = lower.indexOf(':');
+      r = colon > 1 ? apply(lower.slice(0, colon), a.slice(colon + 1)) : apply(lower, null);
+    } else if (a[1] === '-') {
+      const eq = a.indexOf('=');
+      r = eq > 2 ? apply(a.slice(0, eq), a.slice(eq + 1)) : apply(a, null);
+    } else {
+      // Short cluster: the first option that takes a value ends it (`-ie PAT`, `-A3`, `-f.env`).
+      for (let j = 1; j < a.length; j++) {
+        const o = '-' + a[j];
+        if (known(o)) {
+          const rest = a.slice(j + 1);
+          r = apply(o, rest === '' ? null : rest);
+          break;
+        }
+      }
+    }
+    if (r) return r;
   }
   return null;
 }
@@ -648,10 +783,21 @@ function checkWords(all, ps, depth) {
   }
   if (name === 'pwsh' || name === 'powershell') {
     const i = args.findIndex((a) => ['-command', '-c', '/command'].includes(a.v.toLowerCase()));
-    return i >= 0 ? checkText(args.slice(i + 1).map((a) => a.v).join(' '), true, depth + 1) : ALLOW;
+    if (i >= 0) return checkText(args.slice(i + 1).map((a) => a.v).join(' '), true, depth + 1);
+    // No -Command: the first positional is the command (`powershell "git push"`); -File runs a script.
+    for (let j = 0; j < args.length; j++) {
+      const o = args[j].v.toLowerCase();
+      if (o === '-file' || o === '-f' || o === '-encodedcommand' || o === '-e' || o === '-ec') return ALLOW;
+      if (o[0] === '-' || o[0] === '/') {
+        if (PS_VALUE_OPTS.includes(o)) j++;
+        continue;
+      }
+      return checkText(args.slice(j).map((a) => a.v).join(' '), true, depth + 1);
+    }
+    return ALLOW;
   }
   if (name === 'cmd') {
-    const i = args.findIndex((a) => ['/c', '/k'].includes(a.v.toLowerCase()));
+    const i = args.findIndex((a) => ['/c', '/k', '//c', '//k'].includes(a.v.toLowerCase()));
     return i >= 0 ? checkText(args.slice(i + 1).map((a) => a.v).join(' '), true, depth + 1) : ALLOW;
   }
   if (name === 'eval') return checkText(joined(), false, depth + 1);
