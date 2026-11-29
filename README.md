@@ -269,6 +269,8 @@ When Claude AI setup is selected (for any project type, or via **Apply Beaver Ki
     scripts/           Knowledge-base tooling (build-docs-index, validate-plans, …)
 ```
 
+The generated `.claude/settings.json` denies reads of secret files (`.env`, keys, credentials) and dangerous git commands (`push`, `commit`, `reset --hard`, …) in both the Bash and PowerShell tools, with a hook as a second layer. It prevents accidents and is not a security boundary. Use Claude Code 2.1.295 or later: the hook relies on `onFailure`. Re-running `beaver --ai` overwrites `.claude/settings.json`, so keep personal rules in `.claude/settings.local.json`.
+
 Knowledge-base commands in the generated `AGENTS.md` point at `.beaver/scripts/` (e.g. `node .beaver/scripts/validate-plans.mjs`). Without AI setup, none of these are generated — the project is a plain React + Vite / Chrome Extension scaffold.
 
 ---

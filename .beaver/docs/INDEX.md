@@ -21,7 +21,7 @@
 - [React + Vite Project Scaffolding — Feature Spec](features\react-vite\react-vite.spec.en.md) — `feature:react-vite` `flow:scaffold` `layer:_cross` — projecttype, scaffolding, cartpattern, flowreactvite, tanstackrouter, zustand, tanstackquery, tailwind, biome, eslint, vitest, playwright, claude
 
 ### security-hardening (1)
-- [Security Hardening — Feature Spec](features\security-hardening\security-hardening.spec.en.md) — `feature:security-hardening` `flow:templates` `layer:scaffold` — securityhardening, denyread, credentialspatterns, networkegress, auditlog, gitignore, envfiles, knownlimits
+- [Security Hardening — Feature Spec](features\security-hardening\security-hardening.spec.en.md) — `feature:security-hardening` `flow:templates` `layer:scaffold` — securityhardening, denyread, credentialspatterns, networkegress, auditlog, gitignore, envfiles, knownlimits, commandguard, checkcommand, guardedgit, onfailure
 
 ## By Flow
 
@@ -37,7 +37,7 @@
 
 ### templates (2)
 - [Beaver Kit Generation — Feature Spec](features\beaver-kit\beaver-kit.spec.en.md) — `feature:beaver-kit` `flow:templates` `layer:scaffold` — agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, kitscaffold, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex
-- [Security Hardening — Feature Spec](features\security-hardening\security-hardening.spec.en.md) — `feature:security-hardening` `flow:templates` `layer:scaffold` — securityhardening, denyread, credentialspatterns, networkegress, auditlog, gitignore, envfiles, knownlimits
+- [Security Hardening — Feature Spec](features\security-hardening\security-hardening.spec.en.md) — `feature:security-hardening` `flow:templates` `layer:scaffold` — securityhardening, denyread, credentialspatterns, networkegress, auditlog, gitignore, envfiles, knownlimits, commandguard, checkcommand, guardedgit, onfailure
 
 ## By Layer
 
@@ -49,7 +49,7 @@
 
 ### scaffold (2)
 - [Beaver Kit Generation — Feature Spec](features\beaver-kit\beaver-kit.spec.en.md) — `feature:beaver-kit` `flow:templates` `layer:scaffold` — agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, kitscaffold, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex
-- [Security Hardening — Feature Spec](features\security-hardening\security-hardening.spec.en.md) — `feature:security-hardening` `flow:templates` `layer:scaffold` — securityhardening, denyread, credentialspatterns, networkegress, auditlog, gitignore, envfiles, knownlimits
+- [Security Hardening — Feature Spec](features\security-hardening\security-hardening.spec.en.md) — `feature:security-hardening` `flow:templates` `layer:scaffold` — securityhardening, denyread, credentialspatterns, networkegress, auditlog, gitignore, envfiles, knownlimits, commandguard, checkcommand, guardedgit, onfailure
 
 ## Keyword Index
 - `--ai` → [features\kit-only\kit-only.spec.en.md](features\kit-only\kit-only.spec.en.md)
@@ -67,7 +67,9 @@
 - `blocked` → [architecture\agent-workflow.en.md](architecture\agent-workflow.en.md)
 - `buildkitfilemap` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
 - `cartpattern` → [features\react-vite\react-vite.spec.en.md](features\react-vite\react-vite.spec.en.md)
+- `checkcommand` → [features\security-hardening\security-hardening.spec.en.md](features\security-hardening\security-hardening.spec.en.md)
 - `claude` → [features\react-vite\react-vite.spec.en.md](features\react-vite\react-vite.spec.en.md)
+- `commandguard` → [features\security-hardening\security-hardening.spec.en.md](features\security-hardening\security-hardening.spec.en.md)
 - `credentialspatterns` → [features\security-hardening\security-hardening.spec.en.md](features\security-hardening\security-hardening.spec.en.md)
 - `denyread` → [features\security-hardening\security-hardening.spec.en.md](features\security-hardening\security-hardening.spec.en.md)
 - `dev` → [architecture\agent-workflow.en.md](architecture\agent-workflow.en.md)
@@ -77,6 +79,7 @@
 - `existingproject` → [features\kit-only\kit-only.spec.en.md](features\kit-only\kit-only.spec.en.md)
 - `flowreactvite` → [features\react-vite\react-vite.spec.en.md](features\react-vite\react-vite.spec.en.md)
 - `gitignore` → [features\security-hardening\security-hardening.spec.en.md](features\security-hardening\security-hardening.spec.en.md)
+- `guardedgit` → [features\security-hardening\security-hardening.spec.en.md](features\security-hardening\security-hardening.spec.en.md)
 - `kit` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
 - `kitonly` → [features\kit-only\kit-only.spec.en.md](features\kit-only\kit-only.spec.en.md)
 - `kitscaffold` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
@@ -88,6 +91,7 @@
 - `networkegress` → [features\security-hardening\security-hardening.spec.en.md](features\security-hardening\security-hardening.spec.en.md)
 - `noscaffold` → [features\kit-only\kit-only.spec.en.md](features\kit-only\kit-only.spec.en.md)
 - `npm` → [features\cli-update\cli-update.spec.en.md](features\cli-update\cli-update.spec.en.md)
+- `onfailure` → [features\security-hardening\security-hardening.spec.en.md](features\security-hardening\security-hardening.spec.en.md)
 - `park-rule` → [architecture\agent-workflow.en.md](architecture\agent-workflow.en.md)
 - `parkrule` → [features\beaver-kit\beaver-kit.spec.en.md](features\beaver-kit\beaver-kit.spec.en.md)
 - `planner` → [architecture\agent-workflow.en.md](architecture\agent-workflow.en.md)

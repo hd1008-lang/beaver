@@ -1,7 +1,7 @@
 ---
 phase: 03
 title: Register the hook, fail-open first, then onFailure block
-status: pending
+status: done
 depends_on: [01, 02]
 ---
 
@@ -13,23 +13,23 @@ The hook runs for Bash and PowerShell here and in the kit, and its failure block
 
 ## Steps
 
-- [ ] **[main]** Gate A, read code.claude.com/docs/en/hooks and /settings (web-fetch) and record quotes in Notes: exec form (`args`) exists and
+- [x] **[main]** Gate A, read code.claude.com/docs/en/hooks and /settings (web-fetch) and record quotes in Notes: exec form (`args`) exists and
   substitutes `${CLAUDE_PROJECT_DIR}` in `args`; spelling, level (per hook entry?) and minimum version of `onFailure`; whether it covers spawn
   errors; whether unknown hook keys invalidate a settings file on older versions; hooks vs deny-rule order.
-- [ ] **[main]** Ask the user for the output of `claude --version` and record it. Decide with the table below; ask the user if it says stop.
-- [ ] **[dev]** Add the D7 entry to `kit-assets/.claude/settings.json` as the second `PreToolUse` item, **without** `onFailure`.
-- [ ] **[dev]** Text: `kit-assets/CLAUDE.md` bullet for `command-guard.mjs`; one sentence in `kit-assets/AGENTS.md` Provider Adapters (hook + `command-guard-core.mjs`,
+- [x] **[main]** Ask the user for the output of `claude --version` and record it. Decide with the table below; ask the user if it says stop.
+- [x] **[dev]** Add the D7 entry to `kit-assets/.claude/settings.json` as the second `PreToolUse` item, **without** `onFailure`.
+- [x] **[dev]** Text: `kit-assets/CLAUDE.md` bullet for `command-guard.mjs`; one sentence in `kit-assets/AGENTS.md` Provider Adapters (hook + `command-guard-core.mjs`,
   accident prevention); `kit-assets/scripts/audit-log.mjs` header: two guards log; purely native denials do not.
-- [ ] **[dev]** `test/command-guard-settings.test.ts` +3: the new PreToolUse entry is exact (matcher, command, args, timeout, and `onFailure` once
+- [x] **[dev]** `test/command-guard-settings.test.ts` +3: the new PreToolUse entry is exact (matcher, command, args, timeout, and `onFailure` once
   added); the two pre-existing hook entries are unchanged; a `baseDir: '.beaver'` render written to a temp dir, spawned with the registered `args`
   (placeholder replaced by the temp root), denies a git payload and exits 0 silently on a benign one. Update snapshots.
-- [ ] **[main]** Before regen, run every shell-dependent check. Then regen: expect 25 rendered, 4 differing
+- [x] **[main]** Before regen, run every shell-dependent check. Then regen: expect 25 rendered, 4 differing
   (settings, `AGENTS.md`, `CLAUDE.md`, `.beaver/scripts/audit-log.mjs`). Run the suite.
-- [ ] **[human]** New session, canary without blocking: `git status`, `npm test`, `node .beaver/scripts/validate-plans.mjs` work in Bash and PowerShell
+- [x] **[human]** New session, canary without blocking: `git status`, `npm test`, `node .beaver/scripts/validate-plans.mjs` work in Bash and PowerShell
   with no hook error; one harmless denied call (`git -C . tag -l`) is denied and logged in `.agents/audit.log`. Stop here if not.
-- [ ] **[dev]** Only after the canary passes: add `"onFailure": "block"` to the entry, update the exact-entry test and snapshot.
-- [ ] **[main]** Regen again (1 differing), then the full suite.
-- [ ] **[human]** New session: `git status` works in both shells. If everything is blocked, use Recovery below. Record the result.
+- [x] **[dev]** Only after the canary passes: add `"onFailure": "block"` to the entry, update the exact-entry test and snapshot.
+- [x] **[main]** Regen again (1 differing), then the full suite.
+- [x] **[human]** New session: `git status` works in both shells. If everything is blocked, use Recovery below. Record the result.
 
 ### Gate A decision table
 
@@ -54,6 +54,20 @@ The hook runs for Bash and PowerShell here and in the kit, and its failure block
   allow row in phase 01's matrix, fix the core with Edit (still works), and let the human run regen if shells are blocked.
 - A stale dogfood core is live until regen: changing `command-guard-core.mjs` in kit-assets has no effect before it.
 - Does a user-typed `!` command trigger the hook? Unverified; the human may note it.
-- Gate A record: (fill in)  Canary record: (fill in)
+- Gate A record (2026-11-29, web-fetch of hooks/settings/permissions/sandboxing/changelog; pages truncated, partly summarised):
+  user's version 2.1.316. Hooks page shows project example "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/check-command.js"].
+  onFailure is per hook entry, "continue" or "block", v2.1.295+ for command hooks, documented together with args; it covers
+  non-zero exits other than 2, timeout, missing script or executable, unparsable JSON. Not stated: the version that added args,
+  treatment of unknown hook keys by older versions, deny rules in bypassPermissions. disableAllHooks exists.
+  Decision: register without onFailure; the onFailure step waits for the canary and the user's go-ahead on the unknown-key risk.
+- onFailure record (2026-11-29): between the canary and this step the entry was removed by an accidental run of the recovery
+  command and re-registered with the user's approval. With onFailure in place: in the user's running session git -C . tag -l was
+  denied in Bash and PowerShell (transcript and audit log). A session started afterwards (8d8b10b0, 2.1.330 desktop app, opened by the
+  main session with the user's approval) ran git status and had git -C . tag -l denied in Bash, so a fresh start loads the entry.
+  Not tested live: a failing hook actually blocking, PowerShell in a freshly started session, a fresh start on 2.1.316 or older.
+- Canary record (2026-11-29, user, new session, hook without onFailure): git status and validate-plans worked in Bash and
+  PowerShell, npm test 139/139, no hook error reported. The pasted results stop before command 6 (the harmless denied call), but
+  .agents/audit.log gained "git tag is human-only" at 18:03:14 local, 5 s after npm test started: the hook fired and denied it in
+  Bash. Not shown live: the message the session saw, and a denial through the PowerShell tool (covered by tests only).
 
 Commit (human): `feat(kit): activate command-guard PreToolUse hook`

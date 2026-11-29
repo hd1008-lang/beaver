@@ -2,7 +2,7 @@
 id: "0023"
 title: "CI validator steps point at scripts/ that moved to .beaver/scripts/"
 status: open
-source: plans/memory-per-file/00-overview.md
+source: plans/.archive/memory-per-file/00-overview.md
 severity: medium
 created: 2026-11-29
 ---
@@ -13,7 +13,7 @@ created: 2026-11-29
 
 ## Tried
 
-Nothing yet: found while planning `plans/memory-per-file/` and deliberately left out of its scope.
+Nothing yet: found while planning `plans/.archive/memory-per-file/` and deliberately left out of its scope.
 
 ## Why parked
 

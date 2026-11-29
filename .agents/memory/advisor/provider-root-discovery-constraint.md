@@ -2,7 +2,7 @@
 name: provider-root-discovery-constraint
 description: Where kit files may live - Claude-discovered paths stay at root, prose/script/ACL paths may move, scripts never go in .agents/
 type: decision
-keywords: [root-discovery, basedir, agents-dir, scripts, agent-guard, writescope]
+keywords: [root-discovery, basedir, agents-dir, scripts, agent-guard, command-guard, writescope]
 updated: 2026-11-29
 ---
 
@@ -18,11 +18,12 @@ The root-discovery constraint and the `baseDir` mechanism are in the beaver-kit 
   possible but would also strand memory in existing projects.
 - Anything referenced only by prose, scripts or ACLs may move IF every reference and the
   agent-guard writeScope move with it. `kb()` / `kbDir()` in `buildKitFileMap` do this for
-  `plans/`, `docs/`, `backlog/` and `scripts/`; the root-bound guard adapter and
+  `plans/`, `docs/`, `backlog/` and `scripts/`; the two root-bound guard adapters and
   `.claude/settings.json` reach the shared scripts through the `{{scriptsDir}}` token.
 - Kit scripts are split by ownership: shared in `<baseDir>/scripts/` (including
-  `agent-guard-core.mjs` and `audit-log.mjs`), and only the adapter `agent-guard.mjs` in
-  `.claude/scripts/`. `.agents/` never holds scripts. Skills live in `.claude/skills/`.
+  `agent-guard-core.mjs`, `command-guard-core.mjs` and `audit-log.mjs`), and only the adapters
+  `agent-guard.mjs` and `command-guard.mjs` in `.claude/scripts/`. `.agents/` never holds
+  scripts. Skills live in `.claude/skills/`.
 
 **Why:** a moved discovery path makes the agents undiscoverable, and putting shared tooling in
 `.claude/` ties the neutral validators to one provider.

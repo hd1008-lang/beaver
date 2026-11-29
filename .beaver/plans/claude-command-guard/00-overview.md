@@ -1,7 +1,7 @@
 ---
 plan: 0022
 title: Claude command guard (native rules + PreToolUse hook)
-status: in-progress
+status: done
 created: 2026-11-29
 commit_boundary: per-phase
 ---
@@ -224,5 +224,5 @@ Title "Existing kit hooks use shell-form $CLAUDE_PROJECT_DIR", status open, seve
 |---|---|---|---|---|
 | 01 | guard-core-and-tests | done | 7/7 | 2026-11-29 |
 | 02 | emit-and-native-rules | done | 8/8 | 2026-11-29 |
-| 03 | hook-activation | pending | 0/10 | 2026-11-29 |
-| 04 | docs-and-close | pending | 0/9 | 2026-11-29 |
+| 03 | hook-activation | done | 10/10 | 2026-11-29 |
+| 04 | docs-and-close | done | 9/9 | 2026-11-29 |

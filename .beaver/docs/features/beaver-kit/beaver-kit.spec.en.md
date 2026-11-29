@@ -105,7 +105,7 @@ Agents are defined declaratively in a single source-of-truth table (`AGENTS` at 
 - **Read-only constraint**: if `writeScope` is empty, the agent's emitted `tools:` list must NOT include `Write` or `Edit` — violations are flagged by a runtime validator.
 - **Unique ownership**: no two agents may have the same PRIMARY owned directory (`writeScope[0]` — e.g., two agents can't both lead with `plans/`). Secondary overlap is allowed: `dev`'s scope includes `plans/` (decided 2026-07-05, backlog/0014) so it can update phase status/checkboxes/Resolution while executing, but `planner` remains the primary owner of `plans/`.
 - **Path guarding**: the `agent-guard.mjs` hook becomes a GENERAL guard parameterized from the registry, denying writes outside each agent's `writeScope` and `.agents/memory/<name>/`.
-- **Hard boundary ⇔ no Bash**: the guard only matches `Write|Edit|MultiEdit` tool calls — Bash file operations (redirects, heredocs, `node` scripts) are NOT scope-checked. Therefore the guard is a HARD boundary only for agents whose `tools:` list excludes `Bash` (planner, advisor, scout); for Bash-holding agents (dev, docs-writer) it is an advisory guardrail plus audit log (decided 2026-07-05, backlog/0014). An agent that must be strictly bounded must not be given `Bash` — that is the real enforcement mechanism; do not rely on regex heuristics over Bash commands.
+- **Hard boundary ⇔ no Bash**: the guard only matches `Write|Edit|MultiEdit` tool calls — Bash file operations (redirects, heredocs, `node` scripts) are NOT scope-checked. Therefore the guard is a HARD boundary only for agents whose `tools:` list excludes `Bash` (planner, advisor, scout); for Bash-holding agents (dev, docs-writer) it is an advisory guardrail plus audit log (decided 2026-07-05, backlog/0014). An agent that must be strictly bounded must not be given `Bash` — that is the real enforcement mechanism; do not rely on regex heuristics over Bash commands. The `command-guard` hook (`Bash|PowerShell`, see security-hardening) does not change this: it checks command text for git, secret reads and environment dumps, and it does not check write scope.
 - **Validators**: 
   - `validate-structure.mjs` (sibling to lint-docs-frontmatter.mjs) checks that emitted agents' `tools` lists respect their `writeScope` (read-only agents have no write tools; others have write tools if allowed).
   - `validate-plans.mjs` is a plan/backlog consistency checker emitted by `buildKitFileMap`, performing four checks: (A) the ordered phases table in `00-overview.md` matches frontmatter `status` values from each phase file, staying synchronized; (B) warning when a plan is all-done but not yet archived; (C) validating backlog ID format and monotonic ordering (4-digit zero-padded, e.g., `backlog/0001`, `backlog/0042`); (D) verifying bidirectional links between `status: blocked` phases and their corresponding `backlog/<id>` entries (each blocked phase must link to a backlog entry, and each entry's `source:` must point back).
@@ -160,6 +160,8 @@ Backlog files live at `backlog/<NNNN>-<slug>.md` (`NNNN` zero-padded to 4 digits
 | `.beaver/scripts/validate-plans.mjs` | Validator: checks plan/backlog consistency (ordered phases, bidirectional links, backlog ID format) |
 | `.beaver/scripts/docs-first-reminder.sh` | Hook script; logs reminder to read docs before opening source files (triggered by symbol name) |
 | `.beaver/scripts/agent-guard-core.mjs` | Core ACL implementation; imported by the Claude adapter `.claude/scripts/agent-guard.mjs` |
+| `.beaver/scripts/audit-log.mjs` | Appends deny lines to `.agents/audit.log`; imported by both Claude guard adapters |
+| `.beaver/scripts/command-guard-core.mjs` | Pure shell-command checker (dangerous git, secret reads, environment dumps); imported by the command-guard adapter |
 | `.agents/memory/<agent>/` (root) | Per-agent memory: a generated `MEMORY.md` index (empty on first run) plus one `<slug>.md` per fact (`dev`, `docs-writer`, `planner`, `advisor`, and optionally `test-writer`) — see "Agent Memory Lifecycle" |
 
 ## Claude Code Output
@@ -171,6 +173,7 @@ Backlog files live at `backlog/<NNNN>-<slug>.md` (`NNNN` zero-padded to 4 digits
 | `CLAUDE.md` | Claude Code adapter; imports AGENTS.md via `@AGENTS.md` directive; adds Claude-only skills and settings notes |
 | `.claude/settings.json` | Claude Code workspace config (env vars, permissions, hooks) |
 | `.claude/scripts/agent-guard.mjs` | Claude adapter; enforces agent `writeScope` boundaries |
+| `.claude/scripts/command-guard.mjs` | Claude adapter for the `Bash` and `PowerShell` PreToolUse hook; denies dangerous git, secret reads and environment dumps (accident prevention, not a boundary) |
 | `.claude/agents/dev.md` | Dev agent (project-specific, write-capable) |
 | `.claude/agents/docs-writer.md` | Docs-writer agent (read-only docs, writes to `docs/`) |
 | `.claude/agents/planner.md` | Planner agent (writes resumable plans to `plans/`) |
@@ -183,7 +186,7 @@ Backlog files live at `backlog/<NNNN>-<slug>.md` (`NNNN` zero-padded to 4 digits
 
 ### Agent Memory Lifecycle
 
-Agent memory is SHORT-TERM, one fact per file, with a generated index. Decision source: `.beaver/plans/memory-per-file/00-overview.md` (locked decisions 1-4). Implementation: `kit-assets/scripts/_docs-shared.mjs`, `build-memory-index.mjs`, `validate-structure.mjs`. Scaffolded kits use the same `baseDir = '.beaver'`, so commands read `node .beaver/scripts/...` in both beaver and scaffolded projects.
+Agent memory is SHORT-TERM, one fact per file, with a generated index. Decision source: `.beaver/plans/.archive/memory-per-file/00-overview.md` (locked decisions 1-4). Implementation: `kit-assets/scripts/_docs-shared.mjs`, `build-memory-index.mjs`, `validate-structure.mjs`. Scaffolded kits use the same `baseDir = '.beaver'`, so commands read `node .beaver/scripts/...` in both beaver and scaffolded projects.
 
 - **Layout**: `.agents/memory/<agent>/` (`.agents/` is hardcoded at root, is not a tool-discovery path, and is never baseDir-prefixed). `MEMORY.md` is a GENERATED index and is never hand-edited. Each fact is one `<slug>.md`. The slug is lowercase kebab-case by convention (`^[a-z0-9][a-z0-9-]*$`); the validator does not check filenames against that regex, only that `name` equals the slug.
 - **Entry frontmatter** (flat; parsed by `parseFrontmatter()`): `name` equals the filename slug; `description` is one line of at most 150 chars; `type` is `gotcha`, `decision`, `feedback` or `reference`; `keywords` is an inline array of 1–8 lowercase terms; `updated` is `YYYY-MM-DD`. The body follows. Entries are at most 60 lines.
@@ -314,3 +317,6 @@ The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (pla
 - docs/architecture/agent-workflow.en.md (parent feature; covers park rule and backlog lifecycle)
 - kit-assets/AGENTS.md (canonical skeleton asset; tokens: projectName, productDescription, projectSections, extraRoutingRows, plansDir, docsDir, backlogDir, scriptsDir)
 - kit-assets/CLAUDE.md (adapter skeleton asset; tokens: projectName, slug, testAuthorSkillRef, claudeExtras)
+- kit-assets/.claude/scripts/command-guard.mjs (command-guard adapter asset; token: scriptsDir)
+- kit-assets/scripts/command-guard-core.mjs (pure shell-command checker; no tokens; imports nothing)
+- kit-assets/scripts/audit-log.mjs (deny log helper, used by both Claude guard adapters)

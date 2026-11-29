@@ -20,6 +20,9 @@ structure? Advice: no general auto-migrator.
   existing kit files (including `AGENTS.md`) with no diff or backup. Sole exception:
   `writeKitFile` in `src/scaffold/kit-only/index.ts` creates `.agents/memory/<agent>/MEMORY.md`
   with `wx` and ignores EEXIST, so an existing index (legacy bullets or generated) is kept.
+- The overwrite includes `.claude/settings.json`: a rerun delivers the current permission rules
+  and both guard hooks, and drops any custom rule or hook the user added there. Personal rules
+  belong in `.claude/settings.local.json`, which the kit never writes.
 - `beaver update` is taken: it is the npm self-update of the CLI (cli-update spec).
 
 **Why:** minimum change, and never overwrite non-pristine user code.
