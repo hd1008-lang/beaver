@@ -49,8 +49,7 @@ a separate job proves the Docker branch builds — the only automation that can 
 - **Real park risk (PARK RULE).** Docker in CI costs time and may be flaky or unavailable on
   the runner. If the `docker-build` job cannot be made to pass in two attempts, do **not**
   retry a third time. Set this phase `status: blocked`, have `dev` file
-  `backlog/00NN-docker-build-in-ci.md` (next free id after any Phase 05 entry — **0021/0022**
-  at time of writing) with `source: plans/backend-fullstack/09-ci-matrix.md`, record what was
+  `backlog/00NN-docker-build-in-ci.md` (look up the next free id) with `source: plans/backend-fullstack/09-ci-matrix.md`, record what was
   tried (runner, image, error), link both ways, and move on. **Parking this phase blocks
   nothing** — it is tail work; Phase 10 is independent of it.
 - If Phase 05 is parked, drop the two Go matrix entries and note the dependency on the same

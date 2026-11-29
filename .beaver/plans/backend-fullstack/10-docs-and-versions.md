@@ -17,7 +17,12 @@ something to hit.
       `npx tsx test/helpers/regen-dogfood.ts`.** Do **NOT** hand-edit `AGENTS.md` — it is
       regen-managed and a manual edit fails `test/golden-dogfood.test.ts`.
 - [ ] Rows to add, with the confidence flags from the design doc resolved to real verified
-      pins before writing them down:
+      pins before writing them down. **The implemented Node pins differ from this design table:**
+      `src/scaffold/backend/templates/node/package-json.ts` has express 5.2.1, cors 2.8.6,
+      dotenv 17.4.2, tsx 4.23.11, @types/node 22.20.1, @types/express 5.0.6, @types/cors 2.8.19,
+      supertest 7.2.2, @types/supertest 7.2.1 (typescript 5.8.3 and vitest 3.2.4 match). Record
+      what the templates emit, not the design values. The Go rows follow the Phase 05 decision
+      of 2026-11-29; copy them from the emitted `go.mod` and `docker.ts`.
       | Package | Design pin | Action |
       |---|---|---|
       | typescript | 5.8.3 | **reuse** the existing row — no new row |
@@ -29,13 +34,18 @@ something to hit.
       | dotenv | 16.4.7 | ⚠️ verify (17.x exists) |
       | supertest / @types/supertest | 7.x / 6.0.3 | ⚠️ verify patch |
       | @types/node | 22.x | ⚠️ verify — must match the Docker base tag |
-      | go (go.mod directive) | 1.24 | ⚠️ **verify** — must not exceed the toolchain in `golang:1.24-bookworm` |
-      | github.com/gofiber/fiber/v2 | v2.52.x | ⚠️ **verify; stay on v2** |
+      | go (go.mod directive) | 1.26.0 | add — must not exceed the toolchain in `golang:1.27-bookworm` |
+      | golang (Docker build image) | `golang:1.27-bookworm` | add |
+      | github.com/gofiber/fiber/v3 | v3.7.0 | add (replaces v2: deprecated upstream) |
       | github.com/joho/godotenv | v1.5.1 | add (high confidence) |
       | testify, google/uuid, standalone Go cors/logger/recover | — | **not added** — deliberate |
 - [ ] Verify the Docker base tags against current LTS/stable and record the checked values:
-      `node:22-bookworm-slim`, `golang:1.24-bookworm`, `alpine:3.20`. Do not change
-      `alpine:3.20` to distroless/scratch (R3c).
+      `node:22-bookworm-slim`, `golang:1.27-bookworm`, `alpine:3.20`.
+      ⚠️ **Evaluate bumping `alpine:3.20`:** last pushed 2026-04, while 3.23/3.24 are pushed
+      2026-11 (checked 2026-11-29). If bumped, change `src/scaffold/shared/docker.ts` (image and
+      R3c comment), the alpine assertion in `test/docker-filemap.test.ts`, its snapshot and R3c in
+      `00-overview.md` together, and prove it with a real `docker build` + run. Otherwise record
+      why not. R3c is kept either way: alpine with a shell, never distroless/scratch.
 - [ ] Delegate to the `docs-writer` agent: write
       `.beaver/docs/features/backend/backend.spec.en.md` from `.beaver/docs/_template.md`
       (cart fields, menu flow, Go/Node layouts, Repository contract, JSON store limits, Docker
@@ -49,10 +59,9 @@ something to hit.
 - [ ] Update the generated projects' own `README.md` text if the version/limits wording drifted
       from what Phases 04/05/07 emit (the single-process JSON-store limitation must appear in
       both the generated README and the generated `AGENTS.md`).
-- [ ] **File the deferred backlog entry** (planner's guard blocks `backlog/` writes, so `dev`
-      does this): `backlog/00NN-mysql-repository-adapter.md`, `status: open`,
-      `severity: low`, `source: plans/backend-fullstack/00-overview.md` — verbatim content is
-      in `00-overview.md` § "First-touch dev tasks". Do this before the plan is archived;
+- [ ] **Confirm the deferred backlog entry exists**: confirm
+      `backlog/0021-mysql-repository-adapter.md` exists and is still accurate (it was filed
+      from `00-overview.md` § "First-touch dev tasks"). Do this before the plan is archived;
       prose in archived plans is invisible to future agents.
 
 ## Verify
