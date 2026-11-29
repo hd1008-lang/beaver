@@ -39,9 +39,9 @@ export const menu = async () => {
     } else if (answer === MENU_OPTIONS_LEVEL_1.Fullstack.value) {
         const { flowFullstack } = await import("@src/options/fullstack");
         await flowFullstack(cart);
-    } else if (answer === MENU_OPTIONS_LEVEL_1.HarnessOnly.value) {
-        const { flowHarnessOnly } = await import("@src/options/harness-only");
-        await flowHarnessOnly();
+    } else if (answer === MENU_OPTIONS_LEVEL_1.KitOnly.value) {
+        const { flowKitOnly } = await import("@src/options/kit-only");
+        await flowKitOnly();
     }
     return cart
 };

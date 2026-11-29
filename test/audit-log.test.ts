@@ -7,7 +7,7 @@ import { runHook } from './helpers/run-hook';
 
 // Ports the audit-log Verify section from
 // plans/.archive/security-hardening/05-guard-audit-log.md into a permanent
-// test, run against the REAL guard scripts (harness-assets-sourced).
+// test, run against the REAL guard scripts (kit-assets-sourced).
 
 let guard: ReturnType<typeof prepareGuardDir>;
 let workDir: string;

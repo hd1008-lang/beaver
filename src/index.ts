@@ -56,7 +56,7 @@ Commands:
 Options:
   -v, --version     Show version
   -h, --help        Show help
-      --ai          Apply AI harness to an existing project
+      --ai          Apply Beaver Kit to an existing project
     `);
     process.exit(0);
   }
@@ -68,8 +68,8 @@ Options:
 
   if (args.includes("--ai")) {
     try {
-      const { flowHarnessOnly } = await import("@src/options/harness-only");
-      await flowHarnessOnly();
+      const { flowKitOnly } = await import("@src/options/kit-only");
+      await flowKitOnly();
     } catch (err) {
       handleFatal(err);
     }

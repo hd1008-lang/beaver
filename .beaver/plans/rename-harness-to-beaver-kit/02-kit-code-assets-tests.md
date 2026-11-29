@@ -1,7 +1,7 @@
 ---
 phase: 02
 title: Rename the kit sense in code, assets, packaging, tests and dogfood (atomic)
-status: pending
+status: done
 depends_on: [01]
 ---
 
@@ -38,16 +38,16 @@ git mv src/scaffold/harness-only src/scaffold/kit-only
 
 ## Steps
 
-- [ ] Confirm the moves are done and `.gitattributes` already names `kit-assets/**`.
-- [ ] `src/scaffold/shared/assets.ts`: literal `'kit-assets'` in the walk-up (line ~22), error message and doc comments.
-- [ ] `package.json` `files`: `"harness-assets"` -> `"kit-assets"`. Do not touch `version`.
-- [ ] `src/scaffold/shared/kit-setup.ts`: `KitParams`, `buildKitFileMap`, dev writeScope `'kit-assets/'`, comments.
-- [ ] Remaining `src/scaffold/**`: imports, `getKitFileMap` and variants (including `fsd-layout.ts`, `bpr-layout.ts`, chrome `layout.ts`), `scaffoldKitOnly`, spinner text, "beaver-kit spec" comments.
-- [ ] `src/types/index.ts`, `src/constants/index.ts`, `src/index.ts`, `src/options/index.ts`, `src/options/kit-only/**`: identifiers, `'KIT_ONLY'`, imports and UI text per the mapping.
-- [ ] `test/**`: imports and names; `test/interpolate.test.ts` regex -> `/kit-assets$/`; comments in `agent-guard-core`, `audit-log`, `golden-dogfood` tests and helpers `prepare-guard-dir.ts`, `regen-dogfood.ts`.
-- [ ] `test/helpers/beaver-params.ts`: `KitParams`, comments, `reminderTrigger: 'scaffold|template|menu|cart|kit-setup|kit-assets|kit-only|beaver[- ]kit'`. Keep `plans/neutral-canonical-harness` in its comment.
-- [ ] `test/helpers/beaver-sections.md:3`: "the same Beaver Kit it scaffolds (see `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md`): root `AGENTS.md` and the provider adapters are regenerated from `kit-assets/` via ...".
-- [ ] `npm run typecheck`, then `npx tsx test/helpers/regen-dogfood.ts`, then `npx vitest run -u`; review all diffs per Verify. Never hand-edit a rendered copy.
+- [x] Confirm the moves are done and `.gitattributes` already names `kit-assets/**`.
+- [x] `src/scaffold/shared/assets.ts`: literal `'kit-assets'` in the walk-up (line ~22), error message and doc comments.
+- [x] `package.json` `files`: `"harness-assets"` -> `"kit-assets"`. Do not touch `version`.
+- [x] `src/scaffold/shared/kit-setup.ts`: `KitParams`, `buildKitFileMap`, dev writeScope `'kit-assets/'`, comments.
+- [x] Remaining `src/scaffold/**`: imports, `getKitFileMap` and variants (including `fsd-layout.ts`, `bpr-layout.ts`, chrome `layout.ts`), `scaffoldKitOnly`, spinner text, "beaver-kit spec" comments.
+- [x] `src/types/index.ts`, `src/constants/index.ts`, `src/index.ts`, `src/options/index.ts`, `src/options/kit-only/**`: identifiers, `'KIT_ONLY'`, imports and UI text per the mapping.
+- [x] `test/**`: imports and names; `test/interpolate.test.ts` regex -> `/kit-assets$/`; comments in `agent-guard-core`, `audit-log`, `golden-dogfood` tests and helpers `prepare-guard-dir.ts`, `regen-dogfood.ts`.
+- [x] `test/helpers/beaver-params.ts`: `KitParams`, comments, `reminderTrigger: 'scaffold|template|menu|cart|kit-setup|kit-assets|kit-only|beaver[- ]kit'`. Keep `plans/neutral-canonical-harness` in its comment.
+- [x] `test/helpers/beaver-sections.md:3`: "the same Beaver Kit it scaffolds (see `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md`): root `AGENTS.md` and the provider adapters are regenerated from `kit-assets/` via ...".
+- [x] `npm run typecheck`, then `npx tsx test/helpers/regen-dogfood.ts`, then `npx vitest run -u`; review all diffs per Verify. Never hand-edit a rendered copy.
 
 ## Verify
 
@@ -72,3 +72,7 @@ From repo root (PowerShell):
 - AGENTS.md names the new spec path before phase 03 moves the file. Do phase 03 straight after.
 - Rollback before commit (human): `git restore --staged --worktree .`, then use `git status` to find and remove untracked leftovers by hand. After commit: `git revert <hash>`.
 - Suggested commit: `refactor: rename harness to Beaver Kit (code, assets, tests, dogfood)`.
+
+## Result (2026-11-29)
+
+All automated Verify items passed (typecheck, 124 tests/9 files, regen --check clean, snapshot 13/13 lines, 100% renames, no crlf, build, pack 37 files, `--help`/`--version`, harness grep). **Human smoke test is still pending** (needs a real TTY).

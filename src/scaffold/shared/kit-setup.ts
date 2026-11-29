@@ -1,14 +1,14 @@
 import { interpolate, readAsset } from '@src/scaffold/shared/assets';
 import { FileMap } from '@src/scaffold/utils';
 
-// Project-type-agnostic pieces of the AI harness (docs knowledge base, docs
+// Project-type-agnostic pieces of the Beaver Kit (docs knowledge base, docs
 // tooling, settings, docs skill, docs-writer agent, memory seeds).
-// Canonical project content now lives in AGENTS.md (harness-assets/AGENTS.md) —
+// Canonical project content now lives in AGENTS.md (kit-assets/AGENTS.md) —
 // emitted for every provider mode. CLAUDE.md (claude/both modes only) is a thin
-// adapter asset (harness-assets/CLAUDE.md) importing it via `@AGENTS.md`.
+// adapter asset (kit-assets/CLAUDE.md) importing it via `@AGENTS.md`.
 // Project-specific pieces (projectSections/extraRoutingRows body, conventions
 // skill, dev agent, test-writer) are rendered by each project type and passed
-// in via HarnessParams.
+// in via KitParams.
 
 // ---------------------------------------------------------------------------
 // Agent Registry — single source of truth for the five core agents.
@@ -35,9 +35,9 @@ export const AGENTS: readonly AgentDef[] = [
     // plans/ (decided 2026-07-05, backlog/0014): dev updates phase status/
     // checkboxes/Resolution while executing; planner remains the primary owner
     // (keep 'src/' first — validate-structure's primary-dir check uses writeScope[0]).
-    // harness-assets/ (2026-07-05, 0014 principle applied during 0016 phase 01):
-    // dev owns the harness template content post-0013 — same duty as src/ templates.
-    writeScope: ['src/', 'test/', 'package.json', 'tsconfig.json', 'vite.config.ts', 'biome.json', 'eslint.config.js', '.github/', 'backlog/', 'plans/', 'harness-assets/'],
+    // kit-assets/ (2026-07-05, 0014 principle applied during 0016 phase 01):
+    // dev owns the kit template content post-0013 — same duty as src/ templates.
+    writeScope: ['src/', 'test/', 'package.json', 'tsconfig.json', 'vite.config.ts', 'biome.json', 'eslint.config.js', '.github/', 'backlog/', 'plans/', 'kit-assets/'],
     memory: true,
   },
   {
@@ -103,14 +103,14 @@ const writeScopesJson = (agents: AgentDef[]): string => {
 export const STATUS_ENUM = ['active', 'draft', 'deprecated'];
 export const LANG_ENUM = ['en', 'vi'];
 
-export interface HarnessParams {
+export interface KitParams {
   projectName: string;
   slug: string;
   productDescription: string;
   /** Which provider(s) to emit. Callers map cart.ai → this field.
    *  'claude' = .claude/ only; 'codex' = .codex/ only; 'both' = both providers. */
   provider: 'claude' | 'codex' | 'both';
-  /** Directory prefix for harness files, e.g. '.beaver' for beaver's dogfood, '' for scaffolded projects. Defaults to ''. */
+  /** Directory prefix for kit files, e.g. '.beaver' for beaver's dogfood, '' for scaffolded projects. Defaults to ''. */
   baseDir?: string;
   flowEnum: string[];
   layerEnum: string[];
@@ -139,7 +139,7 @@ export interface HarnessParams {
 
 // TEST_WRITER_DEF is kept out of AGENTS (it is optional, not always emitted).
 // agentGuardMjsTemplate/agentGuardCoreMjsTemplate/validateStructureMjsTemplate's
-// consumers (buildHarnessFileMap) fold it into allAgents when params.testing is set.
+// consumers (buildKitFileMap) fold it into allAgents when params.testing is set.
 const TEST_WRITER_DEF: AgentDef = {
   name: 'test-writer',
   model: 'haiku',
@@ -158,7 +158,7 @@ const TEST_WRITER_DEF: AgentDef = {
 // File map
 // ---------------------------------------------------------------------------
 
-export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
+export const buildKitFileMap = (params: KitParams): FileMap => {
   const { projectName, slug, flowEnum, layerEnum, provider, baseDir = '' } = params;
 
   const wantClaude = provider === 'claude' || provider === 'both';
@@ -253,7 +253,7 @@ export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
         docsDir,
       }),
     },
-    // Fully static (zero-token) templates are read from harness-assets/ (see
+    // Fully static (zero-token) templates are read from kit-assets/ (see
     // plans/assets-and-tests/02-static-script-assets.md) instead of embedded template literals.
     { relativePath: kb('scripts/build-docs-index.mjs'), content: readAsset('scripts/build-docs-index.mjs') },
     { relativePath: kb('scripts/lint-docs-frontmatter.mjs'), content: readAsset('scripts/lint-docs-frontmatter.mjs') },

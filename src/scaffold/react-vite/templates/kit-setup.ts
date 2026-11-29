@@ -1,18 +1,18 @@
 import { ReactViteCore } from '@src/types';
 import { FileMap } from '@src/scaffold/utils';
-import { buildHarnessFileMap } from '@src/scaffold/shared/harness-setup';
+import { buildKitFileMap } from '@src/scaffold/shared/kit-setup';
 
-// React+Vite-specific pieces of the AI harness (AGENTS.md project sections +
+// React+Vite-specific pieces of the Beaver Kit (AGENTS.md project sections +
 // routing rows, conventions skill, dev/test-writer agents). Project-agnostic
 // pieces (docs tooling, settings, docs skill, docs-writer, canonical AGENTS.md
-// skeleton, CLAUDE.md adapter) live in @src/scaffold/shared/harness-setup.
+// skeleton, CLAUDE.md adapter) live in @src/scaffold/shared/kit-setup.
 
 const projectSlug = (cart: ReactViteCore): string =>
   cart.projectName.toLowerCase().replace(/_/g, '-');
 
-// Knowledge-base paths move under baseDir (see ai-harness spec, "Knowledge-Base
+// Knowledge-base paths move under baseDir (see beaver-kit spec, "Knowledge-Base
 // Folder Structure"); tool-discovery paths stay bare. scriptsDir feeds the
-// `node scripts/...` command hints below so they match buildHarnessFileMap's
+// `node scripts/...` command hints below so they match buildKitFileMap's
 // own kb()-prefixed script paths.
 const baseDir = '.beaver';
 const scriptsDir = `${baseDir}/scripts`;
@@ -190,7 +190,7 @@ ${testSection ? `\n\n${testSection}` : ''}
 };
 
 // Agent Routing table rows this project type contributes, appended after the
-// shared advisor/scout/planner/docs-writer rows baked into harness-assets/AGENTS.md.
+// shared advisor/scout/planner/docs-writer rows baked into kit-assets/AGENTS.md.
 const extraRoutingRowsTemplate = (cart: ReactViteCore): string => {
   const hasTesting = cart.testing !== 'NOT_USING';
   const testWriterRow = hasTesting
@@ -430,9 +430,9 @@ const aiToProvider = (ai: ReactViteCore['ai']): 'claude' | 'codex' | 'both' => {
   return 'claude'; // CLAUDE (and any unrecognized value) → claude
 };
 
-export const getHarnessFileMap = (cart: ReactViteCore): FileMap => {
+export const getKitFileMap = (cart: ReactViteCore): FileMap => {
   const hasTesting = cart.testing !== 'NOT_USING';
-  return buildHarnessFileMap({
+  return buildKitFileMap({
     projectName: cart.projectName,
     slug: projectSlug(cart),
     productDescription: cart.productDescription,

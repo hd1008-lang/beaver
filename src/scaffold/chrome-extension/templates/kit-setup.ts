@@ -1,19 +1,19 @@
 import { ChromeExtensionCore } from '@src/types';
 import { FileMap } from '@src/scaffold/utils';
-import { buildHarnessFileMap } from '@src/scaffold/shared/harness-setup';
+import { buildKitFileMap } from '@src/scaffold/shared/kit-setup';
 
-// Chrome-extension-specific pieces of the AI harness (AGENTS.md project
+// Chrome-extension-specific pieces of the Beaver Kit (AGENTS.md project
 // sections + routing rows, conventions skill, dev agent). Project-agnostic
 // pieces (docs tooling, settings, docs skill, docs-writer, canonical AGENTS.md
-// skeleton, CLAUDE.md adapter) live in @src/scaffold/shared/harness-setup.
+// skeleton, CLAUDE.md adapter) live in @src/scaffold/shared/kit-setup.
 // No test framework option exists for this project type → no test-writer.
 
 const projectSlug = (cart: ChromeExtensionCore): string =>
   cart.projectName.toLowerCase().replace(/_/g, '-');
 
-// Knowledge-base paths move under baseDir (see ai-harness spec, "Knowledge-Base
+// Knowledge-base paths move under baseDir (see beaver-kit spec, "Knowledge-Base
 // Folder Structure"); tool-discovery paths stay bare. scriptsDir feeds the
-// `node scripts/...` command hints below so they match buildHarnessFileMap's
+// `node scripts/...` command hints below so they match buildKitFileMap's
 // own kb()-prefixed script paths.
 const baseDir = '.beaver';
 const scriptsDir = `${baseDir}/scripts`;
@@ -138,7 +138,7 @@ ${keyPatterns.join('\n\n')}
 };
 
 // Agent Routing table row this project type contributes, appended after the
-// shared advisor/scout/planner/docs-writer rows baked into harness-assets/AGENTS.md.
+// shared advisor/scout/planner/docs-writer rows baked into kit-assets/AGENTS.md.
 // No test framework option exists for chrome-extension → no test-writer row.
 const extraRoutingRowsTemplate = (): string =>
   '\n| Feature work or bug fix in `src/` or `manifest.json` | `dev` | MUST read relevant `docs/features/` spec before coding |';
@@ -292,8 +292,8 @@ const aiToProvider = (ai: ChromeExtensionCore['ai']): 'claude' | 'codex' | 'both
   return 'claude';
 };
 
-export const getHarnessFileMap = (cart: ChromeExtensionCore): FileMap =>
-  buildHarnessFileMap({
+export const getKitFileMap = (cart: ChromeExtensionCore): FileMap =>
+  buildKitFileMap({
     projectName: cart.projectName,
     slug: projectSlug(cart),
     productDescription: cart.productDescription,

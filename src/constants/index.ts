@@ -35,10 +35,10 @@ export const MENU_OPTIONS_LEVEL_1 = {
         description: 'Upcoming...',
         disabled: true
     },
-    HarnessOnly: {
-        display: 'Apply AI Harness',
-        value: 'HARNESS_ONLY',
-        description: 'Add Claude Code harness to an existing project',
+    KitOnly: {
+        display: 'Apply Beaver Kit',
+        value: 'KIT_ONLY',
+        description: 'Add Beaver Kit to an existing project',
         disabled: false
     }
 } as const;

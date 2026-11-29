@@ -9,7 +9,7 @@
   },
   "files": [
     "dist",
-    "harness-assets"
+    "kit-assets"
   ],
   "scripts": {
     "dev": "tsx src/index.ts",

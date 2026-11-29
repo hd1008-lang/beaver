@@ -134,7 +134,7 @@ decides: patch 2.0.5 if released alone (leaves 2.1.0 for memory-per-file). No ph
 | # | Phase | Status | Steps | Updated |
 |---|---|---|---|---|
 | 01 | provider-sense | done | 7/7 | 2026-11-29 |
-| 02 | kit-code-assets-tests | pending | 0/10 | 2026-11-29 |
+| 02 | kit-code-assets-tests | done | 10/10 | 2026-11-29 |
 | 03 | docs-and-readme | pending | 0/6 | 2026-11-29 |
 | 04 | pending-plans-and-backlog | pending | 0/6 | 2026-11-29 |
 | 05 | agent-memory | pending | 0/4 | 2026-11-29 |

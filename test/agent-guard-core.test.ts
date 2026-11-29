@@ -4,7 +4,7 @@ import { prepareGuardDir } from './helpers/prepare-guard-dir';
 
 // Ports the 12-case Windows/POSIX path matrix from backlog/0011's resolution
 // into a permanent test, run against the REAL agent-guard-core.mjs asset
-// (harness-assets/scripts/agent-guard-core.mjs, interpolated with the real
+// (kit-assets/scripts/agent-guard-core.mjs, interpolated with the real
 // AGENTS registry scopes) rather than a re-implementation.
 
 type CheckWritePermission = (

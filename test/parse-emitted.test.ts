@@ -1,13 +1,13 @@
 import { parse as parseToml } from 'smol-toml';
 import { describe, expect, it } from 'vitest';
-import { buildHarnessFileMap } from '@src/scaffold/shared/harness-setup';
+import { buildKitFileMap } from '@src/scaffold/shared/kit-setup';
 import { beaverParams } from './helpers/beaver-params';
 
 // Every emitted .json/.toml file must be syntactically valid — catches broken
 // interpolation (e.g. an unescaped value producing invalid JSON/TOML) that a
 // pure string-content test wouldn't notice.
 
-const files = buildHarnessFileMap({
+const files = buildKitFileMap({
   ...beaverParams,
   provider: 'both',
   testing: {

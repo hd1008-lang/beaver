@@ -26,9 +26,9 @@ describe('interpolate', () => {
 });
 
 describe('resolveAssetsDir', () => {
-  it('finds the harness-assets/ directory from the source tree', () => {
+  it('finds the kit-assets/ directory from the source tree', () => {
     const dir = resolveAssetsDir();
-    expect(dir.replace(/\\/g, '/')).toMatch(/harness-assets$/);
+    expect(dir.replace(/\\/g, '/')).toMatch(/kit-assets$/);
   });
 
   it('readAsset can read a known static asset through the resolved dir', () => {

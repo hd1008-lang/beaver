@@ -2,41 +2,41 @@ import path from 'path';
 import chalk from 'chalk';
 import { createSpinner } from 'nanospinner';
 import { MENU_OPTIONS_LEVEL_1 } from '@src/constants';
-import { Cart, HarnessOnlyCore } from '@src/types';
+import { Cart, KitOnlyCore } from '@src/types';
 import { dirExists, writeProjectFile } from '@src/scaffold/utils';
 import { ScaffoldError, isNodeError } from '@src/scaffold/errors';
-import { getReactViteHarnessFileMap } from './templates/react-vite-skeleton';
-import { getChromeExtensionHarnessFileMap } from './templates/chrome-extension-skeleton';
-import { getGenericHarnessFileMap } from './templates/generic-skeleton';
+import { getReactViteKitFileMap } from './templates/react-vite-skeleton';
+import { getChromeExtensionKitFileMap } from './templates/chrome-extension-skeleton';
+import { getGenericKitFileMap } from './templates/generic-skeleton';
 
-const getFileMap = (cart: HarnessOnlyCore) => {
+const getFileMap = (cart: KitOnlyCore) => {
   switch (cart.projectType) {
-    case 'REACT_VITE': return getReactViteHarnessFileMap(cart);
-    case 'CHROME_EXTENSION': return getChromeExtensionHarnessFileMap(cart);
-    default: return getGenericHarnessFileMap(cart);
+    case 'REACT_VITE': return getReactViteKitFileMap(cart);
+    case 'CHROME_EXTENSION': return getChromeExtensionKitFileMap(cart);
+    default: return getGenericKitFileMap(cart);
   }
 };
 
-export const scaffoldHarnessOnly = async (cart: Cart): Promise<void> => {
-  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.HarnessOnly.value) return;
+export const scaffoldKitOnly = async (cart: Cart): Promise<void> => {
+  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.KitOnly.value) return;
 
-  const { targetDirectory, projectName } = cart as HarnessOnlyCore;
+  const { targetDirectory, projectName } = cart as KitOnlyCore;
 
   if (!(await dirExists(targetDirectory))) {
     throw new ScaffoldError(`Directory "${path.relative(process.cwd(), targetDirectory)}" does not exist.`);
   }
 
-  const spinner = createSpinner(`Applying harness to ${chalk.cyan(projectName)}...`).start();
+  const spinner = createSpinner(`Applying Beaver Kit to ${chalk.cyan(projectName)}...`).start();
 
   try {
-    const fileMap = getFileMap(cart as HarnessOnlyCore);
+    const fileMap = getFileMap(cart as KitOnlyCore);
 
     for (const { relativePath, content } of fileMap) {
       await writeProjectFile(targetDirectory, relativePath, content);
     }
 
     spinner.success({
-      text: chalk.green(`AI harness applied to ${chalk.bold(projectName)} successfully!`),
+      text: chalk.green(`Beaver Kit applied to ${chalk.bold(projectName)} successfully!`),
     });
 
     console.log('');
@@ -45,7 +45,7 @@ export const scaffoldHarnessOnly = async (cart: Cart): Promise<void> => {
     console.log(chalk.cyan('  claude /init') + chalk.gray('  ← generate project details, then merge them into AGENTS.md (CLAUDE.md stays a thin @AGENTS.md adapter)'));
     console.log('');
   } catch (err) {
-    spinner.error({ text: chalk.red('Harness setup failed.') });
+    spinner.error({ text: chalk.red('Beaver Kit setup failed.') });
 
     if (err instanceof ScaffoldError) {
       console.error(chalk.red(err.message));

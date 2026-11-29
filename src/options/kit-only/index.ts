@@ -1,9 +1,9 @@
 import { select, input } from "@inquirer/prompts";
 import path from "path";
 import { MENU_OPTIONS_LEVEL_1 } from "@src/constants";
-import { HARNESS_MENU_AI, HARNESS_MENU_PROJECT_TYPE } from "@src/options/harness-only/constants";
+import { KIT_MENU_AI, KIT_MENU_PROJECT_TYPE } from "@src/options/kit-only/constants";
 import { MenuOptions } from "@src/options/react-vite/types";
-import { Cart, HarnessOnlyCore } from "@src/types";
+import { Cart, KitOnlyCore } from "@src/types";
 import { dirExists } from "@src/scaffold/utils";
 import chalk from "chalk";
 
@@ -25,7 +25,7 @@ const selectFromMenu = async <T extends MenuOptions>(
 };
 
 const menuTargetDirectory = async (cart: Cart): Promise<void> => {
-  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.HarnessOnly.value) return;
+  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.KitOnly.value) return;
 
   const raw = await input({
     message: chalk.whiteBright("Target directory (existing project):"),
@@ -40,15 +40,15 @@ const menuTargetDirectory = async (cart: Cart): Promise<void> => {
     transformer: (value) => value.trim(),
   });
 
-  (cart as HarnessOnlyCore).targetDirectory = path.resolve(process.cwd(), raw.trim());
+  (cart as KitOnlyCore).targetDirectory = path.resolve(process.cwd(), raw.trim());
 };
 
 const menuProjectName = async (cart: Cart): Promise<void> => {
-  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.HarnessOnly.value) return;
+  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.KitOnly.value) return;
 
-  const defaultName = path.basename((cart as HarnessOnlyCore).targetDirectory);
+  const defaultName = path.basename((cart as KitOnlyCore).targetDirectory);
 
-  (cart as HarnessOnlyCore).projectName = await input({
+  (cart as KitOnlyCore).projectName = await input({
     message: chalk.whiteBright("Project name:"),
     default: defaultName,
     validate: (value) => {
@@ -62,27 +62,27 @@ const menuProjectName = async (cart: Cart): Promise<void> => {
 };
 
 const menuProjectType = async (cart: Cart): Promise<void> => {
-  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.HarnessOnly.value) return;
+  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.KitOnly.value) return;
 
-  (cart as HarnessOnlyCore).projectType = await selectFromMenu(
-    HARNESS_MENU_PROJECT_TYPE,
+  (cart as KitOnlyCore).projectType = await selectFromMenu(
+    KIT_MENU_PROJECT_TYPE,
     "Project type:"
   );
 };
 
 const menuAI = async (cart: Cart): Promise<void> => {
-  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.HarnessOnly.value) return;
+  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.KitOnly.value) return;
 
-  (cart as HarnessOnlyCore).ai = await selectFromMenu(
-    HARNESS_MENU_AI,
+  (cart as KitOnlyCore).ai = await selectFromMenu(
+    KIT_MENU_AI,
     "Choose an AI provider:"
   );
 };
 
 const menuProductDescription = async (cart: Cart): Promise<void> => {
-  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.HarnessOnly.value) return;
+  if (!cart || cart.type !== MENU_OPTIONS_LEVEL_1.KitOnly.value) return;
 
-  (cart as HarnessOnlyCore).productDescription = await input({
+  (cart as KitOnlyCore).productDescription = await input({
     message: chalk.whiteBright("Describe your project (one line):"),
     validate: (value) => {
       if (!value.trim()) return "Description cannot be empty";
@@ -92,8 +92,8 @@ const menuProductDescription = async (cart: Cart): Promise<void> => {
   });
 };
 
-export const flowHarnessOnly = async (): Promise<void> => {
-  const cart: Cart = { type: MENU_OPTIONS_LEVEL_1.HarnessOnly.value } as HarnessOnlyCore;
+export const flowKitOnly = async (): Promise<void> => {
+  const cart: Cart = { type: MENU_OPTIONS_LEVEL_1.KitOnly.value } as KitOnlyCore;
 
   await menuTargetDirectory(cart);
   await menuProjectName(cart);
@@ -101,6 +101,6 @@ export const flowHarnessOnly = async (): Promise<void> => {
   await menuAI(cart);
   await menuProductDescription(cart);
 
-  const { scaffoldHarnessOnly } = await import("@src/scaffold/harness-only");
-  await scaffoldHarnessOnly(cart);
+  const { scaffoldKitOnly } = await import("@src/scaffold/kit-only");
+  await scaffoldKitOnly(cart);
 };

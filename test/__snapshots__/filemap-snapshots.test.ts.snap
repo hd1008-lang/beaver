@@ -144,20 +144,20 @@ In-depth companion to AGENTS.md. AGENTS.md states the rules; this skill explains
 
 - Templates are pure functions returning strings — no side effects, no fs access.
 - Pinned versions only: when adding a dependency to a generated project, pin the exact version and add it to the AGENTS.md versions table.
-- Generated content is strictly cart-driven: never mention a library the user did not select (this includes docs enums, agent files, and skill descriptions emitted by harness-setup templates).
-- Shared Claude-harness pieces live in \`src/scaffold/shared/harness-setup.ts\` (\`buildHarnessFileMap\`); each project type renders its own project sections / conventions skill / dev agent and passes them in via \`HarnessParams\`.
+- Generated content is strictly cart-driven: never mention a library the user did not select (this includes docs enums, agent files, and skill descriptions emitted by kit-setup templates).
+- Shared kit pieces live in \`src/scaffold/shared/kit-setup.ts\` (\`buildKitFileMap\`); each project type renders its own project sections / conventions skill / dev agent and passes them in via \`KitParams\`.
 
 ## Checklists (follow AGENTS.md verbatim)
 
 - New project type → AGENTS.md section "Adding New Project Types".
 - New react-vite menu option → AGENTS.md section "Adding New Options to React + Vite".
-- New option that affects the Claude harness → also thread it through the relevant \`harness-setup.ts\` conditionals (AGENTS.md project sections, conventions skill, flow/layer enums, reminder trigger).
+- New option that affects the kit → also thread it through the relevant \`kit-setup.ts\` conditionals (AGENTS.md project sections, conventions skill, flow/layer enums, reminder trigger).
 
 ## Verification pattern
 
 Render templates with a throwaway script instead of running the interactive CLI:
 \`\`\`bash
-npx tsx -e "import { getHarnessFileMap } from '@src/scaffold/react-vite/templates/harness-setup'; console.log(getHarnessFileMap({...} as any).map(f => f.relativePath).join('\\n'))"
+npx tsx -e "import { getKitFileMap } from '@src/scaffold/react-vite/templates/kit-setup'; console.log(getKitFileMap({...} as any).map(f => f.relativePath).join('\\n'))"
 \`\`\`
 
 ## Plans & backlog commands
@@ -569,7 +569,7 @@ export const WRITE_SCOPES = {
     ".github/",
     ".beaver/backlog/",
     ".beaver/plans/",
-    "harness-assets/"
+    "kit-assets/"
   ],
   "docs-writer": [
     ".beaver/docs/"
@@ -783,7 +783,7 @@ payload="$(cat)"
 
 # Keep in sync with feature folders under docs/features/ + key domain nouns.
 # Add an alternation entry whenever a new feature doc is created.
-trigger='scaffold|template|menu|cart|harness-setup|harness'
+trigger='scaffold|template|menu|cart|kit-setup|kit-assets|kit-only|beaver[- ]kit'
 
 if echo "$payload" | grep -iqE "$trigger"; then
   cat <<'EOF'
@@ -1131,7 +1131,7 @@ const WRITE_SCOPES = {
     ".github/",
     ".beaver/backlog/",
     ".beaver/plans/",
-    "harness-assets/"
+    "kit-assets/"
   ],
   "docs-writer": [
     ".beaver/docs/"
@@ -1644,20 +1644,20 @@ In-depth companion to AGENTS.md. AGENTS.md states the rules; this skill explains
 
 - Templates are pure functions returning strings — no side effects, no fs access.
 - Pinned versions only: when adding a dependency to a generated project, pin the exact version and add it to the AGENTS.md versions table.
-- Generated content is strictly cart-driven: never mention a library the user did not select (this includes docs enums, agent files, and skill descriptions emitted by harness-setup templates).
-- Shared Claude-harness pieces live in \`src/scaffold/shared/harness-setup.ts\` (\`buildHarnessFileMap\`); each project type renders its own project sections / conventions skill / dev agent and passes them in via \`HarnessParams\`.
+- Generated content is strictly cart-driven: never mention a library the user did not select (this includes docs enums, agent files, and skill descriptions emitted by kit-setup templates).
+- Shared kit pieces live in \`src/scaffold/shared/kit-setup.ts\` (\`buildKitFileMap\`); each project type renders its own project sections / conventions skill / dev agent and passes them in via \`KitParams\`.
 
 ## Checklists (follow AGENTS.md verbatim)
 
 - New project type → AGENTS.md section "Adding New Project Types".
 - New react-vite menu option → AGENTS.md section "Adding New Options to React + Vite".
-- New option that affects the Claude harness → also thread it through the relevant \`harness-setup.ts\` conditionals (AGENTS.md project sections, conventions skill, flow/layer enums, reminder trigger).
+- New option that affects the kit → also thread it through the relevant \`kit-setup.ts\` conditionals (AGENTS.md project sections, conventions skill, flow/layer enums, reminder trigger).
 
 ## Verification pattern
 
 Render templates with a throwaway script instead of running the interactive CLI:
 \`\`\`bash
-npx tsx -e "import { getHarnessFileMap } from '@src/scaffold/react-vite/templates/harness-setup'; console.log(getHarnessFileMap({...} as any).map(f => f.relativePath).join('\\n'))"
+npx tsx -e "import { getKitFileMap } from '@src/scaffold/react-vite/templates/kit-setup'; console.log(getKitFileMap({...} as any).map(f => f.relativePath).join('\\n'))"
 \`\`\`
 
 ## Plans & backlog commands
@@ -1782,7 +1782,7 @@ You are the advisor for beaver, an interactive CLI that scaffolds web projects. 
   },
   {
     "content": "name = "dev"
-description = "Implementation agent for beaver. All feature work and bug fixes under src/, test/, package.json, tsconfig.json, vite.config.ts, biome.json, eslint.config.js, .github/, .beaver/backlog/, .beaver/plans/, harness-assets/."
+description = "Implementation agent for beaver. All feature work and bug fixes under src/, test/, package.json, tsconfig.json, vite.config.ts, biome.json, eslint.config.js, .github/, .beaver/backlog/, .beaver/plans/, kit-assets/."
 
 developer_instructions = """
 You are the implementation agent for beaver, an interactive CLI that scaffolds web projects.
@@ -2238,7 +2238,7 @@ an interactive CLI that scaffolds web projects
 
 This is an interactive CLI tool for scaffolding web projects. It presents users with a menu to select a project type (React + Vite, Next.js, etc.), guides them through configuration choices, then **generates the full project on disk** with pinned library versions.
 
-This repo dogfoods the same agent harness it scaffolds (see \`docs/features/ai-harness/ai-harness.spec.en.md\`): root \`AGENTS.md\` and the harness adapters are regenerated from \`harness-assets/\` via \`npx tsx test/helpers/regen-dogfood.ts\` — never hand-edit the rendered copies.
+This repo dogfoods the same Beaver Kit it scaffolds (see \`.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md\`): root \`AGENTS.md\` and the provider adapters are regenerated from \`kit-assets/\` via \`npx tsx test/helpers/regen-dogfood.ts\` — never hand-edit the rendered copies.
 
 ## Commands
 

@@ -15,7 +15,7 @@ export const WRITE_SCOPES = {
     ".github/",
     ".beaver/backlog/",
     ".beaver/plans/",
-    "harness-assets/"
+    "kit-assets/"
   ],
   "docs-writer": [
     ".beaver/docs/"

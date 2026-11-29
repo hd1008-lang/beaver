@@ -1,4 +1,4 @@
-export const HARNESS_MENU_AI = {
+export const KIT_MENU_AI = {
   claude: {
     display: 'Claude (Claude Code)',
     value: 'CLAUDE',
@@ -19,7 +19,7 @@ export const HARNESS_MENU_AI = {
   },
 } as const;
 
-export const HARNESS_MENU_PROJECT_TYPE = {
+export const KIT_MENU_PROJECT_TYPE = {
     ReactVite: {
         display: 'React + Vite',
         value: 'REACT_VITE',

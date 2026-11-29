@@ -13,7 +13,7 @@ an interactive CLI that scaffolds web projects
 
 This is an interactive CLI tool for scaffolding web projects. It presents users with a menu to select a project type (React + Vite, Next.js, etc.), guides them through configuration choices, then **generates the full project on disk** with pinned library versions.
 
-This repo dogfoods the same agent harness it scaffolds (see `docs/features/ai-harness/ai-harness.spec.en.md`): root `AGENTS.md` and the harness adapters are regenerated from `harness-assets/` via `npx tsx test/helpers/regen-dogfood.ts` — never hand-edit the rendered copies.
+This repo dogfoods the same Beaver Kit it scaffolds (see `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md`): root `AGENTS.md` and the provider adapters are regenerated from `kit-assets/` via `npx tsx test/helpers/regen-dogfood.ts` — never hand-edit the rendered copies.
 
 ## Commands
 
