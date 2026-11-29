@@ -35,7 +35,7 @@ All four dogfood memory dirs are in the per-file format with generated indexes, 
 - [ ] **planner** — migrate `.agents/memory/planner/MEMORY.md` (12 bullets). Planner has no
   Bash: it writes entries + the marker-header `MEMORY.md`, then reports; **dev** runs
   `node .beaver/scripts/build-memory-index.mjs planner`.
-- [ ] **advisor** — flatten the 10 entry files in `.agents/memory/advisor/` (nested `metadata:`
+- [ ] **advisor** — flatten the 9 entry files in `.agents/memory/advisor/` (nested `metadata:`
   → flat `type:`; add `keywords` + `updated`; `name` == filename), run the retro over them,
   replace the hand-written `MEMORY.md` with the marker header; rebuild index.
 - [ ] **docs-writer** — migrate `.agents/memory/docs-writer/`: 4 bullets in `MEMORY.md` + 3

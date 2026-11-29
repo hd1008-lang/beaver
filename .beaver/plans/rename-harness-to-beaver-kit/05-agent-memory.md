@@ -1,7 +1,7 @@
 ---
 phase: 05
 title: Agent memory bullets and files
-status: pending
+status: done
 depends_on: [02, 03, 04]
 ---
 
@@ -25,10 +25,10 @@ git rm .agents/memory/advisor/harness-term-blast-radius.md
 
 ## Steps
 
-- [ ] advisor: `MEMORY.md` links (drop the blast-radius line), `name:` fields and body of the three renamed files, `[[...]]` links, and the remaining files with hits: `dogfood-script-layout`, `error-handling-seams`, `menu-prompt-duplication`, `native-memory-path-mismatch` (drop its link to the removed note), `product-description-prompt`, `project-migrate-command`.
-- [ ] dev: `.agents/memory/dev/MEMORY.md` (5 lines: spec path, `KitParams`, `kit-setup.ts`, `buildKitFileMap`, provider).
-- [ ] docs-writer: `MEMORY.md`, `basedir-root-discovery-spec-update.md`, `productdescription_field.md`, `scaffolded-basedir-decision.md`.
-- [ ] planner: `.agents/memory/planner/MEMORY.md`. Keep real plan slugs such as `plans/.archive/neutral-canonical-harness/`.
+- [x] advisor: `MEMORY.md` links (drop the blast-radius line), `name:` fields and body of the three renamed files, `[[...]]` links, and the remaining files with hits: `dogfood-script-layout`, `error-handling-seams`, `menu-prompt-duplication`, `native-memory-path-mismatch` (drop its link to the removed note), `product-description-prompt`, `project-migrate-command`.
+- [x] dev: `.agents/memory/dev/MEMORY.md` (5 lines: spec path, `KitParams`, `kit-setup.ts`, `buildKitFileMap`, provider).
+- [x] docs-writer: `MEMORY.md`, `basedir-root-discovery-spec-update.md`, `productdescription_field.md`, `scaffolded-basedir-decision.md`.
+- [x] planner: `.agents/memory/planner/MEMORY.md`. Keep real plan slugs such as `plans/.archive/neutral-canonical-harness/`.
 
 ## Verify
 

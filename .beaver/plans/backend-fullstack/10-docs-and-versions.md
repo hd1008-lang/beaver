@@ -39,7 +39,7 @@ something to hit.
 - [ ] Delegate to the `docs-writer` agent: write
       `.beaver/docs/features/backend/backend.spec.en.md` from `.beaver/docs/_template.md`
       (cart fields, menu flow, Go/Node layouts, Repository contract, JSON store limits, Docker
-      model, harness write-scopes).
+      model, kit write-scopes).
 - [ ] Delegate to `docs-writer`: write `.beaver/docs/features/fullstack/fullstack.spec.en.md`
       covering the composition model (`prefix()`, `ai: 'NOT_USING'` suppression, root-file
       builders, the path-collision audit table, CORS + `VITE_API_URL` wiring).
@@ -90,14 +90,13 @@ All phases done — this plan is ready to close. To finish:
 
 1. Stage the changes. `commit_boundary` in `00-overview.md` is **per-phase**, so this is one
    commit per phase, in phase order. Suggested messages:
-   - `feat(harness): parameterise dev/test write-scope for non-src stacks`
-   - `feat(scaffold): add prefix() helper and shared Docker file map`
-   - `feat(options): wire Backend API + Fullstack project types (types, menus, dispatch)`
+   - phases 01-03: already committed at Gate 0 of plan 0020 (phase 04 code was committed as
+     WIP (227d3a0), unverified)
    - `feat(scaffold): Backend API × Node (Express + JSON repository)`
    - `feat(scaffold): Backend API × Go (Fiber + JSON repository)`
-   - `feat(scaffold): backend AI harness adapter (Go/Node write-scopes)`
+   - `feat(scaffold): backend Beaver Kit adapter (Go/Node write-scopes)`
    - `feat(scaffold): Fullstack composition (web/ + server/ + Docker)`
-   - `feat(scaffold): fullstack AI harness adapter`
+   - `feat(scaffold): fullstack Beaver Kit adapter`
    - `ci: matrix weekly-scaffold + separate docker-build job`
    - `docs: pin backend/fullstack versions and add feature specs`
 2. Commit.

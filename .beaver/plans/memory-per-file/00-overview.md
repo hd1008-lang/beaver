@@ -10,13 +10,13 @@ commit_boundary: per-phase
 
 Replace each agent's single bullet-list `.agents/memory/<agent>/MEMORY.md` (budget ≤ 15
 bullets / ≤ 100 lines) with **one fact per file** plus a **generated** index, retrieved by
-key/keywords under a new MEMORY-FIRST protocol — in the kit SOURCE (`harness-assets/`,
+key/keywords under a new MEMORY-FIRST protocol — in the kit SOURCE (`kit-assets/`,
 `src/scaffold/`), in this repo's dogfood copies, and in the live memory of all four
 memory-bearing agents.
 
 Source of truth for WHAT: the approved design (advisor recommendation, accepted in full by
 the user). The current behaviour is specified in
-`.beaver/docs/features/ai-harness/ai-harness.spec.en.md` §"Agent Memory Lifecycle"
+`.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` §"Agent Memory Lifecycle"
 (~lines 195–202) — phase 04 rewrites that section. Do **not** redesign scope here.
 
 ## Target layout and formats (locked)
@@ -28,7 +28,7 @@ the user). The current behaviour is specified in
 ```
 
 Entry frontmatter — flat, parseable as-is by `parseFrontmatter()` in
-`harness-assets/scripts/_docs-shared.mjs:18-38`:
+`kit-assets/scripts/_docs-shared.mjs:18-38`:
 
 ```markdown
 ---
@@ -57,7 +57,7 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
 
 ## Decisions already locked (do not re-litigate)
 
-1. **Budgets live in `validate-structure.mjs`** (currently `harness-assets/scripts/validate-structure.mjs:94-123`):
+1. **Budgets live in `validate-structure.mjs`** (currently `kit-assets/scripts/validate-structure.mjs:94-123`):
    per-entry lines warn > 60 / error ≥ 120; description missing = error, > 150 chars = warn;
    keywords must be 1–8 lowercase terms (error); entries per agent warn > 60 (suggest retro) /
    error ≥ 120; frontmatter present, `name` == filename slug, `type` in enum, `updated`
@@ -68,17 +68,17 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
 2. **Drop `memory: project`** from Claude agent frontmatter everywhere — it turns on Claude
    Code's native memory at `.claude/agent-memory/<agent>/`, which agent-guard blocks, so today
    there are two mixed formats. Keep the registry `AgentDef.memory` field (it drives seeding).
-3. **Agent-guard needs no code change** — `harness-assets/scripts/agent-guard-core.mjs:46`
+3. **Agent-guard needs no code change** — `kit-assets/scripts/agent-guard-core.mjs:46`
    already allows the whole `.agents/memory/<agent>/` prefix; add one test only.
 4. **Each agent migrates its OWN memory** (the guard forbids cross-agent writes).
-5. Names stay as-is: `harness-assets/`, `harness-setup.ts`. The "harness" → "Beaver Kit"
-   rename is a separate, later plan.
+5. Names are already the post-rename ones (plan 0020, executed first by user decision):
+   `kit-assets/`, `kit-setup.ts`.
 
 ## Implementation decisions made by this plan (HOW)
 
 - **One shared index renderer, two consumers.** `readMemoryEntries(agentDir)` +
   `renderMemoryIndex(agentName, entries)` + `MEMORY_INDEX_MARKER` are exported from
-  `harness-assets/scripts/_docs-shared.mjs`; `build-memory-index.mjs` (writer) and
+  `kit-assets/scripts/_docs-shared.mjs`; `build-memory-index.mjs` (writer) and
   `validate-structure.mjs` (stale check) both import them. Duplicating the renderer in the
   validator would let generator and checker drift.
 - **`build-memory-index.mjs` never overwrites a legacy `MEMORY.md`** — it skips (and logs)
@@ -86,7 +86,7 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
   un-migrated bullets of every other agent. Migration therefore ends with the agent replacing
   its `MEMORY.md` with the marker header, *then* the script fills it.
 - **Bash-less agents** (`planner` — tools `Read, Grep, Glob, Write, Edit, Skill, TodoWrite`,
-  `src/scaffold/shared/harness-setup.ts:82-87`) cannot run the script or delete files. Their
+  `src/scaffold/shared/kit-setup.ts:82-87`) cannot run the script or delete files. Their
   onboarding text says: after writing an entry, state in the hand-off report that
   `node <scriptsDir>/build-memory-index.mjs` must be rerun; the caller/dev runs it. A stale
   index is a validator **error**, so it cannot slip through to a commit unnoticed.
@@ -97,7 +97,7 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
 
 | File | Phase |
 |---|---|
-| `harness-assets/scripts/build-memory-index.mjs` (~40 lines, mirrors `build-docs-index.mjs`) | 01 |
+| `kit-assets/scripts/build-memory-index.mjs` (~40 lines, mirrors `build-docs-index.mjs`) | 01 |
 | `.beaver/scripts/build-memory-index.mjs` (dogfood, regen-written) | 01 |
 | `.agents/memory/<agent>/<slug>.md` (migrated entries) | 03 |
 
@@ -105,34 +105,33 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
 
 | File | Change | Phase |
 |---|---|---|
-| `harness-assets/scripts/_docs-shared.mjs` | export memory entry reader + index renderer + marker | 01 |
-| `harness-assets/scripts/validate-structure.mjs:94-123` | replace bullet budget with per-file checks | 01 |
-| `src/scaffold/shared/harness-setup.ts:258` (shared map) | register `scripts/build-memory-index.mjs` | 01 |
+| `kit-assets/scripts/_docs-shared.mjs` | export memory entry reader + index renderer + marker | 01 |
+| `kit-assets/scripts/validate-structure.mjs:94-123` | replace bullet budget with per-file checks | 01 |
+| `src/scaffold/shared/kit-setup.ts:258` (shared map) | register `scripts/build-memory-index.mjs` | 01 |
 | `test/validator-selftest.test.ts` | new per-file memory describe block | 01 |
 | `test/agent-guard-core.test.ts:59-67` | non-`MEMORY.md` file in own memory dir test | 01 |
-| `harness-assets/.agents/memory/_seed.md` | becomes the empty generated index | 02 |
-| `harness-assets/AGENTS.md:27,29,37` | memory layout + MEMORY-FIRST + lifecycle rewrite | 02 |
-| `harness-assets/plans/README.md:114` | plan-close retro wording | 02 |
-| `harness-assets/skills/memory-retro/SKILL.md` | per-file retro | 02 |
-| `harness-assets/.claude/agents/{advisor,docs-writer,planner,scout}.md` | onboarding + drop `{{memoryFrontmatter}}` | 02 |
-| `harness-assets/.codex/agents/{dev,docs-writer,planner,advisor,scout}.toml` | onboarding | 02 |
-| `src/scaffold/shared/harness-setup.ts:89-91,359,369,381` | delete `agentMemoryFrontmatter` + params | 02 |
-| `src/scaffold/react-vite/templates/harness-setup.ts:356,363,375,395,402,412` | dev + test-writer templates | 02 |
-| `src/scaffold/chrome-extension/templates/harness-setup.ts:252,259,271` | dev template | 02 |
-| `src/scaffold/harness-only/templates/{react-vite,generic,chrome-extension}-skeleton.ts` (`:73`, `:54`, `:73`) | dev onboarding line | 02 |
+| `kit-assets/.agents/memory/_seed.md` | becomes the empty generated index | 02 |
+| `kit-assets/AGENTS.md:27,29,37` | memory layout + MEMORY-FIRST + lifecycle rewrite | 02 |
+| `kit-assets/plans/README.md:114` | plan-close retro wording | 02 |
+| `kit-assets/skills/memory-retro/SKILL.md` | per-file retro | 02 |
+| `kit-assets/.claude/agents/{advisor,docs-writer,planner,scout}.md` | onboarding + drop `{{memoryFrontmatter}}` | 02 |
+| `kit-assets/.codex/agents/{dev,docs-writer,planner,advisor,scout}.toml` | onboarding | 02 |
+| `src/scaffold/shared/kit-setup.ts:89-91,359,369,381` | delete `agentMemoryFrontmatter` + params | 02 |
+| `src/scaffold/react-vite/templates/kit-setup.ts:356,363,375,395,402,412` | dev + test-writer templates | 02 |
+| `src/scaffold/chrome-extension/templates/kit-setup.ts:252,259,271` | dev template | 02 |
+| `src/scaffold/kit-only/templates/{react-vite,generic,chrome-extension}-skeleton.ts` (`:73`, `:54`, `:73`) | dev onboarding line | 02 |
 | `test/validator-selftest.test.ts:105` | drop `memory: project` from fixture | 02 |
 | `.claude/agents/dev.md:5,12,24` (dogfood live input — see phase 02 note) | onboarding | 02 |
 | `test/__snapshots__/filemap-snapshots.test.ts.snap` | `vitest -u`, reviewed | 01, 02 |
 | `.agents/memory/{dev,planner,advisor,docs-writer}/` | migration | 03 |
-| `.beaver/docs/features/ai-harness/ai-harness.spec.en.md` | §Agent Memory Lifecycle + refs | 04 |
+| `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` | §Agent Memory Lifecycle + refs | 04 |
 | `package.json` `version` | 2.0.4 → 2.1.0 | 05 |
 
 ## Non-goals
 
 - Vector search / embeddings, a database, a JSON side-index, per-type subdirectories, CI
   auto-expiry / TTL, a shared cross-agent memory pool.
-- Any change to `harness-assets/scripts/agent-guard-core.mjs` logic.
-- The "harness" → "Beaver Kit" rename.
+- Any change to `kit-assets/scripts/agent-guard-core.mjs` logic.
 - Fixing the stale script paths in `.github/workflows/ci.yml:21-22` (they still say
   `node scripts/…`, but scripts moved to `.beaver/scripts/` in plan 0017, so CI's validator
   steps currently point at missing files). Filed as a first-touch backlog task (below), not
@@ -141,13 +140,15 @@ line is the **format marker**: a `MEMORY.md` without it is "legacy".
 ## Sequencing with `plans/backend-fullstack/` (plan 0018)
 
 - **Precondition:** backend-fullstack phases 01–03 (done, being committed concurrently) must be
-  **committed** before phase 01 here starts — they also edit `src/scaffold/shared/harness-setup.ts`
+  **committed** before phase 01 here starts — they also edit `src/scaffold/shared/kit-setup.ts`
   and `package.json`. Line numbers cited here were read on 2026-11-02 against the uncommitted
   tree; anchor edits on content, not line numbers.
+- **Rename first.** Plan 0020 (`rename-harness-to-beaver-kit`) runs before this plan and before
+  backend-fullstack phases 04–10, by user decision; every name in this plan is post-rename.
 - **This plan runs BEFORE backend-fullstack phases 04–10.** Its phases 06
-  (`backend-harness-adapter`) and 08 (`fullstack-harness-adapter`) author new dev-agent
-  templates and harness-only skeletons; they must copy the post-phase-02 onboarding text (no
-  `memory: project`, MEMORY-FIRST wording) from `src/scaffold/react-vite/templates/harness-setup.ts`.
+  (`backend-kit-adapter`) and 08 (`fullstack-kit-adapter`) author new dev-agent
+  templates and kit-only skeletons; they must copy the post-phase-02 onboarding text (no
+  `memory: project`, MEMORY-FIRST wording) from `src/scaffold/react-vite/templates/kit-setup.ts`.
   This plan deliberately does **not** edit `plans/backend-fullstack/` (another agent owns it
   in-flight); whoever executes its phase 06 should read this paragraph.
 - Version bump: this plan takes 2.1.0. backend-fullstack phase 10 bumps on top of whatever

@@ -29,9 +29,9 @@ This plan is its executable decomposition — do **not** redesign scope here.
 5. **FE↔BE wiring is CORS + `VITE_API_URL`, never a Vite dev proxy** — a proxy would force
    edits to `src/scaffold/react-vite/templates/vite-config.ts` and destroy the verified
    "zero FE template edits" property.
-6. **No merged harness adapter** — three separate adapters (backend Go, backend Node,
+6. **No merged kit adapter** — three separate adapters (backend Go, backend Node,
    fullstack). Merging would require refactoring the 456-line
-   `src/scaffold/react-vite/templates/harness-setup.ts` to expose prose as composable
+   `src/scaffold/react-vite/templates/kit-setup.ts` to expose prose as composable
    fragments — exactly the speculative abstraction `AGENTS.md` forbids.
 
 ## Verified findings this plan rests on
@@ -42,14 +42,14 @@ This plan is its executable decomposition — do **not** redesign scope here.
   uses `baseUrl: '.'`. `FileMap` is `Array<{relativePath, content}>`
   (`src/scaffold/utils.ts:4`), so moving the whole FE map under `web/` is a `map()` —
   **zero FE template edits**.
-- **The harness is suppressible via `ai: 'NOT_USING'`.**
-  `src/scaffold/react-vite/templates/fsd-layout.ts:31` already spreads the harness
-  conditionally. Fullstack builds an FE cart clone with `ai: 'NOT_USING'` (harness
-  suppressed) and re-adds the harness **exactly once** at root.
+- **The kit is suppressible via `ai: 'NOT_USING'`.**
+  `src/scaffold/react-vite/templates/fsd-layout.ts:31` already spreads the kit
+  conditionally. Fullstack builds an FE cart clone with `ai: 'NOT_USING'` (kit
+  suppressed) and re-adds the kit **exactly once** at root.
 - **`writeProjectFile` has no `mode` argument** (`src/scaffold/utils.ts:15-23` — always
   0644, `content` is a string). Therefore `scripts/docker-entrypoint.sh` **must** get
   `chmod +x` inside the Dockerfile. No core change required.
-- **`dev.writeScope` is React-shaped** (`src/scaffold/shared/harness-setup.ts:40`). In a Go
+- **`dev.writeScope` is React-shaped** (`src/scaffold/shared/kit-setup.ts:40`). In a Go
   project the `dev` agent cannot write `internal/`, `cmd/`, `go.mod` — the guard blocks
   every edit. This is risk R1 and is fixed in Phase 01.
 - **The pinned-versions table lives at `test/helpers/beaver-sections.md:84+`**, not in
@@ -66,7 +66,7 @@ src/options/fullstack/{constants/index.ts, index.ts}
 src/scaffold/shared/docker.ts
 src/scaffold/backend/index.ts                       ← clone of react-vite/index.ts:11-67
 src/scaffold/backend/templates/backend-map.ts       ← getBackendFileMap (shared entry)
-src/scaffold/backend/templates/{go-layout,node-layout,env-example,gitignore,harness-setup}.ts
+src/scaffold/backend/templates/{go-layout,node-layout,env-example,gitignore,kit-setup}.ts
 src/scaffold/backend/templates/go/*.ts              go-mod, main, config, server, middleware,
                                                     httperr, note-{model,repo,handler}, jsonstore,
                                                     jsonrepo, auth, tests
@@ -74,8 +74,8 @@ src/scaffold/backend/templates/node/*.ts            package-json, tsconfig, inde
                                                     middleware, errors, routes, repositories,
                                                     json-store, auth, vitest-config, tests
 src/scaffold/fullstack/index.ts
-src/scaffold/fullstack/templates/{fullstack-map,carts,root-files,harness-setup}.ts
-src/scaffold/harness-only/templates/{backend-skeleton,fullstack-skeleton}.ts
+src/scaffold/fullstack/templates/{fullstack-map,carts,root-files,kit-setup}.ts
+src/scaffold/kit-only/templates/{backend-skeleton,fullstack-skeleton}.ts
 test/helpers/scaffold-{backend,fullstack}-fixture.ts
 test/{backend,fullstack,docker}-filemap.test.ts
 ```
@@ -84,14 +84,14 @@ test/{backend,fullstack,docker}-filemap.test.ts
 
 | File | Change | Phase |
 |---|---|---|
-| `src/scaffold/shared/harness-setup.ts` (`:126`, `:180-192`, `:398`) | `devWriteScope` / `testWriteScope` params | 01 |
+| `src/scaffold/shared/kit-setup.ts` (`:126`, `:180-192`, `:398`) | `devWriteScope` / `testWriteScope` params | 01 |
 | `src/scaffold/utils.ts:4` | `prefix()` helper | 02 |
 | `src/constants/index.ts:19` | insert `BackendApi` + `Fullstack` **between** `ChromeExtension` and `Nuxt` (keeps the Nuxt teaser last; `src/options/index.ts:9` filter picks them up automatically) | 03 |
 | `src/types/index.ts:38-43,57,85+` | `EnabledValue<T>`, `Cart` union, `BackendCore`, `FullstackCore` | 03 |
 | `src/options/index.ts:35` | two new `else if` branches with dynamic `import()` | 03 |
 | `package.json` scripts | `"typecheck": "tsc --noEmit"` | 03 |
-| `src/options/harness-only/constants/index.ts:34` | add `Backend` + `Fullstack` to `HARNESS_MENU_PROJECT_TYPE` | 06 / 08 |
-| `src/scaffold/harness-only/index.ts:13-17` | two new `case`s → skeleton templates | 06 / 08 |
+| `src/options/kit-only/constants/index.ts:34` | add `Backend` + `Fullstack` to `KIT_MENU_PROJECT_TYPE` | 06 / 08 |
+| `src/scaffold/kit-only/index.ts:13-17` | two new `case`s → skeleton templates | 06 / 08 |
 | `test/parse-emitted.test.ts` | `JSON.parse` every `.json` in the backend + fullstack maps | 07 |
 | `.github/workflows/weekly-scaffold.yml` | matrix + separate `docker-build` job | 09 |
 | `test/helpers/beaver-sections.md:84+` | pinned-versions rows, then regen | 10 |
@@ -104,12 +104,12 @@ follow steps 1–5 verbatim.
 - **MySQL implementation.** The menu row is a `disabled: true` teaser. The Repository
   interface exists so MySQL is a later drop-in (a `src/repositories/mysql/` directory plus
   one changed line in `src/index.ts`).
-- **Refactoring `aiToHarness`.** It is already duplicated verbatim at
-  `src/scaffold/react-vite/templates/harness-setup.ts:427-431` and
-  `src/scaffold/harness-only/templates/generic-skeleton.ts:96-100`. A 4th/5th copy is
+- **Refactoring `aiToProvider`.** It is already duplicated verbatim at
+  `src/scaffold/react-vite/templates/kit-setup.ts:427-431` and
+  `src/scaffold/kit-only/templates/generic-skeleton.ts:96-100`. A 4th/5th copy is
   consistent with the codebase; do **not** hoist it in this feature.
 - **Hoisting `selectFromMenu`.** Three verbatim copies already exist (react-vite `:17-35`,
-  chrome-extension `:14-32`, harness-only `:10-25`). The 4th is consistency, not debt.
+  chrome-extension `:14-32`, kit-only `:10-25`). The 4th is consistency, not debt.
 - **Multi-replica / concurrent-writer JSON store.** Single-process, one replica. This
   limitation must be stated explicitly in the generated `README.md` and `AGENTS.md` — it is
   the answer to "why is there a MySQL menu row?".
@@ -118,11 +118,11 @@ follow steps 1–5 verbatim.
 
 ## Risks
 
-**R1 — the harness write-scope is React-shaped, and nothing surfaces it until an agent is
-blocked at runtime.** `src/scaffold/shared/harness-setup.ts:40` is verified. In a generated
+**R1 — the kit write-scope is React-shaped, and nothing surfaces it until an agent is
+blocked at runtime.** `src/scaffold/shared/kit-setup.ts:40` is verified. In a generated
 Go backend the `dev` agent cannot write `internal/`, `cmd/`, `go.mod`. Worse, the fix has a
 second-order trap: `validate-structure.mjs` derives an agent's "primary owned dir" from
-`writeScope[0]` and requires uniqueness (documented at `harness-setup.ts:137-147`, root
+`writeScope[0]` and requires uniqueness (documented at `kit-setup.ts:137-147`, root
 cause recorded in `backlog/0018`), so a Go `test-writer` scoped `['internal/', …]` would
 collide with the Go `dev` scope `['internal/', …]`. **That is why Go emits no test-writer at
 all.** Phase 01 and the Go adapter must be verified by *actually running*
@@ -193,8 +193,8 @@ Park-triggered backlog entries (Phases 05 and 09) are described inside those pha
 | 03 | types-flows-dispatch | done | 10/10 | 2026-08-09 |
 | 04 | backend-node | pending | 0/11 | 2026-08-09 |
 | 05 | backend-go | pending | 0/8 | 2026-08-09 |
-| 06 | backend-harness-adapter | pending | 0/8 | 2026-08-09 |
+| 06 | backend-kit-adapter | pending | 0/8 | 2026-08-09 |
 | 07 | fullstack-composition | pending | 0/9 | 2026-08-09 |
-| 08 | fullstack-harness-adapter | pending | 0/7 | 2026-08-09 |
+| 08 | fullstack-kit-adapter | pending | 0/7 | 2026-08-09 |
 | 09 | ci-matrix | pending | 0/7 | 2026-08-09 |
 | 10 | docs-and-versions | pending | 0/8 | 2026-08-09 |

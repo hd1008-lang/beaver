@@ -46,7 +46,7 @@ All phases done — this plan is ready to close. To finish:
    - 01: `feat(memory): build-memory-index script + per-file memory validation`
    - 02: `feat(memory): per-file seed, MEMORY-FIRST onboarding, drop memory: project`
    - 03: `chore(memory): migrate agent memory to per-file entries`
-   - 04: `docs(ai-harness): per-file agent memory lifecycle`
+   - 04: `docs(beaver-kit): per-file agent memory lifecycle`
    - 05: `2.1.0` (version) + `chore: file backlog for stale CI validator paths`
 2. Commit.
 3. Run a memory retro on the executing agents' entries (dev, docs-writer, planner) per

@@ -1,24 +1,24 @@
 ---
 phase: 06
-title: Backend harness adapter (Go and Node write-scopes)
+title: Backend kit adapter (Go and Node write-scopes)
 status: pending
 depends_on: [01, 04]
 ---
 
 ## Goal
 
-`ai !== 'NOT_USING'` on a `Backend API` project emits a correct harness whose `dev` agent can
+`ai !== 'NOT_USING'` on a `Backend API` project emits a correct kit whose `dev` agent can
 actually write the stack's real directories — verified by running the emitted validator
 inside a real fixture, not by reading the render.
 
 ## Steps
 
-- [ ] Read `.beaver/docs/features/ai-harness/ai-harness.spec.en.md` before editing — the
-      adapter contract (`HarnessParams`, flow/layer enums, seed docs) is specified there.
-- [ ] `src/scaffold/backend/templates/harness-setup.ts` — new file exporting
-      `getBackendHarnessFileMap(cart: BackendCore): FileMap`, which calls
-      `buildHarnessFileMap` with the Phase 01 `devWriteScope` / `testWriteScope` params.
-      Duplicate `aiToHarness` verbatim (5th copy — see `00-overview.md` non-goals; do not
+- [ ] Read `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` before editing — the
+      adapter contract (`KitParams`, flow/layer enums, seed docs) is specified there.
+- [ ] `src/scaffold/backend/templates/kit-setup.ts` — new file exporting
+      `getBackendKitFileMap(cart: BackendCore): FileMap`, which calls
+      `buildKitFileMap` with the Phase 01 `devWriteScope` / `testWriteScope` params.
+      Duplicate `aiToProvider` verbatim (5th copy — see `00-overview.md` non-goals; do not
       hoist it).
 - [ ] Parameterise per language:
       | Param | Go | Node |
@@ -31,13 +31,13 @@ inside a real fixture, not by reading the render.
 - [ ] `conventionsSkill` content (both languages): never touch `data/db.json` directly — all
       access goes through the Repository interface; the error envelope shape; configuration
       only via env. State the JSON store's single-process limitation here too.
-- [ ] Wire `getBackendHarnessFileMap` into `getBackendFileMap` behind
+- [ ] Wire `getBackendKitFileMap` into `getBackendFileMap` behind
       `cart.ai !== 'NOT_USING'`, mirroring the conditional spread at
       `src/scaffold/react-vite/templates/fsd-layout.ts:31`.
-- [ ] `src/options/harness-only/constants/index.ts:34` — add a `Backend` row to
-      `HARNESS_MENU_PROJECT_TYPE` (the `beaver --ai` path).
-- [ ] `src/scaffold/harness-only/index.ts:13-17` — add the `Backend` case pointing at a new
-      `src/scaffold/harness-only/templates/backend-skeleton.ts`, modelled on
+- [ ] `src/options/kit-only/constants/index.ts:34` — add a `Backend` row to
+      `KIT_MENU_PROJECT_TYPE` (the `beaver --ai` path).
+- [ ] `src/scaffold/kit-only/index.ts:13-17` — add the `Backend` case pointing at a new
+      `src/scaffold/kit-only/templates/backend-skeleton.ts`, modelled on
       `generic-skeleton.ts` (118 lines). The skeleton `AGENTS.md` **must** include the Agent
       Routing table and the PARK RULE section (they come from the shared asset — stubs are
       minimal only for conventions/stack detail).
@@ -64,7 +64,7 @@ inside a real fixture, not by reading the render.
 - [ ] Confirm the Go fixture emits **no** `test-writer` agent file and no test-writer entry in
       `WRITE_SCOPES`, even with `testing: 'STANDARD'`.
 - [ ] `npx tsx test/helpers/regen-dogfood.ts --check` reports 0 differing / 0 missing /
-      0 orphaned — this phase must not perturb beaver's own harness.
+      0 orphaned — this phase must not perturb beaver's own kit.
 
 Run the validator check for **both** languages before marking this phase done. A green Node
 fixture with a red Go fixture is not "done" — it is the exact failure mode R1 predicts.
@@ -73,7 +73,7 @@ fixture with a red Go fixture is not "done" — it is the exact failure mode R1 
 
 - Carries **R1**. Go emits no test-writer *by design*: `validate-structure.mjs` derives an
   agent's primary owned dir from `writeScope[0]` and requires uniqueness (see
-  `src/scaffold/shared/harness-setup.ts:137-147` and `backlog/0018`). A Go test-writer scoped
+  `src/scaffold/shared/kit-setup.ts:137-147` and `backlog/0018`). A Go test-writer scoped
   `['internal/', …]` would collide with the Go `dev` scope. Node keeps its test-writer because
   `TEST_WRITER_DEF.writeScope[0]` is `'test/'`, which is uniquely owned.
 - If Phase 05 is parked, this phase is still completable on the Node branch — do the Node

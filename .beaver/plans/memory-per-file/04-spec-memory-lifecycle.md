@@ -1,6 +1,6 @@
 ---
 phase: 04
-title: Rewrite the ai-harness spec's Agent Memory Lifecycle section
+title: Rewrite the beaver-kit spec's Agent Memory Lifecycle section
 status: pending
 depends_on: [02]
 ---
@@ -11,7 +11,7 @@ step 6 first.
 
 ## Goal
 
-`.beaver/docs/features/ai-harness/ai-harness.spec.en.md` describes the shipped per-file memory
+`.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` describes the shipped per-file memory
 format, the generated index, MEMORY-FIRST retrieval, the new validator rules, and the removal of
 `memory: project`; INDEX.md is rebuilt and frontmatter lint passes.
 
@@ -36,8 +36,8 @@ format, the generated index, MEMORY-FIRST retrieval, the new validator rules, an
 ## Verify
 
 - `node .beaver/scripts/lint-docs-frontmatter.mjs` exits 0.
-- `grep -n "15 bullets" .beaver/docs/features/ai-harness/ai-harness.spec.en.md` → no hits.
-- `grep -n "MEMORY-FIRST\|build-memory-index" .beaver/docs/features/ai-harness/ai-harness.spec.en.md` → hits in §Agent Memory Lifecycle.
+- `grep -n "15 bullets" .beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` → no hits.
+- `grep -n "MEMORY-FIRST\|build-memory-index" .beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` → hits in §Agent Memory Lifecycle.
 - `.beaver/docs/INDEX.md` keyword index contains `memoryfirst` and `memoryindex`.
 
 ## Notes / risks

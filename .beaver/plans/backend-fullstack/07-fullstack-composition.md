@@ -8,7 +8,7 @@ depends_on: [04, 05]
 ## Goal
 
 `Fullstack` produces a working monorepo: `web/` (prefixed FE map), `server/` (prefixed BE
-map), Docker + `data/db.json` + root files at the top level — with the harness suppressed on
+map), Docker + `data/db.json` + root files at the top level — with the kit suppressed on
 both halves via `ai: 'NOT_USING'` (it is re-added once at root in Phase 08).
 
 ## Steps
@@ -33,7 +33,7 @@ both halves via `ai: 'NOT_USING'` (it is re-added once at root in Phase 08).
         ...getDockerFileMap({ projectName: cart.projectName, language: cart.language, mode: 'fullstack' }),
         ...prefix('web', fe),
         ...prefix('server', be),
-        ...(cart.ai !== 'NOT_USING' ? getFullstackHarnessFileMap(cart) : []),   // Phase 08
+        ...(cart.ai !== 'NOT_USING' ? getFullstackKitFileMap(cart) : []),   // Phase 08
       ];
       ```
       Until Phase 08 lands, the last line is `[]`.

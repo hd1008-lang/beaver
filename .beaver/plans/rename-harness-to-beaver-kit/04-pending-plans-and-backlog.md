@@ -1,7 +1,7 @@
 ---
 phase: 04
 title: Update the pending plans and open backlog
-status: pending
+status: done
 depends_on: [02, 03]
 ---
 
@@ -21,12 +21,12 @@ git mv .beaver/plans/backend-fullstack/08-fullstack-harness-adapter.md .beaver/p
 
 ## Steps
 
-- [ ] `backend-fullstack/00-overview.md`: update pending-work names/paths (planned new files become `kit-setup.ts`, `kit-only/`), rows 06 and 08 slugs. Row 01 keeps `harness-write-scope-params` (done file). Do not change any status or step count.
-- [ ] `backend-fullstack/04`, `06`, `07`, `08`, `10`: names, paths, titles and prose per the mapping (`getBackendKitFileMap`, `getFullstackKitFileMap`, "kit-shaped"). In `10` the suggested commit texts for 04-10 use "kit"; its three lines for phases 01-03 are replaced by "phases 01-03: already committed at Gate 0 of plan 0020".
-- [ ] `memory-per-file/00-overview.md`: replace decision 5 with "Names are already the post-rename ones (plan 0020, executed first by user decision): `kit-assets/`, `kit-setup.ts`." Remove the rename from Non-goals; update the sequencing section (rename first), paths, and the spec path. Leave its backlog numbering alone.
-- [ ] `memory-per-file/01`, `02`, `04`, `05`: paths, Verify commands, spec path, commit text. `03` has no occurrence; re-check it anyway for memory file names renamed in phase 05.
-- [ ] `.beaver/backlog/0009-error-handling-part2.md:15`: `src/options/kit-only/index.ts`. The other open entries (0010, 0021, 0022) have no occurrence.
-- [ ] Run the Verify commands.
+- [x] `backend-fullstack/00-overview.md`: update pending-work names/paths (planned new files become `kit-setup.ts`, `kit-only/`), rows 06 and 08 slugs. Row 01 keeps `harness-write-scope-params` (done file). Do not change any status or step count.
+- [x] `backend-fullstack/04`, `06`, `07`, `08`, `10`: names, paths, titles and prose per the mapping (`getBackendKitFileMap`, `getFullstackKitFileMap`, "kit-shaped"). In `10` the suggested commit texts for 04-10 use "kit"; its three lines for phases 01-03 are replaced by "phases 01-03: already committed at Gate 0 of plan 0020".
+- [x] `memory-per-file/00-overview.md`: replace decision 5 with "Names are already the post-rename ones (plan 0020, executed first by user decision): `kit-assets/`, `kit-setup.ts`." Remove the rename from Non-goals; update the sequencing section (rename first), paths, and the spec path. Leave its backlog numbering alone.
+- [x] `memory-per-file/01`, `02`, `04`, `05`: paths, Verify commands, spec path, commit text. `03` has no occurrence; re-check it anyway for memory file names renamed in phase 05.
+- [x] `.beaver/backlog/0009-error-handling-part2.md:15`: `src/options/kit-only/index.ts`. The other open entries (0010, 0021, 0022) have no occurrence.
+- [x] Run the Verify commands.
 
 ## Verify
 

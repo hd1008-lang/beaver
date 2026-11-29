@@ -8,7 +8,7 @@ depends_on: [02, 03]
 ## Goal
 
 `Backend API` + `NODE_EXPRESS` scaffolds a project that installs, builds, tests and serves
-`/health` — rendered with `ai: 'NOT_USING'` for now (the harness adapter lands in Phase 06).
+`/health` — rendered with `ai: 'NOT_USING'` for now (the kit adapter lands in Phase 06).
 
 ## Steps
 

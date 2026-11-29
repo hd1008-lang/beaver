@@ -1,7 +1,7 @@
 ---
 phase: 03
 title: Feature specs, INDEX.md and README
-status: pending
+status: done
 depends_on: [02]
 ---
 
@@ -23,12 +23,12 @@ git mv .beaver/docs/features/kit-only/harness-only.spec.en.md .beaver/docs/featu
 
 ## Steps
 
-- [ ] docs-writer: `beaver-kit.spec.en.md`: title "Beaver Kit Generation", `feature: beaver-kit`, `related`, keywords, body, "Harness Choice Option" -> "Provider Choice Option", "Claude/Codex Harness Output" -> "Claude/Codex Provider Output", code block `provider:` and `KitParams`, source paths, `updated`. Both senses occur; line 33 "agent harnesses in general" becomes "agent providers in general".
-- [ ] docs-writer: `kit-only.spec.en.md`: title "Apply Beaver Kit to Existing Project", `feature: kit-only`, `related`, keywords, identifiers, paths, `updated`.
-- [ ] docs-writer: `.beaver/docs/architecture/agent-workflow.en.md`, `features/react-vite/react-vite.spec.en.md`, `features/security-hardening/security-hardening.spec.en.md`: `related`, body (two harnesses -> two providers), paths, `updated`.
-- [ ] docs-writer: run `node .beaver/scripts/build-docs-index.mjs` from the repo root (never hand-edit INDEX.md).
-- [ ] main session: `README.md`: lines 5, 64, 104, 235, 237, 253, 255, 310, 311, 323-324, 330, 347, 365, 367-368, 417-424, including headings. Fix any in-page anchor to the renamed headings.
-- [ ] Run the Verify commands.
+- [x] docs-writer: `beaver-kit.spec.en.md`: title "Beaver Kit Generation", `feature: beaver-kit`, `related`, keywords, body, "Harness Choice Option" -> "Provider Choice Option", "Claude/Codex Harness Output" -> "Claude/Codex Provider Output", code block `provider:` and `KitParams`, source paths, `updated`. Both senses occur; line 33 "agent harnesses in general" becomes "agent providers in general".
+- [x] docs-writer: `kit-only.spec.en.md`: title "Apply Beaver Kit to Existing Project", `feature: kit-only`, `related`, keywords, identifiers, paths, `updated`.
+- [x] docs-writer: `.beaver/docs/architecture/agent-workflow.en.md`, `features/react-vite/react-vite.spec.en.md`, `features/security-hardening/security-hardening.spec.en.md`: `related`, body (two harnesses -> two providers), paths, `updated`.
+- [x] docs-writer: run `node .beaver/scripts/build-docs-index.mjs` from the repo root (never hand-edit INDEX.md).
+- [x] main session: `README.md`: lines 5, 64, 104, 235, 237, 253, 255, 310, 311, 323-324, 330, 347, 365, 367-368, 417-424, including headings. Fix any in-page anchor to the renamed headings.
+- [x] Run the Verify commands.
 
 ## Verify
 

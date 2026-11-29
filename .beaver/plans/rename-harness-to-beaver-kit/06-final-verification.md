@@ -1,7 +1,7 @@
 ---
 phase: 06
 title: Final repo-wide verification
-status: pending
+status: in-progress
 depends_on: [01, 02, 03, 04, 05]
 ---
 
@@ -27,7 +27,7 @@ Nothing else. `package-lock.json` has no hits. Ignored files (`.claude/settings.
 
 ## Steps
 
-- [ ] Run the content grep (PowerShell). `--untracked` also covers new, non-ignored files. Expect NO output:
+- [x] Run the content grep (PowerShell). `--untracked` also covers new, non-ignored files. Expect NO output:
 
 ```powershell
 git grep -niI --untracked harness -- . `
@@ -41,15 +41,15 @@ git grep -niI --untracked harness -- . `
   Select-String harness
 ```
 
-- [ ] Run the file-name check (tracked and untracked). Expect NO output:
+- [x] Run the file-name check (tracked and untracked). Expect NO output:
 
 ```powershell
 git ls-files --cached --others --exclude-standard | Where-Object { Test-Path -LiteralPath $_ } |
   Select-String harness | Where-Object { $_ -notmatch 'plans/\.archive/|plans/rename-harness-to-beaver-kit/|backend-fullstack/01-|backlog/(000[1-8]|001[1-9]|0020)-' }
 ```
 
-- [ ] Run the code gate listed in Verify.
-- [ ] Run the docs/plans gate listed in Verify.
+- [x] Run the code gate listed in Verify.
+- [x] Run the docs/plans gate listed in Verify.
 - [ ] Human: install the packed tarball in a temp directory and run the TTY smoke listed in Verify.
 - [ ] Set every phase row, this file and the overview frontmatter to `done` only after everything passes.
 

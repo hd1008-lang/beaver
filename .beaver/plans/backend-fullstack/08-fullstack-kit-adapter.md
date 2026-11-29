@@ -1,25 +1,25 @@
 ---
 phase: 08
-title: Fullstack harness adapter (one harness, at root only)
+title: Fullstack kit adapter (one kit, at root only)
 status: pending
 depends_on: [06, 07]
 ---
 
 ## Goal
 
-A fullstack project with `ai !== 'NOT_USING'` emits **exactly one** harness, at the root,
-covering both halves — and nothing harness-shaped appears under `web/` or `server/`.
+A fullstack project with `ai !== 'NOT_USING'` emits **exactly one** kit, at the root,
+covering both halves — and nothing kit-shaped appears under `web/` or `server/`.
 
 ## Steps
 
-- [ ] `src/scaffold/fullstack/templates/harness-setup.ts` — new file (~150 lines) exporting
-      `getFullstackHarnessFileMap(cart: FullstackCore): FileMap`. **Write it fresh; do not
+- [ ] `src/scaffold/fullstack/templates/kit-setup.ts` — new file (~150 lines) exporting
+      `getFullstackKitFileMap(cart: FullstackCore): FileMap`. **Write it fresh; do not
       merge with the react-vite adapter.** Merging would require refactoring the 456-line
-      `src/scaffold/react-vite/templates/harness-setup.ts` to expose its prose as composable
+      `src/scaffold/react-vite/templates/kit-setup.ts` to expose its prose as composable
       fragments — the speculative abstraction `AGENTS.md` forbids. Reuse only the small
       helpers already exported from the Phase 06 backend adapter, and only where the text is
       genuinely identical.
-- [ ] Parameters passed to `buildHarnessFileMap`:
+- [ ] Parameters passed to `buildKitFileMap`:
       - `flowEnum`: `ui, api, data, [auth], infra, architecture, onboarding, _meta`
       - `layerEnum`: `web, server, _cross`
       - `devWriteScope`: `['web/','server/','data/','Dockerfile','docker-compose.yml','package.json','.github/','backlog/','plans/']`
@@ -31,21 +31,21 @@ covering both halves — and nothing harness-shaped appears under `web/` or `ser
       HTTP contract is the only coupling**, plus the CORS + `VITE_API_URL` wiring rule.
 - [ ] Wire it into `getFullstackFileMap`'s final conditional spread (the `[]` placeholder left
       by Phase 07).
-- [ ] `src/options/harness-only/constants/index.ts:34` — add a `Fullstack` row to
-      `HARNESS_MENU_PROJECT_TYPE`.
-- [ ] `src/scaffold/harness-only/index.ts:13-17` — add the `Fullstack` case pointing at a new
-      `src/scaffold/harness-only/templates/fullstack-skeleton.ts`, modelled on
+- [ ] `src/options/kit-only/constants/index.ts:34` — add a `Fullstack` row to
+      `KIT_MENU_PROJECT_TYPE`.
+- [ ] `src/scaffold/kit-only/index.ts:13-17` — add the `Fullstack` case pointing at a new
+      `src/scaffold/kit-only/templates/fullstack-skeleton.ts`, modelled on
       `generic-skeleton.ts`. The skeleton `AGENTS.md` must include the Agent Routing table and
       the PARK RULE section.
-- [ ] Add the harness assertions to `test/fullstack-filemap.test.ts`: exactly **one**
+- [ ] Add the kit assertions to `test/fullstack-filemap.test.ts`: exactly **one**
       `AGENTS.md` in the map; **zero** paths matching
       `^(web|server)/(AGENTS\.md|CLAUDE\.md|\.claude/|\.codex/|\.agents/|\.beaver/)`;
-      harness files present at root only; `scripts/docker-entrypoint.sh` at root does not
-      collide with the harness's own scripts (which live under `.beaver/scripts/`).
+      kit files present at root only; `scripts/docker-entrypoint.sh` at root does not
+      collide with the kit's own scripts (which live under `.beaver/scripts/`).
 
 ## Verify
 
-- [ ] `npm run typecheck` + `npm test` green; the new fullstack harness assertions pass for
+- [ ] `npm run typecheck` + `npm test` green; the new fullstack kit assertions pass for
       all four combos.
 - [ ] Scaffold a Node fullstack fixture with `ai` on and `testing: 'STANDARD'`, then from the
       project root run `node .beaver/scripts/validate-structure.mjs` — exit 0, no primary-dir
@@ -67,4 +67,4 @@ covering both halves — and nothing harness-shaped appears under `web/` or `ser
   both halves (Phase 07's `carts.ts`) actually works. If it fails, the bug is in the cart
   adapters, not here.
 - Rollback: revert the conditional spread in `getFullstackFileMap` back to `[]` and the
-  fullstack project degrades to harness-free but still working.
+  fullstack project degrades to kit-free but still working.
