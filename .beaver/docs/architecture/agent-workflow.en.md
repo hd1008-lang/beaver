@@ -5,15 +5,15 @@ flow: architecture
 layer: _cross
 status: active
 lang: en
-related: [features/ai-harness/ai-harness.spec.en.md]
+related: [features/beaver-kit/beaver-kit.spec.en.md]
 keywords: [planner, dev, backlog, plans, park-rule, blocked, resumable, dogfood]
-updated: 2026-07-11
+updated: 2026-11-29
 ---
 
 # Agent Workflow — planner / dev / backlog
 
 ## Context
-This repo dogfoods its own Claude Code harness. Larger work is decomposed by the `planner` agent into resumable phase files under `plans/` and executed by `dev`. A recurring failure mode: when execution hits a blocker it can't resolve right now, the agent keeps retrying — looping and burning tokens — instead of parking the work and continuing. There was no shared place to record deferred work, so context had to be re-read to recover it later.
+This repo dogfoods its own Beaver Kit with the Claude Code provider. Larger work is decomposed by the `planner` agent into resumable phase files under `plans/` and executed by `dev`. A recurring failure mode: when execution hits a blocker it can't resolve right now, the agent keeps retrying — looping and burning tokens — instead of parking the work and continuing. There was no shared place to record deferred work, so context had to be re-read to recover it later.
 
 ## Root Cause / Key Finding
 The missing piece was not a place to write notes (`plans/` phase files already have a "Notes / risks" section and a `blocked` status). It was a **rule for when to stop trying** plus a **central, append-only home** for deferred work that spans multiple plans. The token-saving value lives in the rule, not the folder.

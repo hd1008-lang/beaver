@@ -2,7 +2,7 @@
 
 # Beaver
 
-An interactive CLI tool for scaffolding modern web projects and applying AI development harness. Select your project type, configure your stack through a guided menu, and get a production-ready project generated on disk with pinned library versions.
+An interactive CLI tool for scaffolding modern web projects and applying the Beaver Kit for AI-assisted development. Select your project type, configure your stack through a guided menu, and get a production-ready project generated on disk with pinned library versions.
 
 **Current Version:** 2.0.4
 
@@ -61,7 +61,7 @@ The CLI will guide you through:
 After answering all prompts, your production-ready project will be generated in the specified directory with:
 
 - All dependencies pinned to stable versions
-- Claude Code harness (CLAUDE.md, agents) at the project root, with the knowledge base (docs, plans, backlog, scripts) centralized under `.beaver/` when Claude AI setup is selected
+- Beaver Kit (CLAUDE.md, agents) at the project root, with the knowledge base (docs, plans, backlog, scripts) centralized under `.beaver/` when Claude AI setup is selected
 - Ready to run with `npm install && npm run dev`
 
 ---
@@ -101,7 +101,7 @@ npm publish                      # Publishes to npm (runs build automatically)
 |---|---|---|
 | React + Vite | React 19 + Vite with comprehensive tooling options | ✅ Available |
 | Chrome Extension | React 19 + Vite for Chrome Manifest v3 extensions | ✅ Available |
-| Apply AI Harness | Add Claude Code harness to an existing project | ✅ Available |
+| Apply Beaver Kit | Add Beaver Kit to an existing project | ✅ Available |
 | Next.js | Next 15 with app router and modern features | 🔄 Upcoming |
 | Nuxt | Nuxt 4 with Vue 3 composition API | 🔄 Upcoming |
 
@@ -232,9 +232,9 @@ Validated to allow only letters, numbers, hyphens, and underscores (`[a-zA-Z0-9_
 
 ---
 
-## Apply AI Harness
+## Apply Beaver Kit
 
-Add Claude Code harness setup to an existing project. This creates CLAUDE.md, .claude/ agents, and feature documentation for AI-assisted development.
+Add Beaver Kit to an existing project. This creates CLAUDE.md, .claude/ agents, and feature documentation for AI-assisted development.
 
 The CLI guides you through:
 
@@ -250,9 +250,9 @@ This generates appropriate skeleton files and agent setup based on your project 
 
 ---
 
-## AI Harness — Generated Structure
+## Beaver Kit — Generated Structure
 
-When Claude AI setup is selected (for any project type, or via **Apply AI Harness**), the generated project gets an agent development harness. Discovery files stay at the project root so tools can find them automatically, while the knowledge base is centralized under `.beaver/` to keep the root clean:
+When Claude AI setup is selected (for any project type, or via **Apply Beaver Kit**), the generated project gets the Beaver Kit. Discovery files stay at the project root so tools can find them automatically, while the knowledge base is centralized under `.beaver/` to keep the root clean:
 
 ```
 <project>/
@@ -307,8 +307,8 @@ Knowledge-base commands in the generated `AGENTS.md` point at `.beaver/scripts/`
 ```
 src/
   index.ts                          Entry point — greeting, menu, error handling
-  types/index.ts                    Cart, ProjectType, ReactViteCore, ChromeExtensionCore, HarnessOnlyCore
-  constants/index.ts                Top-level menu options (React+Vite, Chrome Extension, Apply AI Harness, Next.js, Nuxt)
+  types/index.ts                    Cart, ProjectType, ReactViteCore, ChromeExtensionCore, KitOnlyCore
+  constants/index.ts                Top-level menu options (React+Vite, Chrome Extension, Apply Beaver Kit, Next.js, Nuxt)
   commands/
     update.ts                       runUpdate() — check and install latest version from npm
   options/
@@ -320,14 +320,14 @@ src/
     chrome-extension/
       index.ts                      Chrome Extension menu flow
       constants/index.ts            Menu option definitions (state, query, CSS, AI, linter)
-    harness-only/
-      index.ts                      Apply AI Harness menu flow
+    kit-only/
+      index.ts                      Apply Beaver Kit menu flow
       constants/index.ts            Menu option definitions (project type selection)
   scaffold/
     errors.ts                       ScaffoldError, isNodeError
     utils.ts                        FileMap, dirExists(), writeProjectFile()
     shared/
-      harness-setup.ts              Shared AI harness setup (buildHarnessFileMap)
+      kit-setup.ts                  Shared Beaver Kit setup (buildKitFileMap)
     react-vite/
       index.ts                      Scaffold orchestrator
       templates/
@@ -344,7 +344,7 @@ src/
         testing-setup.ts            vitestConfigTemplate(), testingSetupTemplate()
         styles.ts                   stylesCssTemplate()
         gitignore.ts                gitignoreTemplate()
-        harness-setup.ts            getHarnessFileMap(cart)
+        kit-setup.ts                getKitFileMap(cart)
         home-page.ts                homePageTemplate()
         vite-env-d-ts.ts            viteEnvDtsTemplate()
         fsd-layout.ts               getFsdFileMap(cart)
@@ -362,10 +362,10 @@ src/
         linter.ts                   biomeConfigTemplate(), eslintConfigTemplate()
         query.ts                    queryProviderTemplate()
         gitignore.ts                gitignoreTemplate()
-        harness-setup.ts            getHarnessFileMap(cart)
+        kit-setup.ts                getKitFileMap(cart)
         build-extension-script.ts   buildExtensionScriptTemplate()
-    harness-only/
-      index.ts                      Scaffold orchestrator for AI harness setup
+    kit-only/
+      index.ts                      Scaffold orchestrator for Beaver Kit setup
       templates/
         generic-skeleton.ts         Generic project skeleton
         react-vite-skeleton.ts      React + Vite skeleton
@@ -414,11 +414,11 @@ Same process as React + Vite:
 4. Call it in `flowChromeExtension`
 5. Update templates in `src/scaffold/chrome-extension/templates/` to handle the new option
 
-## Adding Support for New Project Types in Apply AI Harness
+## Adding Support for New Project Types in Apply Beaver Kit
 
-To add support for a new project type in Apply AI Harness:
+To add support for a new project type in Apply Beaver Kit:
 
-1. Create a new skeleton template in `src/scaffold/harness-only/templates/<project-type>-skeleton.ts`
-2. Update `src/options/harness-only/constants/index.ts` to include the new project type
-3. Update `src/options/harness-only/index.ts` to handle the new type in the menu flow
-4. Add the skeleton template to the harness scaffold orchestrator
+1. Create a new skeleton template in `src/scaffold/kit-only/templates/<project-type>-skeleton.ts`
+2. Update `src/options/kit-only/constants/index.ts` to include the new project type
+3. Update `src/options/kit-only/index.ts` to handle the new type in the menu flow
+4. Add the skeleton template to the kit scaffold orchestrator

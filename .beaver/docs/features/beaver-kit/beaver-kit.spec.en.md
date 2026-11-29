@@ -1,48 +1,48 @@
 ---
-title: AI Harness Generation — Feature Spec
-feature: ai-harness
+title: Beaver Kit Generation — Feature Spec
+feature: beaver-kit
 flow: templates
 layer: scaffold
 status: active
 lang: en
-related: [architecture/agent-workflow.en.md, features/harness-only/harness-only.spec.en.md]
-keywords: [agentsmd, harnesssetup, buildharnessfilemap, adapter, vendorneutral, harness, aiharnesssetup, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualharness, harnessscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase]
-updated: 2026-07-11
+related: [architecture/agent-workflow.en.md, features/kit-only/kit-only.spec.en.md]
+keywords: [agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, dualprovider, kitscaffold, toml, codexhooks, agentstoml, basedir, rootdiscovery, beaverfolder, knowledgebase]
+updated: 2026-11-29
 ---
 
-# AI Harness Generation — Feature Spec
+# Beaver Kit Generation — Feature Spec
 
 ## Context
-Scaffolded projects ship with an optional AI harness (menu "Choose an AI setup"). Available for react-vite AND chrome-extension project types. The harness is also available for existing projects via the "Apply AI Harness" feature (harness-only mode).
+Scaffolded projects ship with an optional Beaver Kit (menu "Choose an AI setup"). Available for react-vite AND chrome-extension project types. The kit is also available for existing projects via the "Apply Beaver Kit" feature (kit-only mode).
 
-The harness scaffolds a full agent workflow including docs (long-lived WHAT), plans (HOW/when phases), and backlog (deferred work), plus all supporting tooling and agent definitions wired into provider-specific files (AGENTS.md for all modes, CLAUDE.md adapter for Claude/both).
+The kit scaffolds a full agent workflow including docs (long-lived WHAT), plans (HOW/when phases), and backlog (deferred work), plus all supporting tooling and agent definitions wired into provider-specific files (AGENTS.md for all modes, CLAUDE.md adapter for Claude/both).
 
-Tool providers (Claude Code, Codex) auto-discover harness metadata at the repository root only. Certain paths (`.claude/`, `.codex/`, `.agents/`, `AGENTS.md`, `CLAUDE.md`) must remain at root because they are immovable tool-discovery paths. Knowledge-base paths (`plans/`, `docs/`, `backlog/`, `scripts/`) are movable via the `{{baseDir}}` token — beaver's dogfood places them under `.beaver/` for a cleaner root, and scaffolded projects do the same (baseDir='.beaver') by default.
+Tool providers (Claude Code, Codex) auto-discover kit metadata at the repository root only. Certain paths (`.claude/`, `.codex/`, `.agents/`, `AGENTS.md`, `CLAUDE.md`) must remain at root because they are immovable tool-discovery paths. Knowledge-base paths (`plans/`, `docs/`, `backlog/`, `scripts/`) are movable via the `{{baseDir}}` token — beaver's dogfood places them under `.beaver/` for a cleaner root, and scaffolded projects do the same (baseDir='.beaver') by default.
 
 ## Root Cause / Key Finding
-The harness was originally react-vite-only and leaked unselected options (Zustand in the BPR diagram, an always-present test-writer agent, routing/state docs enums) into generated files — noisy context for the downstream agent.
+The kit was originally react-vite-only and leaked unselected options (Zustand in the BPR diagram, an always-present test-writer agent, routing/state docs enums) into generated files — noisy context for the downstream agent.
 
 The scaffolded agent workflow had no story-level planning or blocker-tracking. When agents hit problems during execution, they would retry indefinitely instead of parking the work and moving on — a token-wasting anti-pattern with no central home for deferred work.
 
-Prior harness design treated CLAUDE.md as the canonical entry point and required Codex users to read it first via a pointer — a Claude-centric bias at odds with vendor neutrality.
+Prior kit design treated CLAUDE.md as the canonical entry point and required Codex users to read it first via a pointer — a Claude-centric bias at odds with vendor neutrality.
 
 ## Solution / Pattern
 
 ### Root-Discovery Constraint (Immovable Paths)
 
-Tool providers (Claude Code, Codex, and agent harnesses in general) auto-discover harness metadata at the **repository root only**. These paths **must always stay at root** and cannot be moved, nested, or prefixed:
+Tool providers (Claude Code, Codex, and agent providers in general) auto-discover kit metadata at the **repository root only**. These paths **must always stay at root** and cannot be moved, nested, or prefixed:
 
 - **Claude Code auto-discovery:** reads `CLAUDE.md`, `.claude/settings.json`, `.claude/agents/`, `.claude/skills/`, `.claude/scripts/` from root
 - **Codex auto-discovery:** reads `AGENTS.md` (entry point), `.codex/hooks.json`, `.codex/agents/`, `.codex/scripts/` from root
 - **Agent memory:** `.agents/memory/` and `.agents/skills/` (shared across both providers, read-only for stateless agents)
 
-These discovery paths are **tool-level requirements**, not configurable. Moving them breaks agent initialization and skill resolution. This constraint applies universally — to beaver itself and every scaffolded project that uses the harness.
+These discovery paths are **tool-level requirements**, not configurable. Moving them breaks agent initialization and skill resolution. This constraint applies universally — to beaver itself and every scaffolded project that uses the kit.
 
 **Scaffold behavior:** Both beaver and scaffolded projects (via `baseDir = '.beaver'`) emit `.claude/`, `.codex/`, `.agents/`, `AGENTS.md`, and `CLAUDE.md` at the repository root. The `{{baseDir}}` token **never** prefixes these paths.
 
 ### Knowledge-Base Folder Structure (Movable via baseDir)
 
-The harness maintains a **knowledge-base layer** of project-internal documentation and workflow artifacts. Unlike tool-discovery paths, these can be relocated:
+The kit maintains a **knowledge-base layer** of project-internal documentation and workflow artifacts. Unlike tool-discovery paths, these can be relocated:
 
 - **Beaver's dogfood** (this repo): `{{baseDir}} = '.beaver'` → knowledge-base at `.beaver/plans/`, `.beaver/docs/`, `.beaver/backlog/`, `.beaver/scripts/`
 - **Scaffolded projects:** `{{baseDir}} = '.beaver'` (default) → knowledge-base at `.beaver/plans/`, `.beaver/docs/`, `.beaver/backlog/`, `.beaver/scripts/`, same as beaver
@@ -52,25 +52,25 @@ The `{{baseDir}}` token is **selective** — it prefixes only knowledge-base pat
 **Rationale for baseDir:**
 1. **Cleaner root:** both beaver and scaffolded projects hide knowledge-base under `.beaver/`, keeping product code (src/, test/, npm scripts) at the top level
 2. **Consistent convention:** scaffolded projects adopt the same `.beaver/` convention as beaver itself (same as `.next/`, `.vite/`, `.cache/` in other frameworks)
-3. **Single harness codebase:** one rendering engine (`buildHarnessFileMap`) emits at the same paths for both beaver and scaffolded projects via token substitution — no code duplication
+3. **Single kit codebase:** one rendering engine (`buildKitFileMap`) emits at the same paths for both beaver and scaffolded projects via token substitution — no code duplication
 4. **Future flexibility:** teams and other CLI tools can adopt the `.beaver/` convention without modifying beaver's rendering logic
 
-### Harness Architecture (Vendor-Neutral Canonical)
+### Kit Architecture (Vendor-Neutral Canonical)
 
-**AGENTS.md is the canonical document** emitted for **all harness modes** (`claude` | `codex` | `both`), holding:
+**AGENTS.md is the canonical document** emitted for **all provider modes** (`claude` | `codex` | `both`), holding:
 - Behavioral guidelines (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution)
 - Project Overview (`productDescription` + per-type stack/conventions sections)
 - Agent Routing table
 - PARK RULE, MEMORY LIFECYCLE, DOCS-FIRST rules
 - Renderer-filled Provider Adapters section (lists capability asymmetries; see Decision 3 below)
 
-**CLAUDE.md is a thin adapter** emitted only for `claude` / `both` harness modes, containing:
+**CLAUDE.md is a thin adapter** emitted only for `claude` / `both` provider modes, containing:
 - `@AGENTS.md` import directive (first line: Claude Code does not read AGENTS.md natively — see Issue anthropics/claude-code#34235, decided 2026-07-05)
 - Claude-only content: `.claude/skills/` references, `.claude/settings.json` and hook notes
 
-**Shared pieces** (docs tooling, settings.json, docs skill, docs-writer agent, memory seeds, backlog, plans scaffolding) live in `src/scaffold/shared/harness-setup.ts` as `buildHarnessFileMap(params: HarnessParams)`.
+**Shared pieces** (docs tooling, settings.json, docs skill, docs-writer agent, memory seeds, backlog, plans scaffolding) live in `src/scaffold/shared/kit-setup.ts` as `buildKitFileMap(params: KitParams)`.
 
-Each project type renders its own conventions skill, dev agent, and project-specific sections, passing them in via `HarnessParams.projectSections` and `HarnessParams.extraRoutingRows`.
+Each project type renders its own conventions skill, dev agent, and project-specific sections, passing them in via `KitParams.projectSections` and `KitParams.extraRoutingRows`.
 
 Everything is strictly cart-conditional: flow/layer enums, reminder trigger, key patterns, naming rows, and the test-writer agent (emitted only when `params.testing` is set — react-vite with a test framework chosen; never for chrome-extension).
 
@@ -81,19 +81,19 @@ Agent models: dev = sonnet, docs-writer = haiku, planner = sonnet (inherit), adv
 Read-only agents are constrained by their `tools:` allowlist (advisor/scout have no `Write`/`Edit`). `planner` needs `Write`/`Edit` to author plans, so a path allowlist alone can't bound it — it is double-guarded: (a) a `tools:` allowlist with no `Bash`, and (b) a `PreToolUse` hook (`.claude/scripts/agent-guard.mjs`, matcher `Write|Edit|MultiEdit`) that hard-denies any write where `agent_type == "planner"` and the target is outside `plans/` (or `.agents/memory/planner/`). This stops the "planner drifts into coding" failure mode that prose rules alone can't prevent.
 
 ### Product Description Field
-When AI Harness is enabled, users are prompted: "Describe your project. What is it?" (or equivalent in their language). This **required** field captures a one-line product summary and is rendered into the scaffolded `AGENTS.md` file's `## Project Overview` section as the opening sentence.
+When Beaver Kit is enabled, users are prompted: "Describe your project. What is it?" (or equivalent in their language). This **required** field captures a one-line product summary and is rendered into the scaffolded `AGENTS.md` file's `## Project Overview` section as the opening sentence.
 
 **Behavior:**
-- Capture: At menu time, when user selects "Enable AI Harness", prompt them for `productDescription` (required input).
+- Capture: At menu time, when user selects "Enable Beaver Kit", prompt them for `productDescription` (required input).
 - Render: In the generated AGENTS.md, the `## Project Overview` section begins with the product description on its first line, followed by the project architecture/stack details.
 - Example: User enters "B2B invoicing dashboard for SMEs" → `## Project Overview` opens with "B2B invoicing dashboard for SMEs" followed by the technology summary.
-- Applies to: All project types where AI Harness is offered (react-vite, chrome-extension, harness-only skeletons, and future project types).
+- Applies to: All project types where Beaver Kit is offered (react-vite, chrome-extension, kit-only skeletons, and future project types).
 - Purpose: Agents (advisor, dev, docs-writer, planner) read this to quickly understand the project's domain and purpose when onboarding.
 
-**Scope:** The field is part of `HarnessParams` (required string, non-empty). If not provided, the harness prompt re-asks until a non-empty string is supplied.
+**Scope:** The field is part of `KitParams` (required string, non-empty). If not provided, the kit prompt re-asks until a non-empty string is supplied.
 
 ### Agent Registry (Data-Driven Agent Definition)
-Agents are defined declaratively in a single source-of-truth table (`AGENTS` at the top of `src/scaffold/shared/harness-setup.ts`), with the MINIMAL schema:
+Agents are defined declaratively in a single source-of-truth table (`AGENTS` at the top of `src/scaffold/shared/kit-setup.ts`), with the MINIMAL schema:
 
 | Field | Type | Description |
 |---|---|---|
@@ -109,11 +109,11 @@ Agents are defined declaratively in a single source-of-truth table (`AGENTS` at 
 - **Hard boundary ⇔ no Bash**: the guard only matches `Write|Edit|MultiEdit` tool calls — Bash file operations (redirects, heredocs, `node` scripts) are NOT scope-checked. Therefore the guard is a HARD boundary only for agents whose `tools:` list excludes `Bash` (planner, advisor, scout); for Bash-holding agents (dev, docs-writer) it is an advisory guardrail plus audit log (decided 2026-07-05, backlog/0014). An agent that must be strictly bounded must not be given `Bash` — that is the real enforcement mechanism; do not rely on regex heuristics over Bash commands.
 - **Validators**: 
   - `validate-structure.mjs` (sibling to lint-docs-frontmatter.mjs) checks that emitted agents' `tools` lists respect their `writeScope` (read-only agents have no write tools; others have write tools if allowed).
-  - `validate-plans.mjs` is a plan/backlog consistency checker emitted by `buildHarnessFileMap`, performing four checks: (A) the ordered phases table in `00-overview.md` matches frontmatter `status` values from each phase file, staying synchronized; (B) warning when a plan is all-done but not yet archived; (C) validating backlog ID format and monotonic ordering (4-digit zero-padded, e.g., `backlog/0001`, `backlog/0042`); (D) verifying bidirectional links between `status: blocked` phases and their corresponding `backlog/<id>` entries (each blocked phase must link to a backlog entry, and each entry's `source:` must point back).
+  - `validate-plans.mjs` is a plan/backlog consistency checker emitted by `buildKitFileMap`, performing four checks: (A) the ordered phases table in `00-overview.md` matches frontmatter `status` values from each phase file, staying synchronized; (B) warning when a plan is all-done but not yet archived; (C) validating backlog ID format and monotonic ordering (4-digit zero-padded, e.g., `backlog/0001`, `backlog/0042`); (D) verifying bidirectional links between `status: blocked` phases and their corresponding `backlog/<id>` entries (each blocked phase must link to a backlog entry, and each entry's `source:` must point back).
 
 **Why this design:**
 The minimality trade-off: agent registries can grow unbounded with features (roles, teams, approval workflows). This schema intentionally stays to 4 fields and reverses the earlier "no project-type registry" decision ONLY for agents, because:
-1. The template will host many agents as the harness matures.
+1. The template will host many agents as the kit matures.
 2. Derivation rules (read-only → no write tools, planner guard → parameterized) eliminate hand-maintained copies that drift.
 3. The validator prevents misconfigurations that prose rules can't catch.
 
@@ -135,21 +135,21 @@ The **park rule** (wired into CLAUDE.md and agent definitions) stops token-wasti
 
 Backlog files live at `backlog/<NNNN>-<slug>.md` (`NNNN` zero-padded to 4 digits) with frontmatter (`id`, `status: open|resolved|wontfix`, `source`, `severity`, `created`) and body sections: **Symptom**, **Tried**, **Why parked**, **Suggested direction**. When revived, the planner reads it and produces fresh phases under `plans/`.
 
-## Harness Choice Option
+## Provider Choice Option
 
-When Claude Harness is enabled, users select which harness(es) to generate: **Claude**, **Codex**, or **Both**.
+When Beaver Kit is enabled, users select which provider(s) to generate: **Claude**, **Codex**, or **Both**.
 
-The `harness` field in `HarnessParams` accepts `'claude' | 'codex' | 'both'`, controlling which file sets are emitted by `buildHarnessFileMap`:
+The `provider` field in `KitParams` accepts `'claude' | 'codex' | 'both'`, controlling which file sets are emitted by `buildKitFileMap`:
 
-- `'claude'` — Claude harness only: CLAUDE.md, .claude/settings.json, .claude/agents/*.md, .claude/scripts/agent-guard.mjs
-- `'codex'` — Codex harness only: AGENTS.md, .codex/, .agents/skills/, Codex-specific hook scripts
-- `'both'` — Full dual harness: both sets above
+- `'claude'` — Claude provider only: CLAUDE.md, .claude/settings.json, .claude/agents/*.md, .claude/scripts/agent-guard.mjs
+- `'codex'` — Codex provider only: AGENTS.md, .codex/, .agents/skills/, Codex-specific hook scripts
+- `'both'` — Full dual-provider: both sets above
 
-Shared files are emitted for any harness choice: docs tooling, agent-guard-core.mjs, docs-first-reminder.sh, .agents/memory/, knowledge base (plans/, backlog/, docs/).
+Shared files are emitted for any provider choice: docs tooling, agent-guard-core.mjs, docs-first-reminder.sh, .agents/memory/, knowledge base (plans/, backlog/, docs/).
 
-## Shared Harness Output
+## Shared Kit Output
 
-**Emitted for any harness choice** (`'claude'`, `'codex'`, or `'both'`). Knowledge-base paths use the `{{baseDir}}` token for selective prefixing; tool-discovery paths stay bare at root.
+**Emitted for any provider choice** (`'claude'`, `'codex'`, or `'both'`). Knowledge-base paths use the `{{baseDir}}` token for selective prefixing; tool-discovery paths stay bare at root.
 
 **Folder layout:**
 - **Beaver's dogfood** (`baseDir = '.beaver'`): `.beaver/plans/`, `.beaver/docs/`, `.beaver/backlog/`, `.beaver/scripts/`
@@ -157,13 +157,13 @@ Shared files are emitted for any harness choice: docs tooling, agent-guard-core.
 
 | File / Directory | Purpose |
 |---|---|
-| `AGENTS.md` (root) | Canonical AI harness entry point for all modes; holds behavioral guidelines, project overview, agent routing, PARK RULE, MEMORY LIFECYCLE, DOCS-FIRST rules, and renderer-filled provider-adapter notes |
+| `AGENTS.md` (root) | Canonical Beaver Kit entry point for all modes; holds behavioral guidelines, project overview, agent routing, PARK RULE, MEMORY LIFECYCLE, DOCS-FIRST rules, and renderer-filled provider-adapter notes |
 | `.beaver/plans/README.md` | Plan artifact guide and lifecycle documentation |
 | `.beaver/backlog/README.md` | Backlog artifact guide (append-only log of deferred work) |
 | `.beaver/docs/README.md` | Docs knowledge-base guide |
 | `.beaver/docs/INDEX.md` | Auto-generated index of all knowledge-base docs (regenerated by `build-docs-index.mjs`) |
 | `.beaver/docs/_template.md` | Template for new docs; includes frontmatter schema enums for the project |
-| `.beaver/docs/<feature-specs>` | Seed docs passed in via `HarnessParams.seedDocs` |
+| `.beaver/docs/<feature-specs>` | Seed docs passed in via `KitParams.seedDocs` |
 | `.beaver/scripts/_docs-shared.mjs` | Shared frontmatter schema helpers for docs tooling |
 | `.beaver/scripts/build-docs-index.mjs` | Regenerates `docs/INDEX.md` from frontmatter |
 | `.beaver/scripts/lint-docs-frontmatter.mjs` | Validates doc frontmatter completeness and correctness |
@@ -174,9 +174,9 @@ Shared files are emitted for any harness choice: docs tooling, agent-guard-core.
 | `.agents/memory/<agent>/MEMORY.md` (root) | Per-agent short-term memory seeds (`dev`, `docs-writer`, `planner`, `advisor`, and optionally `test-writer`) — see "Agent Memory Lifecycle" |
 | `.agents/skills/<slug>-memory-retro/SKILL.md` (root) | Memory hygiene skill (dedupe / delete stale / promote to docs) |
 
-## Claude Harness Output
+## Claude Provider Output
 
-**Emitted when** `harness: 'claude'` or `harness: 'both'` (in addition to Shared Harness Output).
+**Emitted when** `provider: 'claude'` or `provider: 'both'` (in addition to Shared Kit Output).
 
 | File / Directory | Purpose |
 |---|---|
@@ -201,9 +201,9 @@ Agent memory is SHORT-TERM with an explicit lifecycle, enforced by mechanism not
 - **Invalidate**: any change renaming a path/scope/convention must update or delete memory bullets referencing the old state in the same change.
 - **Distill triggers**: (a) the emitted `<slug>-memory-retro` skill (run when the validator warns, or on request); (b) plan archival — `plans/README.md`'s lifecycle section requires a memory retro when closing a plan. The seed template (`.agents/memory/_seed.md`) states these rules in its header so every agent sees them each session.
 
-## Codex Harness Output
+## Codex Provider Output
 
-**Emitted when** `harness: 'codex'` or `harness: 'both'` (in addition to Shared Harness Output).
+**Emitted when** `provider: 'codex'` or `provider: 'both'` (in addition to Shared Kit Output).
 
 | File / Directory | Purpose |
 |---|---|
@@ -228,18 +228,18 @@ Agent memory is SHORT-TERM with an explicit lifecycle, enforced by mechanism not
 - Codex PreToolUse hook payloads contain `turn_id`, `tool_name`, `tool_use_id`, `tool_input`, `session_id`, `cwd`, `hook_event_name`, `model`, `permission_mode` — there is NO equivalent of Claude's `agent_type` field (verified against developers.openai.com/codex/hooks). Agent identity is reconstructed via the SubagentStart/SubagentStop hook scripts instead. The deny response format is the same as Claude's (`hookSpecificOutput.permissionDecision = "deny"`).
 - hooks.json discovery is at `<repo>/.codex/hooks.json`; no project-root env var is documented — hook commands use `$(git rev-parse --show-toplevel)`.
 
-## HarnessParams Structure
+## KitParams Structure
 
-The `HarnessParams` object (passed from per-type templates to `buildHarnessFileMap`) carries:
+The `KitParams` object (passed from per-type templates to `buildKitFileMap`) carries:
 
 ```typescript
-interface HarnessParams {
+interface KitParams {
   projectName: string;           // validated project directory name
   productDescription: string;    // required: one-line project summary
   projectSections: string;       // rendered project-type-specific stack/conventions/architecture body for AGENTS.md
   extraRoutingRows: string;      // rendered extra agent routing table rows (e.g., test-writer if testing is on)
   testing: boolean;              // whether a test framework is selected (controls test-writer emission)
-  harness: 'claude' | 'codex' | 'both';  // which harness files to emit
+  provider: 'claude' | 'codex' | 'both';  // which provider files to emit
   baseDir: string;               // prefix for knowledge-base paths ('.beaver' for beaver and scaffolded projects); default '.beaver'
   seedDocs?: string;             // optional: seed docs passed from project type
   claudeExtras?: string;         // optional: Claude-only content lines for CLAUDE.md adapter
@@ -257,7 +257,7 @@ Replaces the pre-0016 `claudeMd: string` field with the split `projectSections` 
 ## Key Decisions
 
 ### 1. AGENTS.md is Canonical for All Modes
-AGENTS.md, the open standard, is emitted for every harness choice and holds all vendor-neutral content (guidelines, project overview, agent routing, rules). This reverses the prior Claude-centric design where CLAUDE.md was treated as primary and Codex users had to read it first via a pointer.
+AGENTS.md, the open standard, is emitted for every provider choice and holds all vendor-neutral content (guidelines, project overview, agent routing, rules). This reverses the prior Claude-centric design where CLAUDE.md was treated as primary and Codex users had to read it first via a pointer.
 
 **Rationale:** Vendor neutrality; single source of truth for shared knowledge; Codex gets an equally first-class experience.
 
@@ -277,14 +277,14 @@ Agents are defined in a minimalist registry (4 fields: name, model, writeScope, 
 **Rationale:** Scalability; consistency; validator-enforced invariants prevent misconfigurations.
 
 ### 5. Product Description is Required
-When AI Harness is enabled, the user is prompted for a one-line project summary. This field is rendered into AGENTS.md's `## Project Overview` section, providing all agents (especially advisor and dev on first run) with immediate context about the project's domain and purpose.
+When Beaver Kit is enabled, the user is prompted for a one-line project summary. This field is rendered into AGENTS.md's `## Project Overview` section, providing all agents (especially advisor and dev on first run) with immediate context about the project's domain and purpose.
 
 **Rationale:** Faster agent onboarding; better decision-making; agents don't have to reverse-engineer the project from source.
 
-### 6. Harness Choice is Selectable
-Users pick Claude, Codex, or Both at scaffold time. The `buildHarnessFileMap` function is fully dual-harness-aware and emits appropriate file sets per selection.
+### 6. Provider Choice is Selectable
+Users pick Claude, Codex, or Both at scaffold time. The `buildKitFileMap` function is fully dual-provider-aware and emits appropriate file sets per selection.
 
-**Rationale:** Flexibility; future-proofs for new providers; allows teams to test multiple harnesses in parallel.
+**Rationale:** Flexibility; future-proofs for new providers; allows teams to test multiple providers in parallel.
 
 ### 7. Chrome-extension Gets No Testing Menu
 Chrome-extension gets no testing menu (and therefore no test-writer) for now.
@@ -297,39 +297,39 @@ Backlog is a file-based append-only log, not GitHub Issues — agents read/write
 **Rationale:** Simplicity; agents own the full decision loop; no external dependency; history is preserved locally.
 
 ### 9. Park Rule is Mandatory
-The park rule is mandatory in the harness-emitted AGENTS.md and agent templates so every user of the harness applies it consistently.
+The park rule is mandatory in the kit-emitted AGENTS.md and agent templates so every user of the kit applies it consistently.
 
 **Rationale:** Token efficiency; blocks infinite retry loops; establishes a shared protocol for blocked work.
 
-### 10. Beaver Dogfoods the Same Harness Shape
-The beaver repo itself dogfoods the same harness (this docs/ tree, AGENTS.md, CLAUDE.md, .claude/, plans/, backlog/), with CLI-specific enums.
+### 10. Beaver Dogfoods the Same Kit Shape
+The beaver repo itself dogfoods the same kit (this docs/ tree, AGENTS.md, CLAUDE.md, .claude/, plans/, backlog/), with CLI-specific enums.
 
-**Rationale:** Eats its own dog food; discovers UX issues early; harness is battle-tested by the dev team.
+**Rationale:** Eats its own dog food; discovers UX issues early; kit is battle-tested by the dev team.
 
 ### 11. Knowledge-Base Paths Are Movable via {{baseDir}} Token
-The harness uses a selective `{{baseDir}}` token to prefix knowledge-base paths (plans/, docs/, backlog/, scripts/) while keeping tool-discovery paths (`.claude/`, `.codex/`, `.agents/`, AGENTS.md, CLAUDE.md) fixed at root. Both beaver and scaffolded projects use `baseDir = '.beaver'` by default.
+The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (plans/, docs/, backlog/, scripts/) while keeping tool-discovery paths (`.claude/`, `.codex/`, `.agents/`, AGENTS.md, CLAUDE.md) fixed at root. Both beaver and scaffolded projects use `baseDir = '.beaver'` by default.
 
 **Rationale:** 
 - **Consistent structure:** both beaver and scaffolded projects place knowledge-base under `.beaver/` for a cleaner root, keeping product code (`src/`, `test/`, etc.) at the top level.
 - **Familiar convention:** matches patterns in other frameworks (`.next/`, `.vite/`, `.cache/`, `.nuxt/`), so users already expect build artifacts and internal tooling to be nested.
-- **Single codebase, same layout:** one harness rendering engine serves both beaver and scaffolded projects with the same `baseDir` value — no code duplication or conditional branching.
-- **Future-proof:** other CLI tools can adopt `.beaver/` convention without forking harness rendering logic.
+- **Single codebase, same layout:** one kit rendering engine serves both beaver and scaffolded projects with the same `baseDir` value — no code duplication or conditional branching.
+- **Future-proof:** other CLI tools can adopt `.beaver/` convention without forking kit rendering logic.
 
 ## Related Files
-- src/scaffold/shared/harness-setup.ts
-- src/scaffold/react-vite/templates/harness-setup.ts
-- src/scaffold/chrome-extension/templates/harness-setup.ts
-- src/scaffold/harness-only/templates/react-vite-skeleton.ts
-- src/scaffold/harness-only/templates/chrome-extension-skeleton.ts
-- src/scaffold/harness-only/templates/generic-skeleton.ts
+- src/scaffold/shared/kit-setup.ts
+- src/scaffold/react-vite/templates/kit-setup.ts
+- src/scaffold/chrome-extension/templates/kit-setup.ts
+- src/scaffold/kit-only/templates/react-vite-skeleton.ts
+- src/scaffold/kit-only/templates/chrome-extension-skeleton.ts
+- src/scaffold/kit-only/templates/generic-skeleton.ts
 - .claude/scripts/agent-guard.mjs
 - scripts/validate-structure.mjs
 - scripts/validate-plans.mjs
 - src/options/chrome-extension/index.ts
 - src/options/react-vite/index.ts
-- src/options/harness-only/index.ts
+- src/options/kit-only/index.ts
 - backlog/README.md
 - plans/README.md
 - docs/architecture/agent-workflow.en.md (parent feature; covers park rule and backlog lifecycle)
-- harness-assets/AGENTS.md (canonical skeleton asset; tokens: projectName, productDescription, projectSections, extraRoutingRows, adapterNotes)
-- harness-assets/CLAUDE.md (adapter skeleton asset; tokens: projectName, slug, testAuthorSkillRef, claudeExtras)
+- kit-assets/AGENTS.md (canonical skeleton asset; tokens: projectName, productDescription, projectSections, extraRoutingRows, adapterNotes)
+- kit-assets/CLAUDE.md (adapter skeleton asset; tokens: projectName, slug, testAuthorSkillRef, claudeExtras)

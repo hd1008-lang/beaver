@@ -7,7 +7,7 @@ status: active
 lang: en
 related: []
 keywords: [projecttype, scaffolding, cartpattern, flowreactvite, tanstackrouter, zustand, tanstackquery, tailwind, biome, eslint, vitest, playwright, claude]
-updated: 2026-07-11
+updated: 2026-11-29
 ---
 
 # React + Vite Project Scaffolding — Feature Spec
@@ -89,9 +89,9 @@ After selecting "React + Vite" from the project type selection menu, users proce
 - **Prompt**: "Choose an AI setup"
 - **Options**:
   - Not Using (no AI setup)
-  - Claude (Claude Code) — includes AGENTS.md (canonical harness doc), CLAUDE.md (Claude adapter), `.claude/` agents directory, and feature docs structure
+  - Claude (Claude Code) — includes AGENTS.md (canonical kit doc), CLAUDE.md (Claude adapter), `.claude/` agents directory, and feature docs structure
 - **Result field**: `cart.ai`
-- **Impact**: Conditionally includes harness files (AGENTS.md canonical + CLAUDE.md adapter, agents, docs scripts) for Claude/both modes
+- **Impact**: Conditionally includes kit files (AGENTS.md canonical + CLAUDE.md adapter, agents, docs scripts) for Claude/both modes
 
 ## Cart Structure (ReactViteCore)
 
@@ -209,7 +209,7 @@ src/
 - `tests/` — directory for e2e tests
 
 #### If `ai === "CLAUDE"`
-- `AGENTS.md` — canonical harness document (behavioral guidelines, project overview, agent routing, PARK RULE, rules)
+- `AGENTS.md` — canonical kit document (behavioral guidelines, project overview, agent routing, PARK RULE, rules)
 - `CLAUDE.md` — Claude Code adapter importing AGENTS.md and adding Claude-specific content
 - `.claude/agents/` — subdirectory with dev, docs-writer, planner, advisor, scout agents (and optional test-writer)
 - `.claude/scripts/` — agent-guard.mjs and other Claude adapter scripts
@@ -310,7 +310,7 @@ When multiple optional libraries are selected (e.g., TanStack Query + TanStack R
 If scaffolding fails partway through file creation, the partial project directory is removed. This prevents leaving corrupted or incomplete projects on disk, but the cleanup is best-effort (suppresses errors) to avoid masking the original failure.
 
 ### AI Setup Integration
-When AI setup is selected during scaffolding, the project includes a vendor-neutral AI harness (AGENTS.md canonical + optional CLAUDE.md adapter for Claude/both modes, agents, skills, docs structure, plans, backlog). This enables Claude Code and other AI tooling to assist with development tasks within the project's chosen architecture.
+When AI setup is selected during scaffolding, the project includes a vendor-neutral Beaver Kit (AGENTS.md canonical + optional CLAUDE.md adapter for Claude/both modes, agents, skills, docs structure, plans, backlog). This enables Claude Code and other AI tooling to assist with development tasks within the project's chosen architecture.
 
 ## Related Files
 

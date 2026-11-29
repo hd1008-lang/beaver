@@ -5,20 +5,20 @@ flow: templates
 layer: scaffold
 status: active
 lang: en
-related: [features/ai-harness/ai-harness.spec.en.md]
+related: [features/beaver-kit/beaver-kit.spec.en.md]
 keywords: [securityhardening, denyread, sensitivefilepatterns, secretreadguard, networkegress, auditlog, gitignore, failclosed, envfiles, credentialspatterns]
-updated: 2026-07-11
+updated: 2026-11-29
 ---
 
 # Security Hardening — Feature Spec
 
 ## Context
 
-Scaffolded beaver projects and this repo's dogfooded harness originally leaked environment secrets through multiple channels: generated `.gitignore` templates did not exclude `.env` files, Claude's `sandbox.filesystem.denyRead` globs were narrow, Codex had no secret-read or network-egress protection at all, and guard denials went unlogged. These gaps create accident-prone defaults where secrets can be committed, read by agents, or exfiltrated without detection.
+Scaffolded beaver projects and this repo's dogfooded Beaver Kit originally leaked environment secrets through multiple channels: generated `.gitignore` templates did not exclude `.env` files, Claude's `sandbox.filesystem.denyRead` globs were narrow, Codex had no secret-read or network-egress protection at all, and guard denials went unlogged. These gaps create accident-prone defaults where secrets can be committed, read by agents, or exfiltrated without detection.
 
 ## Root Cause / Key Finding
 
-The scaffold templates treated secret-file protection as afterthought configuration rather than a first-class default. Environment variables (`.env`, `.env.local`, `.env.*.local`) were never explicitly ignored in generated projects, relying on developer memory to add them post-scaffold. Claude's file-read sandbox was narrowly scoped (`.env` only), Codex had no equivalent guard, and the two harnesses could not share sensitive-path definitions — leaving them free to drift.
+The scaffold templates treated secret-file protection as afterthought configuration rather than a first-class default. Environment variables (`.env`, `.env.local`, `.env.*.local`) were never explicitly ignored in generated projects, relying on developer memory to add them post-scaffold. Claude's file-read sandbox was narrowly scoped (`.env` only), Codex had no equivalent guard, and the two providers could not share sensitive-path definitions — leaving them free to drift.
 
 Additionally, guard decisions (write-scope ACL denials, secret-read denials, network-egress denials) happened silently — no audit trail meant denials could only be discovered through interactive testing or failure reproduction, not visibility into what was actually blocked.
 
@@ -44,7 +44,7 @@ This ensures:
 
 ### Claude: Expanded sandbox.filesystem.denyRead
 
-Claude's sandboxed file-read protection is configured via `sandbox.filesystem.denyRead` in `.claude/settings.json` (both scaffolded and dogfood instances). The 8-entry deny list is derived from a single source, `SENSITIVE_FILE_PATTERNS`, in `src/scaffold/shared/harness-setup.ts`:
+Claude's sandboxed file-read protection is configured via `sandbox.filesystem.denyRead` in `.claude/settings.json` (both scaffolded and dogfood instances). The 8-entry deny list is derived from a single source, `SENSITIVE_FILE_PATTERNS`, in `src/scaffold/shared/kit-setup.ts`:
 
 ```javascript
 const SENSITIVE_FILE_PATTERNS = [
@@ -121,11 +121,11 @@ Claude Code v2.1.187+ supports a `credentials` block (alongside `denyRead`) for 
 
 **Mode options:** File entries only support `mode: "deny"` (environment variables also accept `mode: "mask"` — substitutes a per-session sentinel so tools like `gh`/`npm` keep working — but mask is only honored in user/managed settings, not project-level `.claude/settings.json` or `.claude/settings.local.json`). We use `"deny"` here for clarity: the credential is not available, period.
 
-**Single source of truth:** Because `harness-assets/.claude/settings.json` is the asset read by both the dogfood regen script and `buildHarnessFileMap()` (which generates scaffolded projects), editing the asset once keeps both harness instances in sync automatically — the same single-source-of-truth pattern already applied to `SENSITIVE_FILE_PATTERNS` and the gitignore template.
+**Single source of truth:** Because `kit-assets/.claude/settings.json` is the asset read by both the dogfood regen script and `buildKitFileMap()` (which generates scaffolded projects), editing the asset once keeps both kit instances in sync automatically — the same single-source-of-truth pattern already applied to `SENSITIVE_FILE_PATTERNS` and the gitignore template.
 
 ### Codex: Shared SECRET_READ_PATTERNS Guard
 
-Codex lacks a native sandbox, so secret-read protection is enforced by a guard script hook (`codex-permission-guard.mjs`). To prevent the Claude and Codex secret-file lists from drifting independently, both harnesses derive their patterns from the same `SENSITIVE_FILE_PATTERNS` source via a helper function in `src/scaffold/shared/harness-setup.ts`, `buildCodexSecretFileTargetSource()`, which converts glob syntax (e.g., `**/.env`, `~/.aws/**`) to regex metacharacter-escaped fragments (e.g., `\.env`, `\.aws/`).
+Codex lacks a native sandbox, so secret-read protection is enforced by a guard script hook (`codex-permission-guard.mjs`). To prevent the Claude and Codex secret-file lists from drifting independently, both providers derive their patterns from the same `SENSITIVE_FILE_PATTERNS` source via a helper function in `src/scaffold/shared/kit-setup.ts`, `buildCodexSecretFileTargetSource()`, which converts glob syntax (e.g., `**/.env`, `~/.aws/**`) to regex metacharacter-escaped fragments (e.g., `\.env`, `\.aws/`).
 
 **Codex SECRET_READ_PATTERNS group** (in `.codex/scripts/codex-permission-guard.mjs` and its scaffold-template twin):
 
@@ -212,9 +212,9 @@ The helper creates `.agents/` on first write (via `mkdirSync(..., { recursive: t
 
 ### Single Source of Truth: SENSITIVE_FILE_PATTERNS
 
-To prevent the Claude and Codex secret-file lists from drifting, both are derived from `SENSITIVE_FILE_PATTERNS`, a TS-level array in `src/scaffold/shared/harness-setup.ts`. This is the single source of truth; changes to sensitive-path coverage must edit this one array. For Claude, the `denyRead` glob list is embedded directly in `harness-assets/.claude/settings.json` (the asset file read at build time). For Codex, `buildCodexSecretFileTargetSource()` automatically generates matching regex fragments, so both harnesses stay in sync when `SENSITIVE_FILE_PATTERNS` changes.
+To prevent the Claude and Codex secret-file lists from drifting, both are derived from `SENSITIVE_FILE_PATTERNS`, a TS-level array in `src/scaffold/shared/kit-setup.ts`. This is the single source of truth; changes to sensitive-path coverage must edit this one array. For Claude, the `denyRead` glob list is embedded directly in `kit-assets/.claude/settings.json` (the asset file read at build time). For Codex, `buildCodexSecretFileTargetSource()` automatically generates matching regex fragments, so both providers stay in sync when `SENSITIVE_FILE_PATTERNS` changes.
 
-**Why this matters:** If `.claude/settings.json` and `.codex/scripts/codex-permission-guard.mjs` were edited separately, they would inevitably drift over time — one would add `.pem` files and the other wouldn't, or one would forget `~/.aws/` — leaving blind spots in the less-frequently-reviewed harness.
+**Why this matters:** If `.claude/settings.json` and `.codex/scripts/codex-permission-guard.mjs` were edited separately, they would inevitably drift over time — one would add `.pem` files and the other wouldn't, or one would forget `~/.aws/` — leaving blind spots in the less-frequently-reviewed provider's files.
 
 ### Fail-Closed vs. Fail-Open
 
@@ -240,10 +240,10 @@ Rotation and retention are speculative requirements (not in the original plan) a
 
 ## Related Files
 
-- `harness-assets/.claude/settings.json` — Single source-of-truth asset (read by both dogfood regen and scaffolded projects via `readAsset()`)
-- `src/scaffold/shared/harness-setup.ts` — `SENSITIVE_FILE_PATTERNS` single source, `buildCodexSecretFileTargetSource()`, `readAsset()` asset loader
+- `kit-assets/.claude/settings.json` — Single source-of-truth asset (read by both dogfood regen and scaffolded projects via `readAsset()`)
+- `src/scaffold/shared/kit-setup.ts` — `SENSITIVE_FILE_PATTERNS` single source, `buildCodexSecretFileTargetSource()`, `readAsset()` asset loader
 - `src/scaffold/react-vite/templates/gitignore.ts` — `.gitignore` template (shared by react-vite and chrome-extension)
-- `.claude/settings.json` — Dogfood Claude harness config (regenerated via `regen-dogfood.ts` from `harness-assets/.claude/settings.json`)
+- `.claude/settings.json` — Dogfood Claude provider config (regenerated via `regen-dogfood.ts` from `kit-assets/.claude/settings.json`)
 - `.codex/scripts/codex-permission-guard.mjs` — Dogfood Codex guard (mirrors scaffold template, same pattern groups)
 - `scripts/audit-log.mjs` — Shared audit-log helper (imported by both Claude and Codex guard adapters)
 - `.claude/scripts/agent-guard.mjs` — Claude write-scope ACL guard (calls `appendAuditLog`)
