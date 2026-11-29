@@ -104,10 +104,8 @@ follow steps 1–5 verbatim.
 - **MySQL implementation.** The menu row is a `disabled: true` teaser. The Repository
   interface exists so MySQL is a later drop-in (a `src/repositories/mysql/` directory plus
   one changed line in `src/index.ts`).
-- **Refactoring `aiToProvider`.** It is already duplicated verbatim at
-  `src/scaffold/react-vite/templates/kit-setup.ts:427-431` and
-  `src/scaffold/kit-only/templates/generic-skeleton.ts:96-100`. A 4th/5th copy is
-  consistent with the codebase; do **not** hoist it in this feature.
+- **Reintroducing a provider choice:** plan 0021 removed `KitParams.provider` and
+  `aiToProvider`; adapters call `buildKitFileMap` directly.
 - **Hoisting `selectFromMenu`.** Three verbatim copies already exist (react-vite `:17-35`,
   chrome-extension `:14-32`, kit-only `:10-25`). The 4th is consistency, not debt.
 - **Multi-replica / concurrent-writer JSON store.** Single-process, one replica. This

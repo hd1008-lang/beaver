@@ -31,15 +31,15 @@ covering both halves — and nothing kit-shaped appears under `web/` or `server/
       HTTP contract is the only coupling**, plus the CORS + `VITE_API_URL` wiring rule.
 - [ ] Wire it into `getFullstackFileMap`'s final conditional spread (the `[]` placeholder left
       by Phase 07).
-- [ ] `src/options/kit-only/constants/index.ts:34` — add a `Fullstack` row to
+- [ ] `src/options/kit-only/constants/index.ts` — add a `Fullstack` row to
       `KIT_MENU_PROJECT_TYPE`.
-- [ ] `src/scaffold/kit-only/index.ts:13-17` — add the `Fullstack` case pointing at a new
+- [ ] `src/scaffold/kit-only/index.ts` — add the `Fullstack` case to `getFileMap`, pointing at a new
       `src/scaffold/kit-only/templates/fullstack-skeleton.ts`, modelled on
       `generic-skeleton.ts`. The skeleton `AGENTS.md` must include the Agent Routing table and
       the PARK RULE section.
 - [ ] Add the kit assertions to `test/fullstack-filemap.test.ts`: exactly **one**
       `AGENTS.md` in the map; **zero** paths matching
-      `^(web|server)/(AGENTS\.md|CLAUDE\.md|\.claude/|\.codex/|\.agents/|\.beaver/)`;
+      `^(web|server)/(AGENTS\.md|CLAUDE\.md|\.claude/|\.agents/|\.beaver/)`;
       kit files present at root only; `scripts/docker-entrypoint.sh` at root does not
       collide with the kit's own scripts (which live under `.beaver/scripts/`).
 
@@ -53,7 +53,7 @@ covering both halves — and nothing kit-shaped appears under `web/` or `server/
 - [ ] Repeat for a Go fullstack fixture (`testing: 'STANDARD'`, no test-writer expected) —
       `node .beaver/scripts/validate-structure.mjs` exits 0.
 - [ ] In both fixtures, confirm `WRITE_SCOPES` in the emitted guard lists `web/` and `server/`
-      for `dev`, and that `.codex/agents/dev.toml`'s `scopeList` matches.
+      for `dev`.
 - [ ] `npx tsx test/helpers/regen-dogfood.ts --check` reports 0 differing / 0 missing /
       0 orphaned.
 

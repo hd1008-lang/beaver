@@ -18,8 +18,6 @@ inside a real fixture, not by reading the render.
 - [ ] `src/scaffold/backend/templates/kit-setup.ts` — new file exporting
       `getBackendKitFileMap(cart: BackendCore): FileMap`, which calls
       `buildKitFileMap` with the Phase 01 `devWriteScope` / `testWriteScope` params.
-      Duplicate `aiToProvider` verbatim (5th copy — see `00-overview.md` non-goals; do not
-      hoist it).
 - [ ] Parameterise per language:
       | Param | Go | Node |
       |---|---|---|
@@ -34,17 +32,17 @@ inside a real fixture, not by reading the render.
 - [ ] Wire `getBackendKitFileMap` into `getBackendFileMap` behind
       `cart.ai !== 'NOT_USING'`, mirroring the conditional spread at
       `src/scaffold/react-vite/templates/fsd-layout.ts:31`.
-- [ ] `src/options/kit-only/constants/index.ts:34` — add a `Backend` row to
+- [ ] `src/options/kit-only/constants/index.ts` — add a `Backend` row to
       `KIT_MENU_PROJECT_TYPE` (the `beaver --ai` path).
-- [ ] `src/scaffold/kit-only/index.ts:13-17` — add the `Backend` case pointing at a new
+- [ ] `src/scaffold/kit-only/index.ts` — add the `Backend` case to `getFileMap`, pointing at a new
       `src/scaffold/kit-only/templates/backend-skeleton.ts`, modelled on
       `generic-skeleton.ts` (118 lines). The skeleton `AGENTS.md` **must** include the Agent
       Routing table and the PARK RULE section (they come from the shared asset — stubs are
       minimal only for conventions/stack detail).
 - [ ] `test/backend-filemap.test.ts` — path-list snapshots for all 8 renders
       (`{GO_FIBER, NODE_EXPRESS} × {auth on/off} × {testing on/off}`), plus **one**
-      full-content snapshot for a single combo (same discipline as
-      `test/filemap-snapshots.test.ts:36-40`). Invariants: no duplicate `relativePath`;
+      full-content snapshot for a single combo (same discipline as the
+      `testing: full content` test in `test/filemap-snapshots.test.ts`). Invariants: no duplicate `relativePath`;
       Go renders contain no `package.json`-shaped path; Node renders contain no `.go` path;
       `auth: 'NOT_USING'` renders mention `jwt`/`JWT` nowhere in any content.
 
@@ -57,10 +55,9 @@ inside a real fixture, not by reading the render.
       `node .beaver/scripts/validate-structure.mjs` — exit code 0, no
       "share the same primary owned directory" error. Repeat for a Node fixture with the same
       settings.
-- [ ] Inside the Go fixture, confirm `.claude/settings.json` / the emitted
-      `scripts/agent-guard-core.mjs` `WRITE_SCOPES` actually list `internal/`, `cmd/`,
-      `go.mod` for `dev`, and confirm `.codex/agents/dev.toml`'s `scopeList` shows the same
-      set (both consumers wired in Phase 01).
+- [ ] Inside the Go fixture, confirm the emitted
+      `scripts/agent-guard-core.mjs` `WRITE_SCOPES` actually lists `internal/`, `cmd/`,
+      `go.mod` for `dev` (wired in Phase 01).
 - [ ] Confirm the Go fixture emits **no** `test-writer` agent file and no test-writer entry in
       `WRITE_SCOPES`, even with `testing: 'STANDARD'`.
 - [ ] `npx tsx test/helpers/regen-dogfood.ts --check` reports 0 differing / 0 missing /
@@ -72,8 +69,8 @@ fixture with a red Go fixture is not "done" — it is the exact failure mode R1 
 ## Notes / risks
 
 - Carries **R1**. Go emits no test-writer *by design*: `validate-structure.mjs` derives an
-  agent's primary owned dir from `writeScope[0]` and requires uniqueness (see
-  `src/scaffold/shared/kit-setup.ts:137-147` and `backlog/0018`). A Go test-writer scoped
+  agent's primary owned dir from `writeScope[0]` and requires uniqueness (see the
+  comment on `TEST_WRITER_DEF` in `src/scaffold/shared/kit-setup.ts` and `backlog/0018`). A Go test-writer scoped
   `['internal/', …]` would collide with the Go `dev` scope. Node keeps its test-writer because
   `TEST_WRITER_DEF.writeScope[0]` is `'test/'`, which is uniquely owned.
 - If Phase 05 is parked, this phase is still completable on the Node branch — do the Node
