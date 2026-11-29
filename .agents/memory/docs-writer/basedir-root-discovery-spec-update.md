@@ -1,11 +1,11 @@
 ---
 name: basedir-root-discovery-spec-update
-description: 2026-07-11 update to ai-harness spec documenting {{baseDir}} token and root-discovery constraint
+description: 2026-07-11 update to beaver-kit spec documenting {{baseDir}} token and root-discovery constraint
 metadata:
   type: project
 ---
 
-**Spec updated**: `docs/features/ai-harness/ai-harness.spec.en.md` documented plan 0017 outcomes:
+**Spec updated**: `docs/features/beaver-kit/beaver-kit.spec.en.md` documented plan 0017 outcomes:
 
 1. **Root-discovery constraint** (new section) — why `.claude/`, `.codex/`, `.agents/`, `AGENTS.md`, `CLAUDE.md` must stay at root
    - Tool-level requirements, not configurable
@@ -18,12 +18,12 @@ metadata:
    - Scaffolded: `baseDir = ''` → `plans/`, `docs/`, etc. at root
    - `{{baseDir}}` is **selective** — only prefixes knowledge-base paths, never tool-discovery paths
 
-3. **Shared Harness Output table** updated to show:
+3. **Shared Kit Output table** updated to show:
    - `{{baseDir}}/plans/`, `{{baseDir}}/docs/`, etc. (paths that move)
    - Root-level `.agents/`, `AGENTS.md`, etc. (paths that stay fixed)
    - Folder layout row showing both beaver and scaffolded layouts
 
-4. **HarnessParams** section updated with `baseDir: string` field and rationale
+4. **KitParams** section updated with `baseDir: string` field and rationale
 
 5. **Key Decision 11** added: Knowledge-base paths are movable via {{baseDir}} token
    - Single codebase, many layouts — one rendering engine
