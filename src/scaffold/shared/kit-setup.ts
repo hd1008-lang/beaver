@@ -216,7 +216,7 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
   });
 
   // ── SHARED — docs and guard scripts, knowledge base, AGENTS.md, memory seeds ─
-  // Includes: docs tooling, agent-guard-core (imported by the Claude adapter),
+  // Includes: docs tooling, agent-guard-core and command-guard-core (imported by the Claude adapters),
   // docs-first-reminder.sh (settings.json references it), and the knowledge
   // base (plans/, backlog/, docs/).
   // All shared scripts live in top-level scripts/ — no .claude/ prefix.
@@ -254,6 +254,8 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
     },
     // audit-log.mjs is imported by the deny call sites.
     { relativePath: kb('scripts/audit-log.mjs'), content: readAsset('scripts/audit-log.mjs') },
+    // command-guard-core.mjs is imported by the command-guard adapter (Claude block below).
+    { relativePath: kb('scripts/command-guard-core.mjs'), content: readAsset('scripts/command-guard-core.mjs') },
     // ── Knowledge base ──────────────────────────────────────────────────────
     { relativePath: kb('plans/README.md'), content: interpolate(readAsset('plans/README.md'), { docsDir, scriptsDir }) },
     { relativePath: kb('backlog/README.md'), content: readAsset('backlog/README.md') },
@@ -290,8 +292,8 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
 
   // ── CLAUDE — CLAUDE.md and everything under .claude/ ────────────────────────
   // Includes: CLAUDE.md, .claude/settings.json, .claude/scripts/agent-guard.mjs
-  // (the Claude adapter — the only script that stays in .claude/scripts/),
-  // .claude/agents/*.md, .claude/skills/.
+  // and .claude/scripts/command-guard.mjs (the Claude adapters — the only
+  // scripts that stay in .claude/scripts/), .claude/agents/*.md, .claude/skills/.
   const testAuthorSkillRef = params.testing ? `, \`.claude/skills/${slug}-test-author\`` : '';
 
   const claudeFiles: FileMap = [
@@ -319,6 +321,12 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
     {
       relativePath: '.claude/scripts/agent-guard.mjs',
       content: interpolate(readAsset('.claude/scripts/agent-guard.mjs'), { scriptsDir }),
+    },
+    // Command-guard adapter (not yet registered in settings.json); same import
+    // layout as agent-guard, imports scripts/command-guard-core.mjs.
+    {
+      relativePath: '.claude/scripts/command-guard.mjs',
+      content: interpolate(readAsset('.claude/scripts/command-guard.mjs'), { scriptsDir }),
     },
     { relativePath: '.claude/agents/dev.md', content: params.devAgent },
     {

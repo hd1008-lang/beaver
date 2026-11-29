@@ -125,6 +125,19 @@ describe('scaffoldKitOnly rerun keeps agent memory indexes', () => {
     expect(read(dir, 'AGENTS.md')).toBe(rendered);
   });
 
+  it('rerun overwrites .claude/settings.json and leaves .claude/settings.local.json byte-identical', async () => {
+    const dir = newProject();
+    await scaffoldKitOnly(cartFor(dir));
+    const rendered = read(dir, '.claude/settings.json');
+    const local = '{\r\n  "permissions": { "allow": ["Bash(mine*)"] }\r\n}\r\n';
+    put(dir, '.claude/settings.local.json', local);
+    put(dir, '.claude/settings.json', '{ "permissions": { "deny": ["Bash(custom*)"] } }');
+    await scaffoldKitOnly(cartFor(dir));
+    expect(read(dir, '.claude/settings.json')).toBe(rendered);
+    expect(read(dir, '.claude/settings.json')).not.toContain('Bash(custom*)');
+    expect(readFileSync(join(dir, '.claude/settings.local.json')).equals(Buffer.from(local, 'utf-8'))).toBe(true);
+  });
+
   it('a per-entry file such as .agents/memory/dev/x.md is untouched', async () => {
     const dir = newProject();
     await scaffoldKitOnly(cartFor(dir));
