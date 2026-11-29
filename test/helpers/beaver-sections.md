@@ -10,7 +10,7 @@ This repo dogfoods the same Beaver Kit it scaffolds (see `.beaver/docs/features/
 - `npm run build` — Compile TypeScript and resolve path aliases (outputs to `dist/`)
 
 ### Plans & backlog
-- `node scripts/validate-plans.mjs` — Check plan/backlog consistency
+- `node .beaver/scripts/validate-plans.mjs` — Check plan/backlog consistency
 
 ## Architecture
 

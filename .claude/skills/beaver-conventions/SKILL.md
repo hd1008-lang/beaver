@@ -37,7 +37,7 @@ npx tsx -e "import { getKitFileMap } from '@src/scaffold/react-vite/templates/ki
 
 ```bash
 # Check plan/backlog health (phase table sync, backlog ID uniqueness, two-way links)
-node scripts/validate-plans.mjs
+node .beaver/scripts/validate-plans.mjs
 ```
 
 Run after updating any phase frontmatter or creating/closing backlog entries.
