@@ -1,16 +1,25 @@
 ---
 name: error-handling-seams
-description: Where beaver handles errors today — main() try/catch + per-scaffold try/catch + ScaffoldError; no process-level handlers. Guidance for global-catch / anti-hang requests.
-metadata:
-  type: project
+description: Global catch layer is done (handleFatal in src/index.ts); hangs never throw, so no catch helps and a prompt watchdog only masks the bug
+type: gotcha
+keywords: [error-handling, handlefatal, watchdog, hang, exitprompterror, sigint]
+updated: 2026-11-29
 ---
 
-Current error-handling seams (read before advising on global catch / watchdog):
-- src/index.ts: `main()` wraps `menu()` in try/catch (src/index.ts:72-79) and the `--ai` path in its own try/catch (src/index.ts:57-68). Both print `err.message` (red) and `process.exit(1)`. `main()` is called with NO `.catch()` (src/index.ts:82) — a rejection from the exit paths or anything outside the try blocks becomes an unhandledRejection.
-- src/scaffold/errors.ts: `ScaffoldError` (typed scaffold failure) + `isNodeError` guard.
-- Each scaffold orchestrator has its own try/catch that classifies ScaffoldError / NodeError / unknown, prints, and exits 1 (e.g. src/scaffold/kit-only/index.ts:47-59).
-- NO process-level handlers anywhere (no process.on uncaughtException/unhandledRejection/SIGINT in src/). Inquirer installs its own SIGINT → throws ExitPromptError on Ctrl+C, which currently bubbles to main()'s catch and prints an ugly message.
+Current seams:
+- `src/index.ts`: `handleFatal` is used by both try/catch blocks (`--ai` and menu), by
+  `main().catch`, and by the `unhandledRejection` / `uncaughtException` handlers.
+  `ExitPromptError` (Ctrl+C) exits 0 silently; everything else prints red and exits 1.
+- `src/scaffold/errors.ts`: `ScaffoldError` + `isNodeError`. The four orchestrators
+  (`react-vite`, `chrome-extension`, `backend`, `kit-only` under `src/scaffold/`) classify
+  ScaffoldError / Node error / unknown in their own try/catch.
+- No SIGINT handler, on purpose: it conflicts with Inquirer's Ctrl+C handling
+  (`.beaver/plans/.archive/global-error-catch/00-overview.md`, Non-goals).
 
-**Why it matters for anti-hang:** An infinite menu/prompt loop or a stuck `select` (the Windows arrow-key bug) never throws — it just awaits forever. No try/catch or process handler can catch a hang; only a watchdog timeout or a loop-iteration counter can. So a global catch layer addresses crashes/silent-exits, NOT hangs — these are two separate mechanisms.
+**Why:** a stuck `select` or an infinite prompt loop never throws, it awaits forever. No
+try/catch or process handler can catch it. Crash handling and anti-hang are separate mechanisms.
 
-**How to apply:** Recommend (a) a thin process-level handler block in src/index.ts for uncaughtException/unhandledRejection + graceful ExitPromptError handling, and (b) treat anti-hang separately — but flag that a watchdog on prompts is a symptom-masker for the real Windows TTY bug, not a fix. Keep both minimal; there is no central prompt wrapper today (selectFromMenu is duplicated — see [[menu-prompt-duplication]]), so a watchdog has no single chokepoint without first creating one.
+**How to apply:** treat anti-hang requests separately from catch-layer requests. A prompt
+watchdog masks the Windows TTY bug, it does not fix it, and it has no single chokepoint until
+the `selectFromMenu` copies are shared. Open work: `backlog/0009` (watchdog, dedup, Windows)
+and `backlog/0010` (missing error-handling spec). See [[menu-prompt-duplication]].

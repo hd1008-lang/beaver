@@ -1,12 +1,29 @@
 ---
 name: provider-root-discovery-constraint
-description: Why .claude/.codex/.agents/AGENTS.md/CLAUDE.md cannot move to a subdir like .beaver/ — tool auto-discovery is hardcoded to repo root
-metadata:
-  type: project
+description: Where kit files may live - tool-discovered paths stay at root, prose/script/ACL paths may move, scripts never go in .agents/
+type: decision
+keywords: [root-discovery, basedir, agents-dir, scripts, agent-guard, writescope]
+updated: 2026-11-29
 ---
 
-The 0017 ".beaver/ folder" idea can only move the *knowledge base* (plans/, docs/, backlog/, scripts/), never the provider config folders.
+The root-discovery constraint and the `baseDir` mechanism are in the beaver-kit spec
+("Root-Discovery Constraint", "Knowledge-Base Folder Structure"). Points the spec does not make:
 
-**Why:** Claude Code and Codex auto-discover their config at the REPO ROOT — `.claude/`, `.codex/`, `.agents/skills/`, `AGENTS.md` (Codex entry), `CLAUDE.md` (Claude entry). The beaver-kit spec even pins it: `.codex/hooks.json` discovery is `<repo>/.codex/hooks.json`, hooks use `$(git rev-parse --show-toplevel)` (spec ~line 196). Moving these into `.beaver/` makes the agents undiscoverable. The correct split is a hard technical constraint (tool discovery), NOT the "pattern vs project-state" story — that story leaks (`.agents/memory/` is project state yet stranded at root because it shares `.agents/` with skills; AGENTS.md is heavily project-specific yet pinned to root).
+- The line is tool discovery, NOT "pattern vs project state". That story leaks:
+  `.agents/memory/` is project state but sits at root because it shares `.agents/` with skills,
+  and `AGENTS.md` is heavily project-specific yet pinned to root.
+- Anything referenced only by prose, scripts or ACLs may move IF every reference and the
+  agent-guard writeScope move with it. `kb()` / `kbDir()` in `buildKitFileMap` do this for
+  `plans/`, `docs/`, `backlog/` and `scripts/`; the root-bound guard adapters import the shared
+  scripts through the `{{scriptsDir}}` token.
+- Kit scripts are split by ownership: shared in `<baseDir>/scripts/`, Codex-only in
+  `.codex/scripts/`, and only `agent-guard.mjs` in `.claude/scripts/`. `.agents/` holds memory
+  and Codex skill twins, never scripts. The shared adapters' core is
+  `scripts/agent-guard-core.mjs`.
 
-**How to apply:** If anyone proposes relocating provider folders, the line is: anything a TOOL auto-discovers stays at root; anything referenced only by prose/scripts/ACLs (plans, docs, backlog, scripts) may move IF every reference + the agent-guard writeScope ACL is updated. `buildKitFileMap` currently destructures `baseDir` (kit-setup.ts:155) but never applies it — the plumbing is inert. Promote this constraint into the beaver-kit spec via docs-writer if 0017 proceeds.
+**Why:** a moved discovery path makes the agents undiscoverable, and putting shared tooling in a
+provider folder ties the neutral validators to that provider.
+
+**How to apply:** when asked to relocate a folder, first ask whether a tool auto-discovers it.
+When asked where a kit script belongs, use the ownership split; do not propose `.agents/`.
+See [[kit-shared-seam]].
