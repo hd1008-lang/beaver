@@ -18,6 +18,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      - run: node scripts/validate-plans.mjs
-      - run: node scripts/validate-structure.mjs
-      - run: node scripts/lint-docs-frontmatter.mjs
+      - run: node .beaver/scripts/validate-plans.mjs
+      - run: node .beaver/scripts/validate-structure.mjs
+      - run: node .beaver/scripts/lint-docs-frontmatter.mjs

@@ -4,7 +4,6 @@
 
 - [backlog-first-touch-dev](backlog-first-touch-dev.md) — Planner cannot write .beaver/backlog/ (guard denies); put the verbatim entry in 00-overview and give dev a step to file it — `backlog, guard, first-touch, dev, follow-up`
 - [byte-identical-render-diff](byte-identical-render-diff.md) — When moving templates out of TS literals into kit-assets, diff BEFORE/AFTER renders of buildKitFileMap byte for byte — `render, diff, refactor, extraction, kit-assets, crlf, newline`
-- [ci-validator-paths-stale](ci-validator-paths-stale.md) — ci.yml still calls node scripts/*.mjs; scripts live in .beaver/scripts/, so do not cite CI as validator enforcement — `ci, github-actions, validator, scripts, verify`
 - [interpolate-token-atomicity](interpolate-token-atomicity.md) — interpolate() throws on leftover tokens in its OUTPUT; asset token changes and renderer changes must share one phase — `interpolate, token, kit-assets, renderer, phase-split, atomic`
 - [kit-change-plan-shape](kit-change-plan-shape.md) — Plans touching kit-assets/ or kit-setup.ts must end with regen-dogfood; spec/backlog handoff is a separate later phase — `kit-assets, kit-setup, regen, dogfood, golden-test, spec-handoff`
 - [park-rule-literal-duplication](park-rule-literal-duplication.md) — The "Park rule (anti-loop)" section is identical in every dev agent template; keep it as a literal copy, no shared helper — `park-rule, dev-agent, template, duplication, kit-only`

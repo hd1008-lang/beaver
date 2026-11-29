@@ -1,7 +1,7 @@
 ---
 id: "0023"
 title: "CI validator steps point at scripts/ that moved to .beaver/scripts/"
-status: open
+status: resolved
 source: plans/.archive/memory-per-file/00-overview.md
 severity: medium
 created: 2026-11-29
@@ -22,3 +22,7 @@ Out of scope for plan 0019 (memory-per-file); it touches CI config and the regen
 ## Suggested direction
 
 Point all three CI steps (and the `beaver-sections.md` command) at `.beaver/scripts/`, regen dogfood with `npx tsx test/helpers/regen-dogfood.ts`, confirm CI green.
+
+## Resolution
+
+Resolved 2026-11-29. The three validator steps in `.github/workflows/ci.yml` now run `node .beaver/scripts/validate-plans.mjs`, `node .beaver/scripts/validate-structure.mjs` and `node .beaver/scripts/lint-docs-frontmatter.mjs`; nothing else in the workflow changed. The `test/helpers/beaver-sections.md` command, the rendered `AGENTS.md` and the conventions skill were already fixed in f594fbd. The three commands pass locally from the repo root; NOT proven by a real GitHub Actions run, because nothing is pushed yet.

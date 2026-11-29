@@ -191,7 +191,7 @@ Park-triggered backlog entries (Phases 05 and 09) are described inside those pha
 | 03 | types-flows-dispatch | done | 10/10 | 2026-08-09 |
 | 04 | backend-node | done | 11/11 | 2026-11-29 |
 | 05 | backend-go | pending | 0/8 | 2026-08-09 |
-| 06 | backend-kit-adapter | pending | 0/8 | 2026-08-09 |
+| 06 | backend-kit-adapter | in-progress | 3/8 | 2026-11-29 |
 | 07 | fullstack-composition | pending | 0/9 | 2026-08-09 |
 | 08 | fullstack-kit-adapter | pending | 0/7 | 2026-08-09 |
 | 09 | ci-matrix | pending | 0/7 | 2026-08-09 |
