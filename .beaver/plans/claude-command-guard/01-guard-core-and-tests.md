@@ -1,7 +1,7 @@
 ---
 phase: 01
 title: Guard core, adapter and executable tests (not wired)
-status: pending
+status: done
 depends_on: []
 ---
 
@@ -13,15 +13,15 @@ Both guard assets exist and are fully tested, but nothing emits or registers the
 
 ## Steps
 
-- [ ] Read 00-overview D1-D6 and the old guard via `git show` (command in 00-overview). Report any old pattern that D2-D4 drop.
-- [ ] Create `kit-assets/scripts/command-guard-core.mjs` (D1-D5). Plain JS, no imports, no tokens; header comment states
+- [x] Read 00-overview D1-D6 and the old guard via `git show` (command in 00-overview). Report any old pattern that D2-D4 drop.
+- [x] Create `kit-assets/scripts/command-guard-core.mjs` (D1-D5). Plain JS, no imports, no tokens; header comment states
   "accident prevention, not a boundary" and the known misses.
-- [ ] Create `kit-assets/.claude/scripts/command-guard.mjs` (D6), importing core and audit-log dynamically from `../../{{scriptsDir}}/`.
-- [ ] Extend `test/helpers/prepare-guard-dir.ts` (return `commandGuardCore`, `commandGuard`) and
+- [x] Create `kit-assets/.claude/scripts/command-guard.mjs` (D6), importing core and audit-log dynamically from `../../{{scriptsDir}}/`.
+- [x] Extend `test/helpers/prepare-guard-dir.ts` (return `commandGuardCore`, `commandGuard`) and
   `test/helpers/run-hook.ts` (optional raw stdin string; also return stderr). Existing callers unchanged.
-- [ ] Create `test/command-guard-core.test.ts`, 13 `it`s (matrix below).
-- [ ] Create `test/command-guard.test.ts`, 12 `it`s (list below).
-- [ ] Measure: median of 20 adapter spawns (throwaway script in the scratchpad), record ms and node version in Notes.
+- [x] Create `test/command-guard-core.test.ts`, 13 `it`s (matrix below).
+- [x] Create `test/command-guard.test.ts`, 12 `it`s (list below).
+- [x] Measure: median of 20 adapter spawns (throwaway script in the scratchpad), record ms and node version in Notes.
 
 ### Core tests (13)
 
@@ -58,6 +58,19 @@ lands in the project root, none in cwd. 12 other `tool_name` (Read): exit 0, sil
 - Put test commands in test files, never on a command line.
 - A failing row is not a license to delete it: fix the parser, or report and park if it contradicts D2-D5.
 - Rollback: revert this phase; nothing consumes the new files.
-- Measured: (fill in)
+- Measured (node v22.20.0, Windows 10, 2026-11-29, after the review fixes): median of 20 adapter spawns 41.0 ms allow /
+  44.9 ms deny; bare `node -e 0` 33.7 ms, so the guard adds about 7-11 ms over node start. 30 hostile 100 KB shapes x 2
+  dialects (long word, `&&` chain, unterminated `$(`/quotes, `bash -ccc..!`, `time`/`env`/`nice`/`command` chains, heredocs,
+  PowerShell block comments and here-strings, comma lists, ...): worst single call 30 ms. Test 13 asserts each call < 300 ms.
+  The throwaway timing script had to live under `test/` (the write guard refuses the scratchpad) and was deleted.
+- Review fixes (same phase): one scanner finds the end of `$(..)` (heredoc and comment aware, no second analyser);
+  PowerShell `<# #>` comments; rg/grep filter-option values (`-g --glob --iglob --include --exclude --exclude-dir
+  --include-dir`) are not files; `env --help/--version` allow; PowerShell comma lists, `-Path:value` and `env:` drive reads by
+  Get-Content; no regex with quadratic backtracking (`clusterHas` loop), wrappers handled by a loop, not recursive slices.
+- Dropped by D2-D4 vs the old codex guard: substring matches anywhere in the text (`echo "git push"`, `git log --grep push`
+  were denied); any `.env*` substring (`.env.example`, `.env.development`); `credentials*`/`secrets*` anywhere (`src/credentials.ts`);
+  `.ssh`/`.aws` anywhere (now anchored at home); reader list of 8 grew to 25+; network egress deny (now native `ask` only);
+  the bare-`env` regex (now option/assignment/wrapper aware). Added: `git -C/-c/...` spellings, wrappers, nested shells.
+- Tests verified live: blanking one `GUARDED_GIT` and one `SECRET_GLOBS` entry failed tests 1, 3 and 5; restored.
 
 Commit (human): `feat(kit): add command-guard core and adapter with tests (unwired)`

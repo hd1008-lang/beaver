@@ -19,6 +19,8 @@ export interface GuardDir {
   agentGuardCore: string;
   agentGuard: string;
   auditLog: string;
+  commandGuardCore: string;
+  commandGuard: string;
 }
 
 export function prepareGuardDir(): GuardDir {
@@ -42,5 +44,11 @@ export function prepareGuardDir(): GuardDir {
   writeFileSync(auditLog, readAsset('scripts/audit-log.mjs'));
   writeFileSync(agentGuard, interpolate(readAsset('.claude/scripts/agent-guard.mjs'), { scriptsDir: 'scripts' }));
 
-  return { root, agentGuardCore, agentGuard, auditLog };
+  // command-guard: core is token-free; the adapter has the one {{scriptsDir}} token.
+  const commandGuardCore = join(root, 'scripts', 'command-guard-core.mjs');
+  const commandGuard = join(root, '.claude', 'scripts', 'command-guard.mjs');
+  writeFileSync(commandGuardCore, readAsset('scripts/command-guard-core.mjs'));
+  writeFileSync(commandGuard, interpolate(readAsset('.claude/scripts/command-guard.mjs'), { scriptsDir: 'scripts' }));
+
+  return { root, agentGuardCore, agentGuard, auditLog, commandGuardCore, commandGuard };
 }
