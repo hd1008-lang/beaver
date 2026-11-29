@@ -118,7 +118,6 @@ export const getReactViteKitFileMap = (cart: KitOnlyCore): FileMap =>
     projectName: cart.projectName,
     slug: slug(cart),
     productDescription: cart.productDescription,
-    provider: 'claude',
     baseDir,
     flowEnum: ['ui', 'data', 'infra', 'architecture', '_meta'],
     layerEnum: ['app', 'pages', 'features', 'entities', 'shared', '_cross'],

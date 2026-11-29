@@ -118,7 +118,6 @@ export const getChromeExtensionKitFileMap = (cart: KitOnlyCore): FileMap =>
     projectName: cart.projectName,
     slug: slug(cart),
     productDescription: cart.productDescription,
-    provider: 'claude',
     baseDir,
     flowEnum: ['ui', 'data', 'extension', 'infra', '_meta'],
     layerEnum: ['popup', 'components', 'hooks', 'lib', 'utils', '_cross'],

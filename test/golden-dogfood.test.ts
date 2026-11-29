@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildKitFileMap } from '@src/scaffold/shared/kit-setup';
 import { beaverParams, inRegenSet, regenFilesOnDisk, REPO_ROOT } from './helpers/beaver-params';
 
-// Golden dogfood-drift test: this repo's own scripts/, .claude/, .codex/,
+// Golden dogfood-drift test: this repo's own scripts/, .claude/,
 // AGENTS.md, plans/README.md and backlog/README.md must be byte-identical to
 // the rendered output of buildKitFileMap with beaver's own params.
 // Line endings are pinned to LF by .gitattributes, so no normalization here.

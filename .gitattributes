@@ -9,7 +9,6 @@ kit-assets/** text eol=lf
 # golden test spuriously, so pin LF for the whole asserted set.
 scripts/** text eol=lf
 .claude/** text eol=lf
-.codex/** text eol=lf
 AGENTS.md text eol=lf
 plans/README.md text eol=lf
 backlog/README.md text eol=lf

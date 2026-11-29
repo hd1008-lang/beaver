@@ -1,6 +1,6 @@
-// agent-guard-core.mjs — shared ACL logic for Claude and Codex guard adapters.
+// agent-guard-core.mjs — shared ACL logic for the guard adapter.
 // Pure logic only: no process.exit(), no process.stdout.write(), no fs side effects.
-// Both agent-guard.mjs (Claude adapter) and agent-guard-codex.mjs (Codex adapter) import from here.
+// agent-guard.mjs (the Claude adapter) imports from here.
 // Generated from the AGENTS registry at scaffold time — do not edit by hand.
 
 export const WRITE_SCOPES = {{writeScopesJson}};

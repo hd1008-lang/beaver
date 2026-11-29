@@ -3,9 +3,9 @@ import { FileMap } from '@src/scaffold/utils';
 
 // Project-type-agnostic pieces of the Beaver Kit (docs knowledge base, docs
 // tooling, settings, docs skill, docs-writer agent, memory seeds).
-// Canonical project content now lives in AGENTS.md (kit-assets/AGENTS.md) —
-// emitted for every provider mode. CLAUDE.md (claude/both modes only) is a thin
-// adapter asset (kit-assets/CLAUDE.md) importing it via `@AGENTS.md`.
+// Canonical project content lives in AGENTS.md (kit-assets/AGENTS.md).
+// CLAUDE.md is a thin adapter asset (kit-assets/CLAUDE.md) importing it via
+// `@AGENTS.md`.
 // Project-specific pieces (projectSections/extraRoutingRows body, conventions
 // skill, dev agent, test-writer) are rendered by each project type and passed
 // in via KitParams.
@@ -103,9 +103,6 @@ export interface KitParams {
   projectName: string;
   slug: string;
   productDescription: string;
-  /** Which provider(s) to emit. Callers map cart.ai → this field.
-   *  'claude' = .claude/ only; 'codex' = .codex/ only; 'both' = both providers. */
-  provider: 'claude' | 'codex' | 'both';
   /** Directory prefix for kit files, e.g. '.beaver' for beaver's dogfood, '' for scaffolded projects. Defaults to ''. */
   baseDir?: string;
   flowEnum: string[];
@@ -155,14 +152,11 @@ const TEST_WRITER_DEF: AgentDef = {
 // ---------------------------------------------------------------------------
 
 export const buildKitFileMap = (params: KitParams): FileMap => {
-  const { projectName, slug, flowEnum, layerEnum, provider, baseDir = '' } = params;
-
-  const wantClaude = provider === 'claude' || provider === 'both';
-  const wantCodex  = provider === 'codex'  || provider === 'both';
+  const { projectName, slug, flowEnum, layerEnum, baseDir = '' } = params;
 
   // Selective baseDir application: only knowledge-base paths (plans/, docs/,
   // backlog/, scripts/) move under baseDir (e.g. '.beaver' for this repo's own
-  // dogfood); tool-discovery paths (.claude/, .codex/, .agents/, AGENTS.md,
+  // dogfood); tool-discovery paths (.claude/, .agents/, AGENTS.md,
   // CLAUDE.md) always stay bare at root. Pre-computed *Dir tokens (rather than
   // interpolating a raw baseDir + hardcoded literal slash) avoid producing a
   // leading '/plans/' when baseDir is ''.
@@ -221,27 +215,11 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
     scriptsDir,
   });
 
-  // Provider-adapter notes: per-provider capability asymmetries are stated here
-  // (renderer layer), never baked into the AGENTS.md content layer (decision 3,
-  // plans/neutral-canonical-harness/00-overview.md).
-  const adapterNotesParts: string[] = [];
-  if (wantClaude) {
-    adapterNotesParts.push(
-      `**Claude Code**: entry point \`CLAUDE.md\` (thin \`@AGENTS.md\` adapter). Subagents: \`.claude/agents/*.md\`. Skills: \`.claude/skills/\`. Workspace config: \`.claude/settings.json\` (env vars, tool permissions — \`allow\`/\`ask\`/\`deny\` — and hooks). Write-scope enforcement: \`.claude/scripts/agent-guard.mjs\` (\`PreToolUse\` hook).`
-    );
-  }
-  if (wantCodex) {
-    adapterNotesParts.push(
-      `**Codex**: this file (AGENTS.md) is the entry point directly. Subagents: \`.codex/agents/*.toml\`. Skills (real files, not symlinks): \`.agents/skills/\`. Hook configuration: \`.codex/hooks.json\`; write-scope enforcement: \`.codex/scripts/agent-guard-codex.mjs\`. No \`permissions.ask\` tier — allow/deny only.`
-    );
-  }
-  const adapterNotes = adapterNotesParts.join('\n\n');
-
-  // ── SHARED — emitted for either claude, codex, or both ─────────────────────
-  // Includes: docs tooling, agent-guard-core (imported by both adapters),
-  // docs-first-reminder.sh (both hooks.json and settings.json reference it),
-  // and the knowledge base (plans/, backlog/, docs/).
-  // All shared scripts live in top-level scripts/ — provider-neutral, no .claude/ prefix.
+  // ── SHARED — docs and guard scripts, knowledge base, AGENTS.md, memory seeds ─
+  // Includes: docs tooling, agent-guard-core (imported by the Claude adapter),
+  // docs-first-reminder.sh (settings.json references it), and the knowledge
+  // base (plans/, backlog/, docs/).
+  // All shared scripts live in top-level scripts/ — no .claude/ prefix.
   const shared: FileMap = [
     {
       relativePath: kb('scripts/_docs-shared.mjs'),
@@ -268,13 +246,13 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
       relativePath: kb('scripts/docs-first-reminder.sh'),
       content: interpolate(readAsset('scripts/docs-first-reminder.sh'), { reminderTrigger: params.reminderTrigger }),
     },
-    // agent-guard-core.mjs is imported by both Claude and Codex adapters (via a
-    // relative path threaded with scriptsDir — see claudeOnly/codexOnly below).
+    // agent-guard-core.mjs is imported by the Claude adapter (via a relative
+    // path threaded with scriptsDir — see the Claude block below).
     {
       relativePath: kb('scripts/agent-guard-core.mjs'),
       content: interpolate(readAsset('scripts/agent-guard-core.mjs'), { writeScopesJson: scopesJson }),
     },
-    // audit-log.mjs is imported by all deny call sites across both providers (phase 05).
+    // audit-log.mjs is imported by the deny call sites.
     { relativePath: kb('scripts/audit-log.mjs'), content: readAsset('scripts/audit-log.mjs') },
     // ── Knowledge base ──────────────────────────────────────────────────────
     { relativePath: kb('plans/README.md'), content: interpolate(readAsset('plans/README.md'), { docsDir, scriptsDir }) },
@@ -289,11 +267,10 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
       }),
     },
     ...params.seedDocs.map((f) => ({ ...f, relativePath: kb(f.relativePath) })),
-    // AGENTS.md is the canonical project document — emitted for every provider
-    // mode (claude/codex/both). CLAUDE.md (claudeOnly, below) is a thin adapter
-    // importing it via `@AGENTS.md`. AGENTS.md itself is a tool-discovery path
-    // and always stays bare at root, even though it references baseDir-prefixed
-    // knowledge-base paths inside its body.
+    // AGENTS.md is the canonical project document. CLAUDE.md (below) is a thin
+    // adapter importing it via `@AGENTS.md`. AGENTS.md itself is a tool-discovery
+    // path and always stays bare at root, even though it references
+    // baseDir-prefixed knowledge-base paths inside its body.
     {
       relativePath: 'AGENTS.md',
       content: interpolate(readAsset('AGENTS.md'), {
@@ -301,25 +278,23 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
         productDescription: params.productDescription,
         projectSections: params.projectSections,
         extraRoutingRows: params.extraRoutingRows,
-        adapterNotes,
         ...kbDirTokens,
       }),
     },
-    // provider-neutral: emitted for claude, codex, and both. .agents/ is a
-    // tool-discovery path — always bare, never baseDir-prefixed.
+    // .agents/ is a tool-discovery path — always bare, never baseDir-prefixed.
     { relativePath: '.agents/memory/dev/MEMORY.md', content: memorySeed('dev') },
     { relativePath: '.agents/memory/docs-writer/MEMORY.md', content: memorySeed('docs-writer') },
     { relativePath: '.agents/memory/planner/MEMORY.md', content: memorySeed('planner') },
     { relativePath: '.agents/memory/advisor/MEMORY.md', content: memorySeed('advisor') },
   ];
 
-  // ── CLAUDE-ONLY — emitted only when provider includes claude ─────────────────
+  // ── CLAUDE — CLAUDE.md and everything under .claude/ ────────────────────────
   // Includes: CLAUDE.md, .claude/settings.json, .claude/scripts/agent-guard.mjs
   // (the Claude adapter — the only script that stays in .claude/scripts/),
   // .claude/agents/*.md, .claude/skills/.
   const testAuthorSkillRef = params.testing ? `, \`.claude/skills/${slug}-test-author\`` : '';
 
-  const claudeOnly: FileMap = wantClaude ? [
+  const claudeFiles: FileMap = [
     {
       relativePath: 'CLAUDE.md',
       content: interpolate(readAsset('CLAUDE.md'), {
@@ -330,7 +305,6 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
       }),
     },
     // Skills under .claude/skills/ — Claude loads them natively from here.
-    // (Codex twins live in .agents/skills/ under codexOnly.)
     { relativePath: `.claude/skills/${slug}-conventions/SKILL.md`, content: conventionsSkillContent },
     { relativePath: `.claude/skills/${slug}-docs/SKILL.md`, content: docsSkillContent },
     { relativePath: `.claude/skills/${slug}-memory-retro/SKILL.md`, content: memoryRetroSkillContent },
@@ -390,76 +364,16 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
         ...kbDirTokens,
       }),
     },
-  ] : [];
+  ];
 
-  // ── CODEX-ONLY — emitted only when provider includes codex ──────────────────
-  // Includes: .codex/hooks.json, .codex/agents/*.toml,
-  // .agents/skills/ twins (real files — no symlinks), and the Codex-specific
-  // hook scripts under .codex/scripts/ (hooks.json references them via git rev-parse).
-  // No .claude/ directory is created for codex-only projects.
-  const codexOnly: FileMap = wantCodex ? [
-    {
-      relativePath: '.codex/hooks.json',
-      content: interpolate(readAsset('.codex/hooks.json'), { scriptsDir }),
-    },
-    {
-      relativePath: '.codex/agents/dev.toml',
-      content: interpolate(readAsset('.codex/agents/dev.toml'), {
-        projectName,
-        slug,
-        productDescription: params.productDescription,
-        scopeList: agentDef('dev').writeScope.map(kb).join(', '),
-        ...kbDirTokens,
-      }),
-    },
-    {
-      relativePath: '.codex/agents/docs-writer.toml',
-      content: interpolate(readAsset('.codex/agents/docs-writer.toml'), { projectName, slug, ...kbDirTokens }),
-    },
-    {
-      relativePath: '.codex/agents/planner.toml',
-      content: interpolate(readAsset('.codex/agents/planner.toml'), { projectName, productDescription: params.productDescription, ...kbDirTokens }),
-    },
-    {
-      relativePath: '.codex/agents/advisor.toml',
-      content: interpolate(readAsset('.codex/agents/advisor.toml'), { projectName, slug, productDescription: params.productDescription, ...kbDirTokens }),
-    },
-    {
-      relativePath: '.codex/agents/scout.toml',
-      content: interpolate(readAsset('.codex/agents/scout.toml'), { projectName, slug, productDescription: params.productDescription, ...kbDirTokens }),
-    },
-    // Skills duplicated as real files (no symlinks — symlinks don't survive npm pack / CI).
-    // .agents/skills/ is a tool-discovery path — always bare, never baseDir-prefixed.
-    { relativePath: `.agents/skills/${slug}-conventions/SKILL.md`, content: conventionsSkillContent },
-    { relativePath: `.agents/skills/${slug}-docs/SKILL.md`, content: docsSkillContent },
-    { relativePath: `.agents/skills/${slug}-memory-retro/SKILL.md`, content: memoryRetroSkillContent },
-    // Codex hook scripts under .codex/scripts/ — hooks.json references them via git rev-parse.
-    // scriptsDir threads the relative import path to shared scripts/agent-guard-core.mjs
-    // and scripts/audit-log.mjs, which move under baseDir.
-    {
-      relativePath: '.codex/scripts/agent-guard-codex.mjs',
-      content: interpolate(readAsset('.codex/scripts/agent-guard-codex.mjs'), { scriptsDir }),
-    },
-    { relativePath: '.codex/scripts/codex-subagent-start.mjs', content: readAsset('.codex/scripts/codex-subagent-start.mjs') },
-    { relativePath: '.codex/scripts/codex-subagent-stop.mjs', content: readAsset('.codex/scripts/codex-subagent-stop.mjs') },
-    {
-      relativePath: '.codex/scripts/codex-permission-guard.mjs',
-      content: interpolate(readAsset('.codex/scripts/codex-permission-guard.mjs'), { scriptsDir }),
-    },
-  ] : [];
-
-  const files: FileMap = [...shared, ...claudeOnly, ...codexOnly];
+  const files: FileMap = [...shared, ...claudeFiles];
 
   if (params.testing) {
-    // test-writer is Claude-specific (agent .md file + memory seed + skill).
-    // Only emit if the Claude provider is included.
-    if (wantClaude) {
-      files.push(
-        { relativePath: '.claude/agents/test-writer.md', content: params.testing.testWriterAgent },
-        { relativePath: '.agents/memory/test-writer/MEMORY.md', content: memorySeed('test-writer') },
-        { relativePath: `.claude/skills/${slug}-test-author/SKILL.md`, content: params.testing.testAuthorSkill }
-      );
-    }
+    files.push(
+      { relativePath: '.claude/agents/test-writer.md', content: params.testing.testWriterAgent },
+      { relativePath: '.agents/memory/test-writer/MEMORY.md', content: memorySeed('test-writer') },
+      { relativePath: `.claude/skills/${slug}-test-author/SKILL.md`, content: params.testing.testAuthorSkill }
+    );
   }
 
   return files;

@@ -13,17 +13,17 @@ import { beaverParams } from './helpers/beaver-params';
 // with LF (as rendered) and with CRLF line endings (Windows checkouts,
 // core.autocrlf=true, per backlog/0012).
 //
-// Uses provider: 'both' WITHOUT `testing` — historically this avoided a
+// Uses the render WITHOUT `testing` — historically this avoided a
 // collision (backlog/0018) where the test-writer agent def shared 'src/' as
 // its first writeScope entry with 'dev', tripping validate-structure.mjs's
 // primary-owned-directory uniqueness check. backlog/0018 fixed this by
 // reordering TEST_WRITER_DEF.writeScope so 'test/' is first (src/scaffold/shared/kit-setup.ts).
-// See the `provider: 'both'` + `testing` enabled describe block below for the
-// regression test asserting that combination now passes too.
+// See the `testing` enabled describe block below for the regression test
+// asserting that combination now passes too.
 
 // baseDir: '' — this test validates the scaffolded-project layout (bare
 // scripts/ at root), not beaver's own .beaver/-prefixed dogfood render.
-const rendered: FileMap = buildKitFileMap({ ...beaverParams, provider: 'both', baseDir: '' });
+const rendered: FileMap = buildKitFileMap({ ...beaverParams, baseDir: '' });
 
 const tmpDirs: string[] = [];
 
@@ -84,7 +84,7 @@ describe('emitted validators self-test (CRLF .md fixtures, backlog/0012 regressi
   }
 });
 
-// backlog/0018 regression: provider: 'both' + testing enabled used to bake a
+// backlog/0018 regression: testing enabled used to bake a
 // test-writer writeScope starting with 'src/' (same primary dir as dev) into
 // the emitted scripts/validate-structure.mjs, making it fail against its own
 // render with "agents \"dev\" and \"test-writer\" share the same primary
@@ -92,10 +92,9 @@ describe('emitted validators self-test (CRLF .md fixtures, backlog/0012 regressi
 // (src/scaffold/shared/kit-setup.ts) so 'test/' is first. This describe
 // block is the regression coverage the LF/CRLF blocks above deliberately
 // avoided (see the file-level comment).
-describe('emitted validators self-test (provider: both + testing enabled, backlog/0018 regression)', () => {
+describe('emitted validators self-test (testing enabled, backlog/0018 regression)', () => {
   const renderedWithTesting: FileMap = buildKitFileMap({
     ...beaverParams,
-    provider: 'both',
     baseDir: '',
     testing: {
       testWriterAgent: `---

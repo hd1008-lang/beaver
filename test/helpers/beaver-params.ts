@@ -23,7 +23,6 @@ export const beaverParams: KitParams = {
   slug: 'beaver',
   // Clause form: assets interpolate it as "for {{projectName}}, {{productDescription}}."
   productDescription: 'an interactive CLI that scaffolds web projects',
-  provider: 'both',
   baseDir: '.beaver',
   // Recovered from the live rendered copies (scripts/_docs-shared.mjs:9-10).
   flowEnum: ['menu', 'scaffold', 'templates', 'infra', 'architecture', 'onboarding', '_meta'],
@@ -46,16 +45,15 @@ export const beaverParams: KitParams = {
 // Regeneration/golden file set (decided 2026-07-05, plans/assets-and-tests/00-overview.md;
 // CLAUDE.md added by plans/neutral-canonical-harness phase 03; .beaver/ prefix
 // added by plans/0017-beaver-folder-structure): everything kit-emitted
-// EXCEPT docs/** (real knowledge base) and .agents/** (live memory + skill
-// twins diverge by design). scripts/ is knowledge-base tooling and moves under
-// `.beaver/` (see baseDir in beaverParams below); .claude/ and .codex/ are
-// tool-discovery paths and stay bare at root.
+// EXCEPT docs/** (real knowledge base) and .agents/** (live memory diverges
+// by design). scripts/ is knowledge-base tooling and moves under
+// `.beaver/` (see baseDir in beaverParams below); .claude/ is a
+// tool-discovery path and stays bare at root.
 export const REGEN_PREFIXES = [
   '.beaver/scripts/',
   '.claude/scripts/',
   '.claude/agents/',
   '.claude/skills/',
-  '.codex/',
 ] as const;
 
 export const REGEN_FILES = [

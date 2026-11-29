@@ -167,5 +167,3 @@ After any non-trivial fix or new pattern: copy `.beaver/docs/_template.md`, fill
 ## Provider Adapters
 
 **Claude Code**: entry point `CLAUDE.md` (thin `@AGENTS.md` adapter). Subagents: `.claude/agents/*.md`. Skills: `.claude/skills/`. Workspace config: `.claude/settings.json` (env vars, tool permissions — `allow`/`ask`/`deny` — and hooks). Write-scope enforcement: `.claude/scripts/agent-guard.mjs` (`PreToolUse` hook).
-
-**Codex**: this file (AGENTS.md) is the entry point directly. Subagents: `.codex/agents/*.toml`. Skills (real files, not symlinks): `.agents/skills/`. Hook configuration: `.codex/hooks.json`; write-scope enforcement: `.codex/scripts/agent-guard-codex.mjs`. No `permissions.ask` tier — allow/deny only.

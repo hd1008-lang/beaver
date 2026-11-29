@@ -40,4 +40,4 @@ After any non-trivial fix or new pattern: copy `{{docsDir}}/_template.md`, fill 
 
 ## Provider Adapters
 
-{{adapterNotes}}
+**Claude Code**: entry point `CLAUDE.md` (thin `@AGENTS.md` adapter). Subagents: `.claude/agents/*.md`. Skills: `.claude/skills/`. Workspace config: `.claude/settings.json` (env vars, tool permissions — `allow`/`ask`/`deny` — and hooks). Write-scope enforcement: `.claude/scripts/agent-guard.mjs` (`PreToolUse` hook).

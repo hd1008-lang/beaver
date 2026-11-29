@@ -428,7 +428,6 @@ export const getKitFileMap = (cart: ReactViteCore): FileMap => {
     projectName: cart.projectName,
     slug: projectSlug(cart),
     productDescription: cart.productDescription,
-    provider: 'claude',
     baseDir,
     flowEnum: flowEnum(cart),
     layerEnum: layerEnum(cart),

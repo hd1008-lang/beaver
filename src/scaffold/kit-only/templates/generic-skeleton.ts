@@ -98,7 +98,6 @@ export const getGenericKitFileMap = (cart: KitOnlyCore): FileMap =>
     projectName: cart.projectName,
     slug: slug(cart),
     productDescription: cart.productDescription,
-    provider: 'claude',
     baseDir,
     flowEnum: ['ui', 'data', 'infra', '_meta'],
     layerEnum: ['src', '_cross'],
