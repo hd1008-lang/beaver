@@ -3,6 +3,11 @@ import path from 'path';
 
 export type FileMap = Array<{ relativePath: string; content: string }>;
 
+// Deliberately no dedupe/validation — duplicate-path detection belongs to the
+// tests, matching the existing invariant style at test/filemap-snapshots.test.ts:44-48.
+export const prefix = (dir: string, files: FileMap): FileMap =>
+  files.map((f) => ({ ...f, relativePath: `${dir}/${f.relativePath}` }));
+
 export const dirExists = async (dirPath: string): Promise<boolean> => {
   try {
     const stat = await fs.stat(dirPath);

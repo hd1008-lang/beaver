@@ -124,6 +124,13 @@ export interface HarnessParams {
   conventionsSkill: string;
   devAgent: string;
   seedDocs: FileMap;
+  // Note: agentTools() (below) derives the emitted tools: list from
+  // writeScope.length — passing an EMPTY override array silently makes the
+  // agent read-only. Callers must pass a non-empty array or omit the field.
+  /** Overrides the dev agent's writeScope for non-src/-shaped stacks (e.g. Go: internal/, cmd/). Defaults to the AGENTS registry. */
+  devWriteScope?: string[];
+  /** Overrides test-writer's writeScope. Only meaningful when `testing` is set. */
+  testWriteScope?: string[];
   testing?: {
     testWriterAgent: string;
     testAuthorSkill: string;
@@ -177,13 +184,23 @@ export const buildHarnessFileMap = (params: HarnessParams): FileMap => {
   const scriptsDir = kbDir('scripts');
   const kbDirTokens = { plansDir, docsDir, backlogDir, scriptsDir };
 
+  // Local registry: overrides dev's writeScope from params without mutating
+  // the module-level AGENTS constant (shared across every render). Same for
+  // test-writer, built from TEST_WRITER_DEF (kept out of AGENTS — optional).
+  const agents = AGENTS.map((a) =>
+    a.name === 'dev' && params.devWriteScope ? { ...a, writeScope: params.devWriteScope } : a
+  );
+  const testWriterDef = params.testWriteScope
+    ? { ...TEST_WRITER_DEF, writeScope: params.testWriteScope }
+    : TEST_WRITER_DEF;
+
   const agentDef = (name: string): AgentDef => {
-    const found = AGENTS.find((a) => a.name === name);
+    const found = agents.find((a) => a.name === name);
     if (!found) throw new Error(`Agent "${name}" not found in AGENTS registry`);
     return found;
   };
 
-  const allAgents = [...AGENTS, ...(params.testing ? [TEST_WRITER_DEF] : [])];
+  const allAgents = [...agents, ...(params.testing ? [testWriterDef] : [])];
   // ACL entries for knowledge-base paths move with baseDir too (e.g. planner's
   // 'plans/' -> '.beaver/plans/'); tool paths in writeScope (src/, test/, etc.)
   // are untouched by kb() since they don't match KB_ROOTS.

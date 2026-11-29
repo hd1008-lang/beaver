@@ -1,0 +1,295 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`docker filemap > GO_FIBER-backend: snapshot 1`] = `
+[
+  {
+    "content": "node_modules
+**/node_modules
+dist
+**/dist
+.git
+",
+    "relativePath": ".dockerignore",
+  },
+  {
+    "content": "*.sh text eol=lf
+",
+    "relativePath": ".gitattributes",
+  },
+  {
+    "content": "services:
+  app:
+    build:
+      context: .
+    ports:
+      - "\${APP_PORT:-8282}:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      HOST_UID: "\${HOST_UID:-1000}"
+      HOST_GID: "\${HOST_GID:-1000}"
+    env_file:
+      - ./.env
+    restart: unless-stopped
+",
+    "relativePath": "docker-compose.yml",
+  },
+  {
+    "content": "FROM golang:1.24-bookworm AS build
+WORKDIR /src
+COPY go.mod go.sum* ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -o /out/server ./cmd/server
+
+FROM alpine:3.20 AS runtime
+# alpine, not distroless/scratch — the entrypoint needs a shell plus cp/chown
+RUN apk add --no-cache ca-certificates
+WORKDIR /app
+ENV PORT=8080 DB_PATH=/app/data/db.json
+COPY --from=build /out/server /app/server
+COPY data /app/seed-data
+COPY scripts/docker-entrypoint.sh scripts/docker-entrypoint.sh
+RUN sed -i 's/\\r$//' scripts/docker-entrypoint.sh && chmod +x scripts/docker-entrypoint.sh
+EXPOSE 8080
+ENTRYPOINT ["scripts/docker-entrypoint.sh"]
+CMD ["/app/server"]
+",
+    "relativePath": "Dockerfile",
+  },
+  {
+    "content": "#!/bin/sh
+set -e
+mkdir -p /app/data
+if [ -d /app/seed-data ] && [ ! -f /app/data/db.json ]; then cp -a /app/seed-data/. /app/data/; fi
+chown -R "\${HOST_UID:-1000}:\${HOST_GID:-1000}" /app/data
+exec "$@"
+",
+    "relativePath": "scripts/docker-entrypoint.sh",
+  },
+]
+`;
+
+exports[`docker filemap > GO_FIBER-fullstack: snapshot 1`] = `
+[
+  {
+    "content": "node_modules
+**/node_modules
+dist
+**/dist
+.git
+",
+    "relativePath": ".dockerignore",
+  },
+  {
+    "content": "*.sh text eol=lf
+",
+    "relativePath": ".gitattributes",
+  },
+  {
+    "content": "services:
+  app:
+    build:
+      context: .
+    ports:
+      - "\${APP_PORT:-8282}:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      HOST_UID: "\${HOST_UID:-1000}"
+      HOST_GID: "\${HOST_GID:-1000}"
+    env_file:
+      - ./server/.env
+    restart: unless-stopped
+",
+    "relativePath": "docker-compose.yml",
+  },
+  {
+    "content": "FROM node:22-bookworm-slim AS web
+WORKDIR /app/web
+COPY web/package.json web/package-lock.json* ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+FROM golang:1.24-bookworm AS build
+WORKDIR /src
+COPY server/go.mod server/go.sum* ./
+RUN go mod download
+COPY server/ ./
+RUN CGO_ENABLED=0 go build -trimpath -o /out/server ./cmd/server
+
+FROM alpine:3.20 AS runtime
+# alpine, not distroless/scratch — the entrypoint needs a shell plus cp/chown
+RUN apk add --no-cache ca-certificates
+WORKDIR /app
+ENV PORT=8080 DB_PATH=/app/data/db.json STATIC_DIR=/app/web/dist
+COPY --from=build /out/server /app/server
+COPY --from=web  /app/web/dist /app/web/dist
+COPY data /app/seed-data
+COPY scripts/docker-entrypoint.sh scripts/docker-entrypoint.sh
+RUN sed -i 's/\\r$//' scripts/docker-entrypoint.sh && chmod +x scripts/docker-entrypoint.sh
+EXPOSE 8080
+ENTRYPOINT ["scripts/docker-entrypoint.sh"]
+CMD ["/app/server"]
+",
+    "relativePath": "Dockerfile",
+  },
+  {
+    "content": "#!/bin/sh
+set -e
+mkdir -p /app/data
+if [ -d /app/seed-data ] && [ ! -f /app/data/db.json ]; then cp -a /app/seed-data/. /app/data/; fi
+chown -R "\${HOST_UID:-1000}:\${HOST_GID:-1000}" /app/data
+exec "$@"
+",
+    "relativePath": "scripts/docker-entrypoint.sh",
+  },
+]
+`;
+
+exports[`docker filemap > NODE_EXPRESS-backend: snapshot 1`] = `
+[
+  {
+    "content": "node_modules
+**/node_modules
+dist
+**/dist
+.git
+",
+    "relativePath": ".dockerignore",
+  },
+  {
+    "content": "*.sh text eol=lf
+",
+    "relativePath": ".gitattributes",
+  },
+  {
+    "content": "services:
+  app:
+    build:
+      context: .
+    ports:
+      - "\${APP_PORT:-8282}:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      HOST_UID: "\${HOST_UID:-1000}"
+      HOST_GID: "\${HOST_GID:-1000}"
+    env_file:
+      - ./.env
+    restart: unless-stopped
+",
+    "relativePath": "docker-compose.yml",
+  },
+  {
+    "content": "FROM node:22-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:22-bookworm-slim AS runtime
+WORKDIR /app
+COPY package.json package-lock.json* ./
+RUN npm ci --omit=dev
+COPY --from=build /app/dist dist
+ENV PORT=3000 DB_PATH=/app/data/db.json NODE_ENV=production
+COPY data /app/seed-data
+COPY scripts/docker-entrypoint.sh scripts/docker-entrypoint.sh
+RUN sed -i 's/\\r$//' scripts/docker-entrypoint.sh && chmod +x scripts/docker-entrypoint.sh
+EXPOSE 3000
+ENTRYPOINT ["scripts/docker-entrypoint.sh"]
+CMD ["node", "dist/index.js"]
+",
+    "relativePath": "Dockerfile",
+  },
+  {
+    "content": "#!/bin/sh
+set -e
+mkdir -p /app/data
+if [ -d /app/seed-data ] && [ ! -f /app/data/db.json ]; then cp -a /app/seed-data/. /app/data/; fi
+chown -R "\${HOST_UID:-1000}:\${HOST_GID:-1000}" /app/data
+exec "$@"
+",
+    "relativePath": "scripts/docker-entrypoint.sh",
+  },
+]
+`;
+
+exports[`docker filemap > NODE_EXPRESS-fullstack: snapshot 1`] = `
+[
+  {
+    "content": "node_modules
+**/node_modules
+dist
+**/dist
+.git
+",
+    "relativePath": ".dockerignore",
+  },
+  {
+    "content": "*.sh text eol=lf
+",
+    "relativePath": ".gitattributes",
+  },
+  {
+    "content": "services:
+  app:
+    build:
+      context: .
+    ports:
+      - "\${APP_PORT:-8282}:3000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      HOST_UID: "\${HOST_UID:-1000}"
+      HOST_GID: "\${HOST_GID:-1000}"
+    env_file:
+      - ./server/.env
+    restart: unless-stopped
+",
+    "relativePath": "docker-compose.yml",
+  },
+  {
+    "content": "FROM node:22-bookworm-slim AS build
+WORKDIR /app
+COPY package.json package-lock.json* ./
+COPY web/package.json web/package.json
+COPY server/package.json server/package.json
+RUN npm ci
+COPY web/ web/
+COPY server/ server/
+RUN npm run build -w web
+RUN npm run build -w server
+
+FROM node:22-bookworm-slim AS runtime
+WORKDIR /app
+COPY package.json package-lock.json* ./
+COPY server/package.json server/package.json
+RUN npm ci --omit=dev -w server
+COPY --from=build /app/server/dist server/dist
+COPY --from=build /app/web/dist web/dist
+ENV PORT=3000 DB_PATH=/app/data/db.json STATIC_DIR=/app/web/dist NODE_ENV=production
+COPY data /app/seed-data
+COPY scripts/docker-entrypoint.sh scripts/docker-entrypoint.sh
+RUN sed -i 's/\\r$//' scripts/docker-entrypoint.sh && chmod +x scripts/docker-entrypoint.sh
+EXPOSE 3000
+ENTRYPOINT ["scripts/docker-entrypoint.sh"]
+CMD ["node", "server/dist/index.js"]
+",
+    "relativePath": "Dockerfile",
+  },
+  {
+    "content": "#!/bin/sh
+set -e
+mkdir -p /app/data
+if [ -d /app/seed-data ] && [ ! -f /app/data/db.json ]; then cp -a /app/seed-data/. /app/data/; fi
+chown -R "\${HOST_UID:-1000}:\${HOST_GID:-1000}" /app/data
+exec "$@"
+",
+    "relativePath": "scripts/docker-entrypoint.sh",
+  },
+]
+`;

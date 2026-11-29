@@ -33,6 +33,12 @@ export const menu = async () => {
     } else if (answer === MENU_OPTIONS_LEVEL_1.ChromeExtension.value) {
         const { flowChromeExtension } = await import("@src/options/chrome-extension");
         await flowChromeExtension(cart);
+    } else if (answer === MENU_OPTIONS_LEVEL_1.BackendApi.value) {
+        const { flowBackend } = await import("@src/options/backend");
+        await flowBackend(cart);
+    } else if (answer === MENU_OPTIONS_LEVEL_1.Fullstack.value) {
+        const { flowFullstack } = await import("@src/options/fullstack");
+        await flowFullstack(cart);
     } else if (answer === MENU_OPTIONS_LEVEL_1.HarnessOnly.value) {
         const { flowHarnessOnly } = await import("@src/options/harness-only");
         await flowHarnessOnly();

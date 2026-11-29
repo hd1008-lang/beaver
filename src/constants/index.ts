@@ -17,6 +17,18 @@ export const MENU_OPTIONS_LEVEL_1 = {
         description: 'React 19 + Vite (Manifest v3)',
         disabled: false
     },
+    BackendApi: {
+        display: 'Backend API',
+        value: 'BACKEND_API',
+        description: 'Go + Fiber or Node + Express API',
+        disabled: false
+    },
+    Fullstack: {
+        display: 'Fullstack',
+        value: 'FULLSTACK',
+        description: 'React + Vite frontend + Backend API + Docker',
+        disabled: false
+    },
     Nuxt: {
         display: 'Nuxt',
         value: 'NUXT',
