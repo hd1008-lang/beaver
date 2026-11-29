@@ -5,7 +5,7 @@ type: gotcha
 keywords: [kitparams, buildkitfilemap, flowenum, seeddocs, render]
 updated: 2026-11-29
 ---
-`KitParams` (`src/scaffold/shared/kit-setup.ts`) required fields: `projectName`, `slug`, `productDescription`, `provider`, `flowEnum`, `layerEnum`, `reminderTrigger`, `projectSections`, `extraRoutingRows`, `conventionsSkill`, `devAgent`, `seedDocs`. `baseDir` is optional and defaults to `''`.
+`KitParams` (`src/scaffold/shared/kit-setup.ts`) required fields: `projectName`, `slug`, `productDescription`, `flowEnum`, `layerEnum`, `reminderTrigger`, `projectSections`, `extraRoutingRows`, `conventionsSkill`, `devAgent`, `seedDocs`. `baseDir` is optional and defaults to `''`.
 
 - `flowEnum` / `layerEnum` must be `string[]` (they are `.join()`ed). A plain string fails silently at render time with `TypeError: .join is not a function`.
 - `seedDocs` must be an array (`...params.seedDocs` throws `not iterable` otherwise); `[]` is fine.

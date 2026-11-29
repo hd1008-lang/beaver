@@ -15,7 +15,7 @@ disabled rows, which `selectFromMenu` drops). `backlog/0009` (open) lists only t
 Prompt order differs too:
 - The other four flows: ONE `input` (project name), then selects.
 - `flowKitOnly`: TWO consecutive `input`s (target directory with default "." and async
-  validate, then project name), then selects (project type, AI), then an `input`.
+  validate, then project name), then one `select` (project type), then an `input` (description).
 
 **Why:** a Windows report (arrow keys dead at the kit-only "Project type" `select`) points at
 the input -> input -> select transition, since react-vite selects work. Nothing in `src/` touches

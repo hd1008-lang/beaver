@@ -1,8 +1,8 @@
 ---
 name: kit-shared-seam
-description: New kit targets or providers plug into buildKitFileMap; do not fork it, add a cart field, or extract it to a package prematurely
+description: New kit targets plug into buildKitFileMap; do not fork it, add a provider axis, or extract it to a package prematurely
 type: decision
-keywords: [kit, buildkitfilemap, kitparams, provider, ai-enum, seam]
+keywords: [kit, buildkitfilemap, kitparams, ai-enum, seam]
 updated: 2026-11-29
 ---
 
@@ -12,15 +12,16 @@ The kit has one seam between shared and per-type code: `buildKitFileMap(params: 
 `src/scaffold/kit-only/templates/`. Each passes in its project sections, conventions skill and
 dev agent.
 
-Provider choice rides the existing `ai` enum (`REACT_MENU_AI`, `CHROME_MENU_AI`,
-`BACKEND_MENU_AI`, `KIT_MENU_AI`); it is not a separate cart field. Single-select, matching
-every other option; multi-select was rejected.
-- react-vite and chrome-extension layouts skip the kit when `cart.ai === 'NOT_USING'`;
-  `KIT_MENU_AI` has no such value.
-- `aiToProvider` is copied in all five callers and maps anything other than `CODEX` / `BOTH`
-  to `claude`.
-- `buildKitFileMap` buckets files into shared / claudeOnly / codexOnly. `agent-guard-core.mjs`
-  is shared: both adapters import it, so never gate it per provider.
+The kit is Claude-only: one unconditional file list, plus the test-writer files when
+`params.testing` is set. Whether a kit is wanted rides the existing `ai` enum
+(`REACT_MENU_AI`, `CHROME_MENU_AI`, `BACKEND_MENU_AI`: `NOT_USING` or `CLAUDE`).
+- react-vite and chrome-extension layouts skip the kit when `cart.ai === 'NOT_USING'`.
+- Fullstack reuses `BACKEND_MENU_AI`. Nothing under `src/scaffold/backend/` calls
+  `buildKitFileMap` yet.
+- kit-only has no `ai` field and no AI question; it always emits the kit.
+- `agent-guard-core.mjs` stays a separate file from the adapter `agent-guard.mjs`:
+  `test/agent-guard-core.test.ts` imports it directly, and a pre-3.0.0 project may still hold
+  old guard scripts that import it. Do not merge the two.
 
 **Why:** forking the builder or duplicating the choice axis makes copies drift.
 
