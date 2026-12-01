@@ -42,8 +42,8 @@ export const getNodeFileMap = (cart: BackendCore): FileMap => {
   const files: FileMap = [
     { relativePath: 'package.json', content: backendPackageJsonTemplate(cart) },
     { relativePath: 'tsconfig.json', content: backendTsconfigTemplate() },
-    { relativePath: '.env.example', content: envExampleTemplate(hasAuth) },
-    { relativePath: '.gitignore', content: backendGitignoreTemplate(hasAuth) },
+    { relativePath: '.env.example', content: envExampleTemplate(hasAuth, cart.language) },
+    { relativePath: '.gitignore', content: backendGitignoreTemplate(hasAuth, cart.language) },
 
     { relativePath: 'src/index.ts', content: indexTsTemplate(hasAuth) },
     { relativePath: 'src/app.ts', content: appTsTemplate(hasAuth) },

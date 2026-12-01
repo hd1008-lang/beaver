@@ -8,6 +8,14 @@ import { ScaffoldError, isNodeError } from '@src/scaffold/errors';
 import { getDockerFileMap } from '@src/scaffold/shared/docker';
 import { getBackendFileMap } from './templates/backend-map';
 import { backendReadmeTemplate } from './templates/readme';
+import { backendNextSteps, NextStepTone } from './templates/next-steps';
+
+const NEXT_STEP_STYLE: Record<NextStepTone, (text: string) => string> = {
+  blank: (text) => text,
+  heading: chalk.whiteBright,
+  command: chalk.cyan,
+  hint: chalk.gray,
+};
 
 // Cloned from src/scaffold/react-vite/index.ts:11-67 — same spinner / dirExists
 // guard / write-loop / best-effort-cleanup-on-error shape.
@@ -44,20 +52,9 @@ export const scaffoldBackend = async (cart: Cart): Promise<void> => {
       text: chalk.green(`Project ${chalk.bold(projectName)} created successfully!`),
     });
 
-    console.log('');
-    console.log(chalk.whiteBright('Next steps:'));
-    console.log(chalk.cyan(`  cd ${projectName}`));
-    console.log(chalk.cyan('  cp .env.example .env'));
-    if (cart.auth === 'JWT') {
-      console.log(chalk.cyan('  # set JWT_SECRET in .env (32+ random characters, see README)'));
+    for (const { tone, text } of backendNextSteps(cart)) {
+      console.log(NEXT_STEP_STYLE[tone](text));
     }
-    console.log(chalk.cyan('  npm install'));
-    console.log(chalk.cyan('  npm run dev'));
-    console.log('');
-    console.log(chalk.gray('  Or with Docker (compose reads .env):'));
-    console.log(chalk.gray('    cp .env.example .env   # skip if already done'));
-    console.log(chalk.gray('    docker compose up --build'));
-    console.log('');
   } catch (err) {
     spinner.error({ text: chalk.red('Scaffolding failed.') });
 

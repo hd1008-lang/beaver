@@ -2,6 +2,7 @@ import { BackendCore } from '@src/types';
 import { FileMap } from '@src/scaffold/utils';
 import { ScaffoldError } from '@src/scaffold/errors';
 import { getNodeFileMap } from './node-layout';
+import { getGoFileMap } from './go-layout';
 import { getBackendKitFileMap } from './kit-setup';
 
 // Single entry point shared by the standalone Backend API project type and,
@@ -16,7 +17,7 @@ export const getBackendFileMap = (cart: BackendCore): FileMap => {
         ? [...getNodeFileMap(cart), ...getBackendKitFileMap(cart)]
         : getNodeFileMap(cart);
     case 'GO_FIBER':
-      throw new ScaffoldError('Go + Fiber backend scaffolding is not implemented yet (Phase 05).');
+      return getGoFileMap(cart);
     default: {
       const exhaustiveCheck: never = cart.language;
       throw new ScaffoldError(`Unknown backend language: ${exhaustiveCheck}`);

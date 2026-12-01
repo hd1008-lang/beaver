@@ -106,6 +106,11 @@ describe('docker filemap', () => {
       });
 
       if (language === 'GO_FIBER') {
+        // The go.mod directive (1.26.0) must never exceed this image's Go version.
+        it(`${name}: Go build stage is golang:1.27-bookworm`, () => {
+          expect(dockerfile?.content).toContain('FROM golang:1.27-bookworm AS build');
+        });
+
         it(`${name}: Go runtime stage is alpine:3.20`, () => {
           expect(dockerfile?.content).toContain('FROM alpine:3.20 AS runtime');
           expect(dockerfile?.content).not.toMatch(/^FROM\s+(scratch|.*distroless)/im);

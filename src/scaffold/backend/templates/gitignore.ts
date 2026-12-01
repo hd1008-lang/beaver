@@ -1,14 +1,38 @@
+import { BackendCore } from '@src/types';
+
 // The .env exclusion is unconditional (mirrors the rationale at
 // src/scaffold/react-vite/templates/gitignore.ts, security-hardening spec). The
 // users file (password hashes) exists only with auth, so its line is cart-driven.
-// `*.tmp` covers the JSON store's atomic-write temp files (<file>.<pid>.tmp).
-export const backendGitignoreTemplate = (hasAuth: boolean): string =>
-  `# Dependencies
+// `*.tmp` covers the JSON store's atomic-write temp files (Node: <file>.<pid>.tmp,
+// Go: os.CreateTemp name ending .tmp).
+// Go binaries are ignored with ANCHORED patterns: a bare `server` would also ignore
+// the cmd/server/ source directory.
+export const backendGitignoreTemplate = (hasAuth: boolean, language: BackendCore['language']): string => {
+  const buildSection =
+    language === 'GO_FIBER'
+      ? `# Build output
+/server
+/server.exe
+/bin/
+`
+      : `# Dependencies
 node_modules/
 
 # Build output
 dist/
+`;
 
+  const logs =
+    language === 'GO_FIBER'
+      ? `# Logs
+*.log
+`
+      : `# Logs
+*.log
+npm-debug.log*
+`;
+
+  return `${buildSection}
 # Environment variables
 .env
 .env.local
@@ -26,10 +50,8 @@ ${hasAuth ? 'data/users.json\n' : ''}
 .idea
 .DS_Store
 
-# Logs
-*.log
-npm-debug.log*
-
+${logs}
 # Guard-script audit log (local-only noise, not team-shared)
 .agents/audit.log
 `;
+};

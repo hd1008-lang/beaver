@@ -56,7 +56,7 @@ RUN npm run build
   const staticEnv = isFullstack ? ' STATIC_DIR=/app/web/dist' : '';
   const webCopy = isFullstack ? `COPY --from=web  /app/web/dist /app/web/dist\n` : '';
 
-  return `${webStage}FROM golang:1.24-bookworm AS build
+  return `${webStage}FROM golang:1.27-bookworm AS build
 WORKDIR /src
 COPY ${goModPaths} ./
 RUN go mod download

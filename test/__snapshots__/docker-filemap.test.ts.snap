@@ -40,7 +40,7 @@ data/users.json
     "relativePath": "docker-compose.yml",
   },
   {
-    "content": "FROM golang:1.24-bookworm AS build
+    "content": "FROM golang:1.27-bookworm AS build
 WORKDIR /src
 COPY go.mod go.sum* ./
 RUN go mod download
@@ -122,7 +122,7 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 COPY web/ ./
 RUN npm run build
 
-FROM golang:1.24-bookworm AS build
+FROM golang:1.27-bookworm AS build
 WORKDIR /src
 COPY server/go.mod server/go.sum* ./
 RUN go mod download

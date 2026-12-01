@@ -2,7 +2,7 @@ export const BACKEND_MENU_LANGUAGE = {
   go: {
     display: 'Go + Fiber',
     value: 'GO_FIBER',
-    description: 'Go + Fiber v2',
+    description: 'Go + Fiber v3',
     disabled: false,
   },
   node: {

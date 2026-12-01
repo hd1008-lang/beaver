@@ -143,12 +143,13 @@ this silently; (c) a distroless/scratch base has no shell, so the entrypoint can
 that is why the Go image uses `alpine:3.20`. All three are exactly the kind of "obvious
 improvement" a later contributor will want to revert.
 
-**R4 — major-version drift.** Fiber v2→v3 and Express 4→5 are source-incompatible.
-Templates are plain strings, so a wrong pin generates a project that does not compile, and
-only the weekly CI catches it. Mitigations are already baked into the design: the static
-fallback is written with `app.use()` **without a path** (works on Express 4 *and* 5 —
-Express 5's path-to-regexp v8 rejects a bare `'*'`), Go takes cors/logger/recover from
-inside the fiber module (no independent pins), and testify/uuid are dropped entirely.
+**R4 — major-version drift.** Express 4→5 is source-incompatible, and Go is on Fiber v3 by
+decision of 2026-11-29 (v2's `go.mod` is deprecated in favour of v3), so the drift risk on the Go side
+is v3 minor API changes. Templates are plain strings, so a wrong pin generates a project that does not
+compile, and only the weekly CI catches it. Mitigations are already baked into the design: the static
+fallback is written with `app.use()` **without a path** (works on Express 4 *and* 5 — Express 5's
+path-to-regexp v8 rejects a bare `'*'`), Go takes cors/logger/recover/static from inside the fiber module
+(no independent pins), and testify/uuid are dropped entirely.
 
 ## Phase dependency shape (for parking)
 
@@ -169,7 +170,7 @@ inside the fiber module (no independent pins), and testify/uuid are dropped enti
 ## First-touch dev tasks (planner cannot write `backlog/`)
 
 The planner agent's guard hard-blocks writes to `.beaver/backlog/`. Before this plan is
-archived, `dev` must file this entry (next free id at time of writing: **0021**):
+archived, `dev` must file this entry (look up the next free id in `.beaver/backlog/`; the MySQL entry already exists as `backlog/0021`):
 
 > `backlog/00NN-mysql-repository-adapter.md` — `status: open`, `severity: low`,
 > `source: plans/backend-fullstack/00-overview.md`.
@@ -190,7 +191,7 @@ Park-triggered backlog entries (Phases 05 and 09) are described inside those pha
 | 02 | prefix-and-docker | done | 8/8 | 2026-08-09 |
 | 03 | types-flows-dispatch | done | 10/10 | 2026-08-09 |
 | 04 | backend-node | done | 11/11 | 2026-11-29 |
-| 05 | backend-go | pending | 0/8 | 2026-08-09 |
+| 05 | backend-go | done | 20/20 | 2026-12-02 |
 | 06 | backend-kit-adapter | in-progress | 3/8 | 2026-11-29 |
 | 07 | fullstack-composition | pending | 0/9 | 2026-08-09 |
 | 08 | fullstack-kit-adapter | pending | 0/7 | 2026-08-09 |
