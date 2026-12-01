@@ -53,7 +53,7 @@ export const BACKEND_MENU_TESTING = {
   standard: {
     display: 'Standard',
     value: 'STANDARD',
-    description: 'Unit + API testing setup',
+    description: 'Unit + API testing setup (requires Node >= 22.12)',
     disabled: false,
   },
 } as const;

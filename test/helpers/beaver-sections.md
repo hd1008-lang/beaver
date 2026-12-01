@@ -85,7 +85,7 @@ src/scaffold/
 |---|---|
 | react | 19.1.0 |
 | react-dom | 19.1.0 |
-| vite | 6.4.3 |
+| vite | 6.4.6 |
 | @vitejs/plugin-react | 4.4.1 |
 | typescript | 5.8.3 |
 | @types/react | 19.1.1 |

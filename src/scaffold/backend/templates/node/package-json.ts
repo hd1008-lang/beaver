@@ -23,7 +23,7 @@ export const backendPackageJsonTemplate = (cart: BackendCore): string => {
   };
 
   if (hasTesting) {
-    devDependencies['vitest'] = '3.2.4';
+    devDependencies['vitest'] = '5.1.2';
     devDependencies['supertest'] = '7.2.2';
     devDependencies['@types/supertest'] = '7.2.1';
   }
@@ -46,6 +46,8 @@ export const backendPackageJsonTemplate = (cart: BackendCore): string => {
       name: cart.projectName.toLowerCase().replace(/^[._-]+/, '') || 'app',
       private: true,
       version: '0.0.0',
+      // vitest 5 requires this Node range and its install crashes on Node 20 (backlog 0022).
+      ...(hasTesting ? { engines: { node: '^22.12.0 || ^24.0.0 || >=26.0.0' } } : {}),
       scripts,
       dependencies,
       devDependencies,

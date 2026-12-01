@@ -13,6 +13,8 @@ dist/
 .env
 .env.local
 .env.*.local
+.env.production
+.env.staging
 !.env.example
 
 # Local data (JSON store temp files${hasAuth ? ', users file with password hashes' : ''})

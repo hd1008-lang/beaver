@@ -24,6 +24,8 @@ dist/
 .env
 .env.local
 .env.*.local
+.env.production
+.env.staging
 !.env.example
 
 # Local data (JSON store temp files, users file with password hashes)
@@ -845,6 +847,8 @@ dist/
 .env
 .env.local
 .env.*.local
+.env.production
+.env.staging
 !.env.example
 
 # Local data (JSON store temp files, users file with password hashes)
@@ -871,6 +875,9 @@ npm-debug.log*
   "name": "my-api",
   "private": true,
   "version": "0.0.0",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
@@ -889,7 +896,7 @@ npm-debug.log*
     "@types/node": "22.20.1",
     "@types/express": "5.0.6",
     "@types/cors": "2.8.19",
-    "vitest": "3.2.4",
+    "vitest": "5.1.2",
     "supertest": "7.2.2",
     "@types/supertest": "7.2.1"
   }
@@ -2063,6 +2070,8 @@ dist/
 .env
 .env.local
 .env.*.local
+.env.production
+.env.staging
 !.env.example
 
 # Local data (JSON store temp files)
@@ -2644,6 +2653,8 @@ dist/
 .env
 .env.local
 .env.*.local
+.env.production
+.env.staging
 !.env.example
 
 # Local data (JSON store temp files)
@@ -2669,6 +2680,9 @@ npm-debug.log*
   "name": "my-api",
   "private": true,
   "version": "0.0.0",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
@@ -2687,7 +2701,7 @@ npm-debug.log*
     "@types/node": "22.20.1",
     "@types/express": "5.0.6",
     "@types/cors": "2.8.19",
-    "vitest": "3.2.4",
+    "vitest": "5.1.2",
     "supertest": "7.2.2",
     "@types/supertest": "7.2.1"
   }

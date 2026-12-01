@@ -1,7 +1,7 @@
 ---
 id: "0022"
 title: "vitest 3.2.4 pin flagged critical by npm audit (GHSA-5xrq-8626-4rwp) — affects both FE and backend templates"
-status: open
+status: resolved
 source: plans/backend-fullstack/04-backend-node.md
 severity: low
 created: 2026-08-09
@@ -60,3 +60,18 @@ GHSA-5xrq-8626-4rwp) in both `src/scaffold/react-vite/templates/package-json.ts`
 (`npx tsx test/helpers/regen-dogfood.ts`). Practical risk today is low (no generated
 script starts the Vitest UI server), so this can ride with Phase 10 rather than being
 treated as urgent. After the bump, rerun `npm audit` in a react-vite and a backend fixture.
+
+## Resolution
+
+Resolved 2026-12-01. Pins bumped in the react-vite, backend Node and chrome-extension templates, the menu labels, the kit-setup text, `README.md` and `test/helpers/beaver-sections.md` (AGENTS.md regenerated with `regen-dogfood.ts`): `vitest` and `@vitest/coverage-v8` 3.2.4 -> 5.1.2, `vite` 6.4.3 -> 6.4.6 (stays on 6.x), `@playwright/test` 1.52.0 -> 1.55.1.
+
+Measurements (2026-12-01):
+- vitest 3.2.7 still leaves 2 critical (`tinypool`) + 1 moderate in a backend project, so it does not fix this entry.
+- vitest 4.1.12 crashes npm 10 (`edgesOut`).
+- vitest 5.1.2 gives 0 findings on Node 22 / npm 10.9.3, but its install crashes on Node 20.20.2 / npm 10.8.2. Its engines are `^22.12.0 || ^24.0.0 || >=26.0.0`, so a generated `package.json` now carries that `engines.node` only when Vitest is selected (react-vite `VITEST`, backend `STANDARD`), and both menu descriptions and the README say "requires Node >= 22.12". beaver itself stays on Node >= 20; `weekly-scaffold.yml` uses Node 22 because its fixture selects Vitest (`ci.yml` stays on 20).
+- vite 6.4.6 and playwright 1.55.1 clear their high findings.
+- No vitest.config/setup/API change was needed; `npm run test:run` and `npm run coverage` pass in FSD and BPR projects and the backend `test:run` passes.
+
+Plan note: `.beaver/plans/backend-fullstack/10-docs-and-versions.md` still lists vitest 3.2.4 in its table; phase 10 must use 5.1.2.
+
+Still open elsewhere (not part of this entry): a react-vite project with TanStack Router reports 4 high findings from `zod` < 4.6.6 via `@tanstack/router-vite-plugin` (dev-only; `npm audit --omit=dev` is clean).

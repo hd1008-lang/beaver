@@ -22,7 +22,7 @@ export const packageJsonTemplate = (cart: ReactViteCore): string => {
     '@types/react-dom': '19.1.1',
     '@vitejs/plugin-react': '4.4.1',
     typescript: '5.8.3',
-    vite: '6.4.3',
+    vite: '6.4.6',
   };
 
   if (cart.router === 'TANSTACK_ROUTER') {
@@ -47,15 +47,15 @@ export const packageJsonTemplate = (cart: ReactViteCore): string => {
   }
 
   if (cart.testing === 'VITEST') {
-    devDeps['vitest'] = '3.2.4';
-    devDeps['@vitest/coverage-v8'] = '3.2.4';
+    devDeps['vitest'] = '5.1.2';
+    devDeps['@vitest/coverage-v8'] = '5.1.2';
     devDeps['@testing-library/react'] = '16.3.0';
     devDeps['@testing-library/jest-dom'] = '6.6.3';
     devDeps['jsdom'] = '26.1.0';
   }
 
   if (cart.testing === 'PLAYWRIGHT') {
-    devDeps['@playwright/test'] = '1.52.0';
+    devDeps['@playwright/test'] = '1.55.1';
   }
 
   const scripts: Record<string, string> = {
@@ -96,6 +96,8 @@ export const packageJsonTemplate = (cart: ReactViteCore): string => {
       private: true,
       version: '0.0.0',
       type: 'module',
+      // vitest 5 requires this Node range and its install crashes on Node 20 (backlog 0022).
+      ...(cart.testing === 'VITEST' ? { engines: { node: '^22.12.0 || ^24.0.0 || >=26.0.0' } } : {}),
       scripts,
       dependencies: deps,
       devDependencies: devDeps,

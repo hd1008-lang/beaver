@@ -1,7 +1,7 @@
 ---
 id: "0026"
 title: "Generated .gitignore does not ignore .env.production and .env.staging"
-status: open
+status: resolved
 source: plans/.archive/claude-command-guard/04-docs-and-close.md
 severity: low
 created: 2026-11-29
@@ -27,3 +27,7 @@ Out of scope for plan 0022 (no template change there); it changes emitted files 
 ## Suggested direction
 
 Decide whether to add `.env.production` and `.env.staging` to both templates (conditional on nothing, like the existing lines), update snapshots, and say in the security-hardening spec which env files are ignored vs readable. The decision is the user's, since some teams commit `.env.production` for public build-time values.
+
+## Resolution
+
+Resolved 2026-12-01 by the user's decision: `.env.production` and `.env.staging` are now ignored, unconditionally, right after `.env.*.local` (before `!.env.example`) in `src/scaffold/react-vite/templates/gitignore.ts` (also used by the chrome-extension layout) and `src/scaffold/backend/templates/gitignore.ts`. `.env.development` and `.env.test` stay un-ignored on purpose. Teams that commit `.env.production` for public build-time values must use `git add -f`. The kit-only backend skeleton emits no `.gitignore` (only lists it in the dev write scope) and `shared/docker.ts` already excludes `.env.*` from images, so nothing else needed changing. The repo's own `.gitignore` has the same two lines plus `!.env.example`, added by the main session with the user's approval (it is outside dev's write scope).

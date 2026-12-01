@@ -2781,7 +2781,7 @@ a test backend
 - Node 22, TypeScript 5.8.3, Express 5.2.1 (CommonJS output, run in dev with tsx 4.23.11)
 - JSON file store (\`data/db.json\`) behind a \`NoteRepository\` interface
 - Hand-rolled HS256 JWT + scrypt password hashing on \`node:crypto\` (\`src/auth/jwt.ts\`)
-- Vitest 3.2.4 + supertest 7.2.2
+- Vitest 5.1.2 + supertest 7.2.2
 
 Entry point: \`src/index.ts\` (loads config, builds repositories, calls \`createApp\`, listens). Reference implementation: \`src/routes/notes.ts\` — consult it before adding routes. Verify actual file names with \`ls\` before writing paths.
 

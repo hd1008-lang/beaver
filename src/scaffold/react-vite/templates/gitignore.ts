@@ -25,6 +25,8 @@ dist-ssr/
 .env
 .env.local
 .env.*.local
+.env.production
+.env.staging
 !.env.example
 
 # Guard-script audit log (local-only noise, not team-shared)

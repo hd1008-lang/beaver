@@ -7,7 +7,7 @@ status: active
 lang: en
 related: [features/beaver-kit/beaver-kit.spec.en.md]
 keywords: [securityhardening, denyread, credentialspatterns, networkegress, auditlog, gitignore, envfiles, knownlimits, commandguard, checkcommand, guardedgit, onfailure]
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # Security Hardening — Feature Spec
@@ -301,7 +301,9 @@ The sensitive-file list and the command rules are written in one asset, `kit-ass
 
 ### Gitignore: Shared Template, Scope
 
-The react-vite and chrome-extension scaffolds use the same `gitignoreTemplate()` from `src/scaffold/react-vite/templates/gitignore.ts`, so `.env` and audit-log exclusions apply to both. The backend scaffold has its own template, `src/scaffold/backend/templates/gitignore.ts`. It always excludes `.env`, `.env.local`, `.env.*.local` and `*.tmp` (not `.env.production` or `.env.staging`, see backlog/0026), and with JWT also `data/users.json` (password hashes).
+The react-vite and chrome-extension scaffolds use the same `gitignoreTemplate()` from `src/scaffold/react-vite/templates/gitignore.ts`, so `.env` and audit-log exclusions apply to both. The backend scaffold has its own template, `src/scaffold/backend/templates/gitignore.ts`. It always excludes `.env`, `.env.local`, `.env.*.local`, `.env.production`, `.env.staging` and `*.tmp`, and with JWT also `data/users.json` (password hashes).
+
+Both templates ignore `.env`, `.env.local`, `.env.*.local`, `.env.production` and `.env.staging`, and keep `.env.example` committable. `.env.development` and `.env.test` are not ignored, matching the files Layer 1 leaves readable. A team that commits `.env.production` for public build-time values needs `git add -f`.
 
 Backend Docker: `src/scaffold/shared/docker.ts` emits a `.dockerignore` that keeps `.env*` (but not `.env.example`), `data/users.json` and `*.tmp` out of the image. The generated backend config rejects a missing, empty or under-32-character `JWT_SECRET`, and `.env.example` ships it empty. Docker builds have not been run.
 

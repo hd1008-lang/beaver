@@ -48,14 +48,36 @@ const unitHomeTestTemplate = (cart: ReactViteCore): string => {
       ? `import { HomePage } from '@/pages/home';`
       : `import Home from '@/pages/Home';`;
   const component = cart.layout === 'FSD' ? 'HomePage' : 'Home';
-  return `import { render } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+  const hasQuery = cart.query === 'TANSTACK_QUERY';
+  const imports = hasQuery
+    ? `import { render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';`
+    : `import { render } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';`;
+  // The home page fetches a demo post; stub fetch so the test never hits the network.
+  const setup = hasQuery
+    ? `  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ id: 1, title: 'title', body: 'body' })))));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+`
+    : '';
+  const element = hasQuery
+    ? `<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <${component} />
+      </QueryClientProvider>`
+    : `<${component} />`;
+  return `${imports}
 ${importLine}
 
 // Paired contract: test/specs/unit/pages/home.spec.md
 describe('${component}', () => {
-  it('renders without crashing', () => {
-    const { container } = render(<${component} />);
+${setup}  it('renders without crashing', () => {
+    const { container } = render(${element});
     expect(container.firstChild).not.toBeNull();
   });
 });

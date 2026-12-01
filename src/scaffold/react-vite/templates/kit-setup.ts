@@ -59,8 +59,8 @@ const projectSectionsTemplate = (cart: ReactViteCore): string => {
     hasQuery ? 'TanStack Query v5.74.4' : null,
     cart.css === 'TAILWIND' ? 'Tailwind CSS v4.1.3' : null,
     cart.linter === 'BIOME' ? 'Biome v1.9.4' : cart.linter === 'ESLINT' ? 'ESLint v9' : null,
-    hasVitest ? 'Vitest v3.2.4 + Testing Library' : null,
-    hasPlaywright ? 'Playwright v1.52.0' : null,
+    hasVitest ? 'Vitest v5.1.2 + Testing Library' : null,
+    hasPlaywright ? 'Playwright v1.55.1' : null,
   ].filter(Boolean);
 
   const commands = [

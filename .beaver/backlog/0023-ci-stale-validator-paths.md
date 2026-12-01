@@ -25,4 +25,4 @@ Point all three CI steps (and the `beaver-sections.md` command) at `.beaver/scri
 
 ## Resolution
 
-Resolved 2026-11-29. The three validator steps in `.github/workflows/ci.yml` now run `node .beaver/scripts/validate-plans.mjs`, `node .beaver/scripts/validate-structure.mjs` and `node .beaver/scripts/lint-docs-frontmatter.mjs`; nothing else in the workflow changed. The `test/helpers/beaver-sections.md` command, the rendered `AGENTS.md` and the conventions skill were already fixed in f594fbd. The three commands pass locally from the repo root; NOT proven by a real GitHub Actions run, because nothing is pushed yet.
+Resolved 2026-11-29. The three validator steps in `.github/workflows/ci.yml` now run `node .beaver/scripts/validate-plans.mjs`, `node .beaver/scripts/validate-structure.mjs` and `node .beaver/scripts/lint-docs-frontmatter.mjs`; nothing else in the workflow changed. The `test/helpers/beaver-sections.md` command, the rendered `AGENTS.md` and the conventions skill were already fixed in f594fbd. The three commands pass locally from the repo root; proven by GitHub Actions CI run 46277525452 on commit 0850a25 (success).

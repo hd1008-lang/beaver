@@ -115,6 +115,16 @@ describe('backend filemap (Node + Express)', () => {
         expect(paths).not.toContain('data/db.json');
       });
 
+      it(testing === 'STANDARD' ? 'sets the Vitest Node engines range' : 'emits no engines', () => {
+        const pkg = JSON.parse(contentOf(files, 'package.json'));
+        if (testing === 'STANDARD') {
+          expect(pkg.engines).toEqual({ node: '^22.12.0 || ^24.0.0 || >=26.0.0' });
+          expect(pkg.devDependencies.vitest).toBe('5.1.2');
+        } else {
+          expect(pkg.engines).toBeUndefined();
+        }
+      });
+
       if (testing === 'NOT_USING') {
         it('emits no testing files or dependencies', () => {
           expect(paths.filter((p) => p.startsWith('test/') || p === 'vitest.config.ts')).toEqual([]);
@@ -141,6 +151,10 @@ describe('backend filemap (Node + Express)', () => {
       const withoutAuth = contentOf(sortedMap('NOT_USING', 'NOT_USING'), '.gitignore').split('\n');
       for (const lines of [withAuth, withoutAuth]) {
         expect(lines).toEqual(expect.arrayContaining(['.env', '!.env.example', '*.tmp']));
+        expect(lines).toEqual(expect.arrayContaining(['.env.production', '.env.staging']));
+        expect(lines.indexOf('.env.staging')).toBeLessThan(lines.indexOf('!.env.example'));
+        expect(lines).not.toContain('.env.development');
+        expect(lines).not.toContain('.env.test');
       }
       expect(withAuth).toContain('data/users.json');
       expect(withoutAuth).not.toContain('data/users.json');

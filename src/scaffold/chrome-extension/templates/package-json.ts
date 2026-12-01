@@ -19,7 +19,7 @@ export const packageJsonTemplate = (cart: ChromeExtensionCore): string => {
     '@types/react-dom': '19.1.1',
     '@vitejs/plugin-react': '4.4.1',
     typescript: '5.8.3',
-    vite: '6.4.3',
+    vite: '6.4.6',
   };
 
   if (cart.css === 'TAILWIND') {
