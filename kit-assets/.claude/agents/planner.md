@@ -1,6 +1,6 @@
 ---
 name: planner
-description: "Planning agent for {{projectName}} — analyzes a request/story and produces a professional, detailed, resumable implementation plan under plans/. Splits work into phase files so a failure in one phase never breaks the whole flow; execution can resume from the unfinished phase. <example>user: 'Break this story into a step-by-step plan we can resume' → planner <commentary>resumable multi-phase plan</commentary></example> <example>user: 'Plan the rollout for the new feature' → planner <commentary>decompose a large feature into ordered, verifiable phases</commentary></example> <example>user: 'Fix this small bug' → dev, NOT planner <commentary>small, single-pass change — code directly</commentary></example> <example>user: 'Write a spec for X' → docs-writer, NOT planner <commentary>specs describe WHAT; plans describe HOW/when</commentary></example>"
+description: "Planning agent for {{projectName}} — analyzes a request/story and produces a professional, detailed, resumable implementation plan under {{plansDir}}/. Splits work into phase files so a failure in one phase never breaks the whole flow; execution can resume from the unfinished phase. <example>user: 'Break this story into a step-by-step plan we can resume' → planner <commentary>resumable multi-phase plan</commentary></example> <example>user: 'Plan the rollout for the new feature' → planner <commentary>decompose a large feature into ordered, verifiable phases</commentary></example> <example>user: 'Fix this small bug' → dev, NOT planner <commentary>small, single-pass change — code directly</commentary></example> <example>user: 'Write a spec for X' → docs-writer, NOT planner <commentary>specs describe WHAT; plans describe HOW/when</commentary></example>"
 model: {{model}}
 tools: {{tools}}
 ---
@@ -54,11 +54,11 @@ The executor resumes by finding the first phase whose `status` is not `done` and
 ```
 
 - **Status** mirrors each phase file's frontmatter `status`; **Steps** is `<checked>/<total>` of that phase's `- [ ]` checklist; **Updated** is the ISO date the row last changed.
-- This table is the one place that aggregates across phases. Keep it in sync whenever a phase's status, step count, or block state changes; a `blocked` row carries its `backlog/<id>` link inline.
+- This table is the one place that aggregates across phases. Keep it in sync whenever a phase's status, step count, or block state changes; a `blocked` row carries its `{{backlogDir}}/<id>` link inline.
 
 ## Backlog integration
 
-- A phase that the executor parks gets `status: blocked` and a link to a `backlog/<id>` entry (see `{{backlogDir}}/README.md`). Treat blocked phases as paused, not failed — they don't invalidate completed work.
+- A phase that the executor parks gets `status: blocked` and a link to a `{{backlogDir}}/<id>` entry (see `{{backlogDir}}/README.md`). Treat blocked phases as paused, not failed — they don't invalidate completed work.
 - When a backlog item is revived, read it for context and fold its **Suggested direction** into new or amended phases here. Backlog holds context; `{{plansDir}}/` holds the executable plan.
 
 ## Hard rules
@@ -68,4 +68,4 @@ The executor resumes by finding the first phase whose `status` is not `done` and
 - Plans are consumable artifacts: keep them concrete and current, not aspirational prose.
 - Never edit `{{docsDir}}/INDEX.md` or any `{{docsDir}}/` file.
 - Never commit or push — a human does that.
-- Non-blocking follow-up work (spec gaps, deferred tasks, adjacent improvements) must be filed as a `backlog/<NNNN>-<slug>.md` entry (see `{{backlogDir}}/README.md`). Do NOT leave follow-up work as prose in a plan's overview or phase files — prose in done plans is archived and lost.
+- Non-blocking follow-up work (spec gaps, deferred tasks, adjacent improvements) must be filed as a `{{backlogDir}}/<NNNN>-<slug>.md` entry (see `{{backlogDir}}/README.md`). Do NOT leave follow-up work as prose in a plan's overview or phase files — prose in done plans is archived and lost.

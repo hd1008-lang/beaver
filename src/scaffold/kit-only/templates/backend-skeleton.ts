@@ -12,6 +12,7 @@ import { backendSlug } from '@src/scaffold/backend/templates/kit-setup';
 const baseDir = '.beaver';
 const docsDir = `${baseDir}/docs`;
 const scriptsDir = `${baseDir}/scripts`;
+const backlogDir = `${baseDir}/backlog`;
 
 // Same exclusions as the scaffolded Node backend: no `scripts/` (kb() would map it
 // to the guard's own directory), no `.env`, no `data/`.
@@ -83,7 +84,7 @@ You are the implementation agent for ${cart.projectName}.
 
 ## Park rule (anti-loop)
 
-If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`backlog/<id>\` entry per \`backlog/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
+If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`${backlogDir}/<id>\` entry per \`${backlogDir}/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
 
 ## Hard rules
 

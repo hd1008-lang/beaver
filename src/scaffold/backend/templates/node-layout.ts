@@ -87,7 +87,7 @@ export const getNodeFileMap = (cart: BackendCore): FileMap => {
       { relativePath: 'test/tsconfig.json', content: testTsconfigTemplate() },
       { relativePath: 'test/api/health.test.ts', content: healthTestTemplate(hasAuth) },
       { relativePath: 'test/api/notes.test.ts', content: notesTestTemplate(hasAuth) },
-      { relativePath: 'test/specs/api/notes.spec.md', content: notesSpecMdTemplate(hasAuth) }
+      { relativePath: 'test/specs/api/notes.spec.md', content: notesSpecMdTemplate(hasAuth, cart.ai !== 'NOT_USING') }
     );
     if (hasAuth) {
       files.push({ relativePath: 'test/api/auth.test.ts', content: authTestTemplate() });

@@ -1,7 +1,7 @@
 ---
 id: "0027"
 title: "Kit assets and older adapters use bare scripts/, docs/, backlog/ paths but scaffolds emit under .beaver/"
-status: open
+status: resolved
 source: plans/backend-fullstack/06-backend-kit-adapter.md
 severity: medium
 created: 2026-11-29
@@ -43,3 +43,13 @@ Out of scope for phase 06 (backend adapter only, `kit-assets/` is off limits the
 ## Suggested direction
 
 Pass `scriptsDir` to `skills/docs/SKILL.md` and `docs/README.md` in `buildKitFileMap` (and add `{{scriptsDir}}` in those assets; per the `kit-asset-tokens-need-interpolate-param` memory entry, any new token needs the interpolate param). For `docs/INDEX.md` and the script header comments either interpolate too (`build-docs-index.mjs` already goes through no interpolate call, so add one) or reword them path-neutrally (for example "run the build-docs-index script"). Do the same with `{{docsDir}}` / `{{backlogDir}}` for the docs skill, the Park rule (one shared copy, then reuse it in all dev agents), the adapters and skeletons listed above. Then regen dogfood, update snapshots, and add a test asserting no emitted file contains `node scripts/` or a bare `docs/` / `backlog/` path when `baseDir` is `.beaver`.
+
+## Resolution (2026-11-29)
+
+Every knowledge-base path in kit text now goes through the existing `docsDir`, `plansDir`, `backlogDir` and `scriptsDir` tokens (`kbDirTokens` in `buildKitFileMap`), so it is correct for any `baseDir` including `''`.
+
+- Assets: AGENTS.md Park rule, docs skill, memory-retro skill, docs-writer/planner/scout agents, plans/backlog/docs READMEs, docs `INDEX.md` seed and `_template.md`, and `docs-first-reminder.sh` (message and comment, missed by this entry) are interpolated. Static script header comments were reworded path-neutrally. `build-docs-index.mjs` writes the INDEX header from a new `SCRIPTS_DIR` constant in `_docs-shared.mjs`; the lint and validate-plans messages use `DOCS_DIR`, `PLANS_DIR`, `BACKLOG_DIR` (logic unchanged).
+- Adapters and skeletons (react-vite, chrome-extension, backend, the four `--ai` skeletons): bare `docs/` and `backlog/` replaced by `docsDir` and `backlogDir` constants; the Park rule copy is identical in all of them. Seed `relativePath` values and `writeScope` arrays are untouched.
+- "Traces to" lines in the generated test specs (react-vite, backend Node) point at `.beaver/docs/features/...` when the kit is on and are dropped when it is off.
+- New `test/kit-paths.test.ts` renders every project type, the `--ai` types and the dogfood kit and checks bare paths, `.beaver/` paths, `node` commands, a `baseDir: ''` render, the reminder text and a real `build-docs-index.mjs` run.
+- The bespoke dogfood inputs (`.claude/agents/dev.md`, `.claude/skills/beaver-conventions/SKILL.md`) and `.beaver/docs/INDEX.md` were corrected by hand afterwards; the dogfood render is covered by the same tests with no exemption.

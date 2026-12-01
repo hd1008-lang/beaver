@@ -354,12 +354,10 @@ describe('/api/auth', () => {
 });
 `;
 
-export const notesSpecMdTemplate = (hasAuth: boolean): string =>
+export const notesSpecMdTemplate = (hasAuth: boolean, hasKit: boolean): string =>
   `# health.test.ts / notes.test.ts${hasAuth ? ' / auth.test.ts' : ''} — Contract
 
-Traces to: \`docs/features/notes/notes.spec.en.md\`
-
-| Case | Covers |
+${hasKit ? 'Traces to: \`.beaver/docs/features/notes/notes.spec.en.md\`\n\n' : ''}| Case | Covers |
 |---|---|
 | GET /health returns ok | Health route responds 200 with a status payload |
 | create and list a note | POST /api/notes then GET /api/notes round-trips through the JSON store |

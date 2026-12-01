@@ -207,12 +207,12 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
     slug,
     flowEnumSlash: flowEnum.join('/'),
     layerEnumSlash: layerEnum.join('/'),
+    ...kbDirTokens,
   });
   const memoryRetroSkillContent = interpolate(readAsset('skills/memory-retro/SKILL.md'), {
     projectName,
     slug,
-    docsDir,
-    scriptsDir,
+    ...kbDirTokens,
   });
 
   // ── SHARED — docs and guard scripts, knowledge base, AGENTS.md, memory seeds ─
@@ -227,6 +227,7 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
         flowEnumJson: JSON.stringify(flowEnum),
         layerEnumJson: JSON.stringify(layerEnum),
         docsDir,
+        scriptsDir,
       }),
     },
     // Fully static (zero-token) templates are read from kit-assets/ (see
@@ -244,7 +245,7 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
     },
     {
       relativePath: kb('scripts/docs-first-reminder.sh'),
-      content: interpolate(readAsset('scripts/docs-first-reminder.sh'), { reminderTrigger: params.reminderTrigger }),
+      content: interpolate(readAsset('scripts/docs-first-reminder.sh'), { reminderTrigger: params.reminderTrigger, docsDir }),
     },
     // agent-guard-core.mjs is imported by the Claude adapter (via a relative
     // path threaded with scriptsDir — see the Claude block below).
@@ -257,15 +258,16 @@ export const buildKitFileMap = (params: KitParams): FileMap => {
     // command-guard-core.mjs is imported by the command-guard adapter (Claude block below).
     { relativePath: kb('scripts/command-guard-core.mjs'), content: readAsset('scripts/command-guard-core.mjs') },
     // ── Knowledge base ──────────────────────────────────────────────────────
-    { relativePath: kb('plans/README.md'), content: interpolate(readAsset('plans/README.md'), { docsDir, scriptsDir }) },
-    { relativePath: kb('backlog/README.md'), content: readAsset('backlog/README.md') },
-    { relativePath: kb('docs/README.md'), content: readAsset('docs/README.md') },
-    { relativePath: kb('docs/INDEX.md'), content: readAsset('docs/INDEX.md') },
+    { relativePath: kb('plans/README.md'), content: interpolate(readAsset('plans/README.md'), kbDirTokens) },
+    { relativePath: kb('backlog/README.md'), content: interpolate(readAsset('backlog/README.md'), kbDirTokens) },
+    { relativePath: kb('docs/README.md'), content: interpolate(readAsset('docs/README.md'), kbDirTokens) },
+    { relativePath: kb('docs/INDEX.md'), content: interpolate(readAsset('docs/INDEX.md'), kbDirTokens) },
     {
       relativePath: kb('docs/_template.md'),
       content: interpolate(readAsset('docs/_template.md'), {
         flowEnumJoined: flowEnum.join(' | '),
         layerEnumJoined: layerEnum.join(' | '),
+        docsDir,
       }),
     },
     ...params.seedDocs.map((f) => ({ ...f, relativePath: kb(f.relativePath) })),

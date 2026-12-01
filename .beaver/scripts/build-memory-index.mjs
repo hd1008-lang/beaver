@@ -1,6 +1,6 @@
 // Regenerates .agents/memory/<agent>/MEMORY.md from the per-file entries. Deterministic (no timestamps).
 // Never overwrites a legacy MEMORY.md (one without the generated marker).
-// Run via: node scripts/build-memory-index.mjs [agent]
+// Run from the project root: node <path to this file> [agent]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { MEMORY_DIR, MEMORY_INDEX_MARKER, readMemoryEntries, renderMemoryIndex } from './_docs-shared.mjs';

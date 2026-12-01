@@ -31,7 +31,7 @@ export const beaverParams: KitParams = {
   reminderTrigger: 'scaffold|template|menu|cart|kit-setup|kit-assets|kit-only|beaver[- ]kit',
   projectSections: live('test/helpers/beaver-sections.md'),
   extraRoutingRows:
-    '\n| Feature work or bug fix in `src/` (menus, cart, templates) | `dev` | MUST read the relevant `docs/features/` spec before coding |',
+    '\n| Feature work or bug fix in `src/` (menus, cart, templates) | `dev` | MUST read the relevant `.beaver/docs/features/` spec before coding |',
   // Phase-03 audit found nothing Claude-only left in the old root CLAUDE.md
   // beyond the adapter asset's standard skill/settings/guard references.
   claudeExtras: '',

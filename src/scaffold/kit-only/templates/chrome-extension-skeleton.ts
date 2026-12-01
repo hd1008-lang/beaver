@@ -11,6 +11,8 @@ const slug = (cart: KitOnlyCore): string =>
 // own kb()-prefixed script paths.
 const baseDir = '.beaver';
 const scriptsDir = `${baseDir}/scripts`;
+const docsDir = `${baseDir}/docs`;
+const backlogDir = `${baseDir}/backlog`;
 
 // Minimal AGENTS.md project-sections stub — conventions/stack only. Agent
 // workflow (routing table, PARK RULE, DOCS-FIRST) is guaranteed by the
@@ -29,12 +31,12 @@ npm run build-extension   # loads dist/ as unpacked extension at chrome://extens
 
 ## Docs
 
-- \`docs/INDEX.md\` — knowledge base index (auto-generated)
+- \`${docsDir}/INDEX.md\` — knowledge base index (auto-generated)
 - \`node ${scriptsDir}/build-docs-index.mjs\` — regenerate index after adding a doc
 - \`node ${scriptsDir}/lint-docs-frontmatter.mjs\` — validate docs frontmatter`;
 
 const extraRoutingRowsTemplate = (): string =>
-  '\n| Feature work or bug fix | `dev` | MUST read `docs/INDEX.md` before modifying a documented feature |';
+  `\n| Feature work or bug fix | \`dev\` | MUST read \`${docsDir}/INDEX.md\` before modifying a documented feature |`;
 
 const conventionsSkillTemplate = (cart: KitOnlyCore): string =>
   `---
@@ -76,13 +78,13 @@ You are the implementation agent for ${cart.projectName} (Chrome Extension proje
 
 ## Park rule (anti-loop)
 
-If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`backlog/<id>\` entry per \`backlog/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
+If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`${backlogDir}/<id>\` entry per \`${backlogDir}/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
 
 ## Hard rules
 
 - Never commit or push.
 - Run lint and type-check before reporting a task done.
-- Docs-first: check \`docs/INDEX.md\` before modifying a documented feature.
+- Docs-first: check \`${docsDir}/INDEX.md\` before modifying a documented feature.
 `;
 
 const seedDocsTemplate = (cart: KitOnlyCore): FileMap => [

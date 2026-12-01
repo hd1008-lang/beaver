@@ -16,6 +16,8 @@ const projectSlug = (cart: ReactViteCore): string =>
 // own kb()-prefixed script paths.
 const baseDir = '.beaver';
 const scriptsDir = `${baseDir}/scripts`;
+const docsDir = `${baseDir}/docs`;
+const backlogDir = `${baseDir}/backlog`;
 
 const fsdLayers = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'];
 const bprLayers = ['app', 'pages', 'components', 'features', 'hooks', 'stores', 'lib', 'utils'];
@@ -67,7 +69,7 @@ const projectSectionsTemplate = (cart: ReactViteCore): string => {
     cart.linter !== 'NOT_USING' ? '- `npm run lint` — lint code' : null,
     hasVitest ? '- `npm run test:run` — run unit/component tests once (`npm test` for watch)' : null,
     hasPlaywright ? '- `npm run test:e2e` — run Playwright E2E tests' : null,
-    `- \`node ${scriptsDir}/build-docs-index.mjs\` — regenerate docs/INDEX.md (run after any doc change)`,
+    `- \`node ${scriptsDir}/build-docs-index.mjs\` — regenerate ${docsDir}/INDEX.md (run after any doc change)`,
     `- \`node ${scriptsDir}/lint-docs-frontmatter.mjs\` — validate docs frontmatter (CI-ready, exits non-zero on violation)`,
     `- \`node ${scriptsDir}/validate-plans.mjs\` — check plan/backlog consistency (table↔frontmatter, archived, ID gaps, two-way links)`,
   ].filter(Boolean);
@@ -196,7 +198,7 @@ const extraRoutingRowsTemplate = (cart: ReactViteCore): string => {
   const testWriterRow = hasTesting
     ? '\n| Writing or updating tests | `test-writer` | writes only under `test/`; requires a feature spec first |'
     : '';
-  return `\n| Feature work or bug fix in \`src/\` | \`dev\` | MUST read relevant \`docs/features/\` spec before coding |${testWriterRow}`;
+  return `\n| Feature work or bug fix in \`src/\` | \`dev\` | MUST read relevant \`${docsDir}/features/\` spec before coding |${testWriterRow}`;
 };
 
 // ---------------------------------------------------------------------------
@@ -296,7 +298,7 @@ ${cart.stateManagement === 'ZUSTAND' ? `## Zustand
 
 ` : ''}## When unsure
 
-Check the reference implementation (\`src/pages/home${isFsd ? '/' : '.tsx'}\`) first, then the docs (\`docs/INDEX.md\`), then ask.
+Check the reference implementation (\`src/pages/home${isFsd ? '/' : '.tsx'}\`) first, then the docs (\`${docsDir}/INDEX.md\`), then ask.
 `;
 };
 
@@ -325,7 +327,7 @@ ${hasVitest ? '├── unit/              # mirrors src/ layers; <name>.test.t
 ## Rules
 
 - Tests go under \`test/\` ONLY — never create __tests__ folders or *.test.* files inside src/.
-- Every test file gets a paired contract: \`test/specs/<same-path>/<name>.spec.md\` listing what each case covers and which feature spec (docs/features/) it traces to.
+- Every test file gets a paired contract: \`test/specs/<same-path>/<name>.spec.md\` listing what each case covers and which feature spec (${docsDir}/features/) it traces to.
 ${hasVitest
     ? `- Unit tests import via the \`@/\` alias and explicit vitest imports (\`import { describe, it, expect } from 'vitest'\`).
 - Component tests use Testing Library; query by role/label, never by class name.
@@ -360,7 +362,7 @@ You are the implementation agent for ${cart.projectName}.
 ## Onboarding protocol (in order, before any code)
 
 1. Follow the MEMORY-FIRST RULE in AGENTS.md: read \`.agents/memory/dev/MEMORY.md\` (index), grep \`.agents/memory/*/\` keywords/descriptions for the task, open ≤ 5 matching entries, verify named paths/symbols.
-2. Read \`docs/INDEX.md\` and the relevant \`docs/features/<feature>/\` spec for the task.
+2. Read \`${docsDir}/INDEX.md\` and the relevant \`${docsDir}/features/<feature>/\` spec for the task.
 3. Load the \`${slug}-conventions\` skill for layer rules and patterns.
 4. Read the code under change.
 
@@ -375,13 +377,13 @@ If no relevant feature spec exists, STOP and tell the user to run the docs-write
 
 ## Park rule (anti-loop)
 
-If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`backlog/<id>\` entry per \`backlog/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
+If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`${backlogDir}/<id>\` entry per \`${backlogDir}/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
 
 ## Hard rules
 
 - Never commit or push — a human does that.
 ${delegationRule}
-- Never edit generated files${cart.router === 'TANSTACK_ROUTER' ? ' (`src/routes/routeTree.gen.ts`)' : ''} or \`docs/INDEX.md\` by hand.
+- Never edit generated files${cart.router === 'TANSTACK_ROUTER' ? ' (`src/routes/routeTree.gen.ts`)' : ''} or \`${docsDir}/INDEX.md\` by hand.
 `;
 };
 
@@ -398,7 +400,7 @@ You are the test-writing agent for ${cart.projectName}. You write ONLY under \`t
 ## Onboarding protocol
 
 1. Follow the MEMORY-FIRST RULE in AGENTS.md: read \`.agents/memory/test-writer/MEMORY.md\` (index), grep \`.agents/memory/*/\` keywords/descriptions for the task, open ≤ 5 matching entries, verify named paths/symbols.
-2. Read the feature spec: \`docs/features/<feature>/<feature>.spec.en.md\` — requirements and edge cases drive the test plan. If it does not exist, STOP and request docs-writer first.
+2. Read the feature spec: \`${docsDir}/features/<feature>/<feature>.spec.en.md\` — requirements and edge cases drive the test plan. If it does not exist, STOP and request docs-writer first.
 3. Load the \`${slug}-test-author\` skill and \`test/README.md\`.
 
 ## Workflow
@@ -412,7 +414,7 @@ You are the test-writing agent for ${cart.projectName}. You write ONLY under \`t
 ## Hard rules
 
 - Never create test files inside \`src/\` — \`test/\` only.
-- Never edit application code, configs, or docs/ — if a test exposes a bug, report it for the dev agent.
+- Never edit application code, configs, or ${docsDir}/ — if a test exposes a bug, report it for the dev agent.
 - Never weaken a test to make it pass.
 - Never commit or push.
 `;

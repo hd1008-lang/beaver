@@ -1,18 +1,18 @@
 ---
 name: {{slug}}-memory-retro
-description: Memory hygiene retro for {{projectName}} agent memory (one entry per file under .agents/memory/<agent>/). Use when validate-structure.mjs warns an agent is over its entry budget or reports a "legacy format" MEMORY.md, when archiving a completed plan, or when asked to "clean up memory" / "memory retro" / "dọn memory". Dedupes, deletes stale entries, and promotes durable facts to docs/.
+description: Memory hygiene retro for {{projectName}} agent memory (one entry per file under .agents/memory/<agent>/). Use when validate-structure.mjs warns an agent is over its entry budget or reports a "legacy format" MEMORY.md, when archiving a completed plan, or when asked to "clean up memory" / "memory retro" / "dọn memory". Dedupes, deletes stale entries, and promotes durable facts to {{docsDir}}/.
 ---
 
 # Memory Retro
 
-Agent memory (`.agents/memory/<agent>/`) is SHORT-TERM: recent gotchas, temporary state, and facts not yet stable enough for `docs/`. Each fact is one `<slug>.md` entry with flat frontmatter (`name`, `description`, `type`, `keywords`, `updated`); `MEMORY.md` is a GENERATED index — never hand-edit it. Budget: **≤ 60 lines per entry and ≤ 60 entries per agent** — `node {{scriptsDir}}/validate-structure.mjs` warns over budget and fails at 120 of either.
+Agent memory (`.agents/memory/<agent>/`) is SHORT-TERM: recent gotchas, temporary state, and facts not yet stable enough for `{{docsDir}}/`. Each fact is one `<slug>.md` entry with flat frontmatter (`name`, `description`, `type`, `keywords`, `updated`); `MEMORY.md` is a GENERATED index — never hand-edit it. Budget: **≤ 60 lines per entry and ≤ 60 entries per agent** — `node {{scriptsDir}}/validate-structure.mjs` warns over budget and fails at 120 of either.
 
 ## Procedure
 
 Go through the target agent's entries one by one; pick exactly one fate per entry:
 
 1. **Delete — stale**: it references a path, scope, or convention that has since changed. Verify against current code/docs before deleting if unsure.
-2. **Delete — recorded elsewhere**: it's a one-off fix note already captured in a plan's Resolution section or a `backlog/` entry. Memory must not duplicate plans/backlog.
+2. **Delete — recorded elsewhere**: it's a one-off fix note already captured in a plan's Resolution section or a `{{backlogDir}}/` entry. Memory must not duplicate plans or backlog entries.
 3. **Promote**: it's durable, architecture-level truth (formats, protocols, design rules, invariants). Move it into the relevant `{{docsDir}}/` spec (route to the docs-writer agent), run `node {{scriptsDir}}/build-docs-index.mjs`, then delete the entry from memory.
 4. **Keep**: a recent, non-obvious, still-true gotcha that saves future sessions real time. Rewrite for brevity if wordy.
 5. **Merge**: overlapping entries become one — fold the content into one file and delete the other.

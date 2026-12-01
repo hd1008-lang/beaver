@@ -17,6 +17,8 @@ const projectSlug = (cart: ChromeExtensionCore): string =>
 // own kb()-prefixed script paths.
 const baseDir = '.beaver';
 const scriptsDir = `${baseDir}/scripts`;
+const docsDir = `${baseDir}/docs`;
+const backlogDir = `${baseDir}/backlog`;
 
 const layerEnum = (cart: ChromeExtensionCore): string[] => [
   'popup',
@@ -65,7 +67,7 @@ const projectSectionsTemplate = (cart: ChromeExtensionCore): string => {
     '- `npm run build` — type-check + production build into `dist/`',
     '- `npm run build-extension` — build + copy `manifest.json` into `dist/`; load `dist/` as an unpacked extension at chrome://extensions',
     cart.linter !== 'NOT_USING' ? '- `npm run lint` — lint code' : null,
-    `- \`node ${scriptsDir}/build-docs-index.mjs\` — regenerate docs/INDEX.md (run after any doc change)`,
+    `- \`node ${scriptsDir}/build-docs-index.mjs\` — regenerate ${docsDir}/INDEX.md (run after any doc change)`,
     `- \`node ${scriptsDir}/lint-docs-frontmatter.mjs\` — validate docs frontmatter (CI-ready, exits non-zero on violation)`,
     `- \`node ${scriptsDir}/validate-plans.mjs\` — check plan/backlog consistency (table↔frontmatter, archived, ID gaps, two-way links)`,
   ].filter(Boolean);
@@ -141,7 +143,7 @@ ${keyPatterns.join('\n\n')}
 // shared advisor/scout/planner/docs-writer rows baked into kit-assets/AGENTS.md.
 // No test framework option exists for chrome-extension → no test-writer row.
 const extraRoutingRowsTemplate = (): string =>
-  '\n| Feature work or bug fix in `src/` or `manifest.json` | `dev` | MUST read relevant `docs/features/` spec before coding |';
+  `\n| Feature work or bug fix in \`src/\` or \`manifest.json\` | \`dev\` | MUST read relevant \`${docsDir}/features/\` spec before coding |`;
 
 // ---------------------------------------------------------------------------
 // Seed doc — docs/features/popup/popup.spec.en.md
@@ -235,7 +237,7 @@ ${hasZustand ? `## Zustand
 
 ` : ''}## When unsure
 
-Check \`src/App.tsx\` first, then the docs (\`docs/INDEX.md\`), then ask.
+Check \`src/App.tsx\` first, then the docs (\`${docsDir}/INDEX.md\`), then ask.
 `;
 };
 
@@ -256,7 +258,7 @@ You are the implementation agent for ${cart.projectName}.
 ## Onboarding protocol (in order, before any code)
 
 1. Follow the MEMORY-FIRST RULE in AGENTS.md: read \`.agents/memory/dev/MEMORY.md\` (index), grep \`.agents/memory/*/\` keywords/descriptions for the task, open ≤ 5 matching entries, verify named paths/symbols.
-2. Read \`docs/INDEX.md\` and the relevant \`docs/features/<feature>/\` spec for the task.
+2. Read \`${docsDir}/INDEX.md\` and the relevant \`${docsDir}/features/<feature>/\` spec for the task.
 3. Load the \`${slug}-conventions\` skill for structure rules and patterns.
 4. Read the code under change.
 
@@ -271,13 +273,13 @@ If no relevant feature spec exists, STOP and tell the user to run the docs-write
 
 ## Park rule (anti-loop)
 
-If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`backlog/<id>\` entry per \`backlog/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
+If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`${backlogDir}/<id>\` entry per \`${backlogDir}/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
 
 ## Hard rules
 
 - Never commit or push — a human does that.
 - Never write docs (delegate to docs-writer); flag when they are needed.
-- Never edit \`dist/\` (build artifact, including \`dist/manifest.json\`) or \`docs/INDEX.md\` by hand.
+- Never edit \`dist/\` (build artifact, including \`dist/manifest.json\`) or \`${docsDir}/INDEX.md\` by hand.
 `;
 };
 

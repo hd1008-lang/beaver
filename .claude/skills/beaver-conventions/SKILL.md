@@ -44,4 +44,4 @@ Run after updating any phase frontmatter or creating/closing backlog entries.
 
 ## When unsure
 
-Check AGENTS.md first, then the docs (`docs/INDEX.md`), then ask.
+Check AGENTS.md first, then the docs (`.beaver/docs/INDEX.md`), then ask.

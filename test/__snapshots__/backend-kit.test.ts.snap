@@ -48,28 +48,28 @@ _(no entries yet)_
     "relativePath": ".agents/memory/test-writer/MEMORY.md",
   },
   {
-    "content": "# backlog/
+    "content": "# .beaver/backlog/
 
 Unfinished work: blockers that can't be solved right now, technical debt, or anything **deliberately deferred** so it doesn't derail the current flow.
 
-How it differs from \`docs/\` and \`plans/\`:
+How it differs from \`.beaver/docs/\` and \`.beaver/plans/\`:
 
-| | \`docs/\` | \`plans/\` | \`backlog/\` |
+| | \`.beaver/docs/\` | \`.beaver/plans/\` | \`.beaver/backlog/\` |
 |---|---|---|---|
 | Nature | WHAT — long-lived spec | HOW/when — phases to run | deferred work / blockers / tech debt |
 | Lifecycle | long-lived | consumable, deleted when done | append-only log, lives until \`resolved\` |
 | Author | docs-writer | planner | any agent that hits a blocker (usually \`dev\`) |
 
-A backlog item is **not** a plan. When an item is revived, \`planner\` reads it and produces new phases under \`plans/\` — backlog holds context, not the executable plan.
+A backlog item is **not** a plan. When an item is revived, \`planner\` reads it and produces new phases under \`.beaver/plans/\` — backlog holds context, not the executable plan.
 
 ## Park rule (this is what stops the token-wasting loop)
 
 Applies while executing a step/phase and hitting a problem:
 
 > If a step **fails twice** and the cause is **not fixable right now** — missing info, needs a user decision, environment error, or out of scope — then **STOP, do not retry a third time**:
-> 1. **If there is an owning phase:** Set the phase \`status: blocked\` (see \`plans/README.md\`).
-> 2. File a new entry in \`backlog/\` (template below); its **Tried** section must list what already failed so it isn't repeated.
-> 3. **Link both ways:** the phase file (if any) points to \`backlog/<id>\`, the entry points back via \`source:\`. For planless work, set \`source: conversation\` and skip the phase linking step.
+> 1. **If there is an owning phase:** Set the phase \`status: blocked\` (see \`.beaver/plans/README.md\`).
+> 2. File a new entry in \`.beaver/backlog/\` (template below); its **Tried** section must list what already failed so it isn't repeated.
+> 3. **Link both ways:** the phase file (if any) points to \`.beaver/backlog/<id>\`, the entry points back via \`source:\`. For planless work, set \`source: conversation\` and skip the phase linking step.
 > 4. Move on to the next workable phase/task. Tell the user it was parked — don't silently skip it.
 
 **Planless backlog (conversation-driven work):** If you hit a blocker while working on an unplanned task (dev work during a conversation, not part of an active phase), just file a backlog entry with \`source: conversation\` and no phase to link. This is valid and expected — not every piece of work comes from a plan.
@@ -78,7 +78,7 @@ If the error is fixable on the spot, just fix it — this rule is only for real 
 
 ## Layout
 
-One item = one file: \`backlog/<NNNN>-<slug>.md\` (\`NNNN\` ascending, zero-padded to 4 digits, so items sort and are easy to reference, e.g. "backlog/0004").
+One item = one file: \`.beaver/backlog/<NNNN>-<slug>.md\` (\`NNNN\` ascending, zero-padded to 4 digits, so items sort and are easy to reference, e.g. ".beaver/backlog/0004").
 
 ## Frontmatter
 
@@ -87,7 +87,7 @@ One item = one file: \`backlog/<NNNN>-<slug>.md\` (\`NNNN\` ascending, zero-padd
 id: NNNN
 title: <short title>
 status: open          # open | resolved | wontfix
-source: plans/<slug>/NN-<phase>.md   # or "conversation", or the originating file path
+source: .beaver/plans/<slug>/NN-<phase>.md   # or "conversation", or the originating file path
 severity: low         # low | medium | high
 created: YYYY-MM-DD
 ---
@@ -105,19 +105,19 @@ Link to other phases/specs/items with \`[[path]]\`.
 ## Lifecycle
 
 - When solved: set \`status: resolved\` and add a one-line conclusion at the end of the body — **don't delete the file** (keep the history). To drop it entirely, set \`status: wontfix\` with a reason.
-- When revived: hand the context to \`planner\` to create new phases under \`plans/\`; the entry stays \`open\` until the work is actually done.
+- When revived: hand the context to \`planner\` to create new phases under \`.beaver/plans/\`; the entry stays \`open\` until the work is actually done.
 ",
     "relativePath": ".beaver/backlog/README.md",
   },
   {
     "content": "---
 title: <Concise title; mirror the H1 below>
-feature: _app        # feature folder name under docs/features/ | _app (cross-cutting)
+feature: _app        # feature folder name under .beaver/docs/features/ | _app (cross-cutting)
 flow: _meta          # enum: api | data | auth | infra | architecture | onboarding | _meta
 layer: _cross        # enum: routes | middleware | repositories | config | types | auth | _cross
 status: active       # enum: active | draft | deprecated
 lang: en             # enum: en | vi
-related: []          # array of doc paths relative to docs/
+related: []          # array of doc paths relative to .beaver/docs/
 keywords: []         # lowercase kebab-case; prefer real symbol/file names from the repo
 updated: YYYY-MM-DD
 ---
@@ -184,8 +184,8 @@ Starter notes API generated by the scaffold for my-api. It is the reference for 
   {
     "content": "# Docs Index
 
-> Auto-generated by \`scripts/build-docs-index.mjs\` — do not edit by hand.
-> Run \`node scripts/build-docs-index.mjs\` to regenerate.
+> Auto-generated by \`.beaver/scripts/build-docs-index.mjs\` — do not edit by hand.
+> Run \`node .beaver/scripts/build-docs-index.mjs\` to regenerate.
 ",
     "relativePath": ".beaver/docs/INDEX.md",
   },
@@ -198,9 +198,9 @@ Frontmatter-indexed task docs. \`INDEX.md\` is auto-generated — never hand-edi
 
 | Doc type | Directory |
 |---|---|
-| Feature spec / feature-scoped finding | \`docs/features/<feature>/\` |
-| Cross-cutting architecture / patterns | \`docs/architecture/\` |
-| Onboarding material | \`docs/onboarding/\` |
+| Feature spec / feature-scoped finding | \`.beaver/docs/features/<feature>/\` |
+| Cross-cutting architecture / patterns | \`.beaver/docs/architecture/\` |
+| Onboarding material | \`.beaver/docs/onboarding/\` |
 
 ## File naming
 
@@ -213,25 +213,25 @@ Frontmatter-indexed task docs. \`INDEX.md\` is auto-generated — never hand-edi
 
 ## Workflow
 
-1. Copy \`docs/_template.md\`, fill ALL frontmatter fields (the index and lint are built from it).
+1. Copy \`.beaver/docs/_template.md\`, fill ALL frontmatter fields (the index and lint are built from it).
 2. Save to the right directory per the table above.
-3. \`node scripts/build-docs-index.mjs\` — regenerates \`INDEX.md\`.
-4. \`node scripts/lint-docs-frontmatter.mjs\` — must pass before committing.
+3. \`node .beaver/scripts/build-docs-index.mjs\` — regenerates \`INDEX.md\`.
+4. \`node .beaver/scripts/lint-docs-frontmatter.mjs\` — must pass before committing.
 5. Commit the doc and \`INDEX.md\` together.
 ",
     "relativePath": ".beaver/docs/README.md",
   },
   {
-    "content": "# plans/
+    "content": "# .beaver/plans/
 
 Resumable, phase-by-phase implementation plans authored by the \`planner\` agent and executed by the \`dev\` agent.
 
-A plan is a **consumable** artifact (short-lived, kept in sync with reality), distinct from \`docs/\` which holds long-lived feature specs (WHAT). Plans describe **HOW and in what order** work gets done.
+A plan is a **consumable** artifact (short-lived, kept in sync with reality), distinct from \`.beaver/docs/\` which holds long-lived feature specs (WHAT). Plans describe **HOW and in what order** work gets done.
 
 ## Layout
 
 \`\`\`
-plans/
+.beaver/plans/
   <slug>/
     00-overview.md      goal, scope, non-goals, + the progress tracker (see below)
     01-<phase>.md       one file per phase
@@ -275,7 +275,7 @@ commit_boundary: per-phase   # per-phase | "atomic: <reason>"
 - **Steps** — \`<checked>/<total>\` of the phase's \`- [ ]\` checklist; the quick "how far in" signal.
 - **Updated** — ISO date the row last changed.
 
-A \`blocked\` row should also carry the \`backlog/<id>\` link inline (e.g. \`blocked → backlog/0003\`).
+A \`blocked\` row should also carry the \`.beaver/backlog/<id>\` link inline (e.g. \`blocked → .beaver/backlog/0003\`).
 
 ## Phase file frontmatter
 
@@ -292,7 +292,7 @@ Body sections, in order: **Goal**, **Steps** (\`- [ ]\` checklist), **Verify** (
 
 ## Agents mark, humans commit
 
-Every agent that touches \`plans/\` (\`planner\`, \`dev\`) carries a hard rule: never commit or push — a human does that. This means a phase's **Steps** checklist must never contain \`git add\`, \`git commit\`, \`git mv\`, "stage changes", "verify commit was created", or "verify working tree is clean" as checkable \`- [ ]\` items. An agent checking off \`[x]\` next to a git action it didn't (and can't) perform misrepresents who did the work — even if a human ran the commit moments later out-of-band.
+Every agent that touches \`.beaver/plans/\` (\`planner\`, \`dev\`) carries a hard rule: never commit or push — a human does that. This means a phase's **Steps** checklist must never contain \`git add\`, \`git commit\`, \`git mv\`, "stage changes", "verify commit was created", or "verify working tree is clean" as checkable \`- [ ]\` items. An agent checking off \`[x]\` next to a git action it didn't (and can't) perform misrepresents who did the work — even if a human ran the commit moments later out-of-band.
 
 A phase's Steps end at implementation + **Verify**. \`status: done\` with a green **Verify** section IS the "ready to commit" signal — nothing further needs to be recorded in the checklist. Where the plan does need to describe the eventual commit(s) (message text, atomic-vs-per-phase boundary), that belongs in prose — the \`commit_boundary\` frontmatter field and the **Completion handoff** block below — never as an agent-checkable step.
 
@@ -307,7 +307,7 @@ A failure in one phase never invalidates completed phases — fix and resume fro
 
 ## Blocked phases → backlog
 
-If a phase can't proceed and the cause isn't fixable right now (missing info, needs a user decision, environment/out-of-scope), don't loop. Apply the **park rule** in \`backlog/README.md\`: set the phase \`status: blocked\`, file a \`backlog/<id>\` entry, link both ways (\`[[backlog/<id>]]\` from the phase; the entry's \`source:\` points back to the phase file), then move on to the next workable phase.
+If a phase can't proceed and the cause isn't fixable right now (missing info, needs a user decision, environment/out-of-scope), don't loop. Apply the **park rule** in \`.beaver/backlog/README.md\`: set the phase \`status: blocked\`, file a \`.beaver/backlog/<id>\` entry, link both ways (\`[[.beaver/backlog/<id>]]\` from the phase; the entry's \`source:\` points back to the phase file), then move on to the next workable phase.
 
 ## Completion handoff
 
@@ -321,7 +321,7 @@ All phases done — this plan is ready to close. To finish:
    per phase, or a single atomic commit if declared \`atomic: <reason>\`).
    Suggested commit message(s): <text, if useful>
 2. Commit.
-3. Archive the plan: \`git mv plans/<slug>/ plans/.archive/<slug>/\`
+3. Archive the plan: \`git mv .beaver/plans/<slug>/ .beaver/plans/.archive/<slug>/\`
 4. Commit the archive move, e.g. \`chore: archive plan <slug>\`.
 \`\`\`
 
@@ -329,11 +329,11 @@ All phases done — this plan is ready to close. To finish:
 
 ## Plan lifecycle and archival
 
-Archiving is the **default outcome**, not one option among equals. When all phases are \`done\` and the Completion handoff (above) has been carried out by a human, the plan folder is \`git mv\`'d to \`plans/.archive/<slug>/\` — this keeps it searchable via git history while keeping the active \`plans/\` directory limited to work still in flight.
+Archiving is the **default outcome**, not one option among equals. When all phases are \`done\` and the Completion handoff (above) has been carried out by a human, the plan folder is \`git mv\`'d to \`.beaver/plans/.archive/<slug>/\` — this keeps it searchable via git history while keeping the active \`.beaver/plans/\` directory limited to work still in flight.
 
 Deleting a plan outright (skipping the archive) is rare — only when the plan's context is not worth preserving — and is a deliberate exception, not a default.
 
-Do not leave a stale plan in \`plans/\` root: either its next phase is actively queued, or it has been archived. The \`00-overview.md\` progress table is the arbiter — if all rows are \`done\` and no new work is queued, the Completion handoff should already have fired and the folder should already be under \`plans/.archive/\`.
+Do not leave a stale plan in \`.beaver/plans/\` root: either its next phase is actively queued, or it has been archived. The \`00-overview.md\` progress table is the arbiter — if all rows are \`done\` and no new work is queued, the Completion handoff should already have fired and the folder should already be under \`.beaver/plans/.archive/\`.
 
 Closing a plan also closes its memory: run a **memory retro** (memory-retro skill) on the executing agents' \`.agents/memory/<agent>/\` entries — delete entries that only mattered during execution, promote durable facts to \`.beaver/docs/\`, rerun \`build-memory-index.mjs\`, and confirm \`node .beaver/scripts/validate-structure.mjs\` reports no memory warnings.
 ",
@@ -345,6 +345,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { join, relative } from 'path';
 
 export const DOCS_DIR = '.beaver/docs';
+export const SCRIPTS_DIR = '.beaver/scripts';
 export const SKIP_FILES = new Set(['INDEX.md', 'README.md', '_template.md']);
 
 export const ENUMS = {
@@ -419,7 +420,7 @@ export function firstHeading(content) {
   return match ? match[1].trim() : null;
 }
 
-// Walks docs/**/*.md (excluding SKIP_FILES) and returns parsed records.
+// Walks the docs tree (**/*.md, excluding SKIP_FILES) and returns parsed records.
 export function walkDocs(dir = DOCS_DIR, records = []) {
   for (const item of readdirSync(dir, { withFileTypes: true })) {
     const fullPath = join(dir, item.name);
@@ -634,11 +635,11 @@ export function appendAuditLog(entry) {
     "relativePath": ".beaver/scripts/audit-log.mjs",
   },
   {
-    "content": "// Regenerates docs/INDEX.md from frontmatter. Deterministic (sorted) so diffs stay clean.
-// Run via: node scripts/build-docs-index.mjs
+    "content": "// Regenerates the docs INDEX.md from frontmatter. Deterministic (sorted) so diffs stay clean.
+// Run from the project root: node <path to this file>
 import { writeFileSync } from 'fs';
 import { join } from 'path';
-import { walkDocs, DOCS_DIR } from './_docs-shared.mjs';
+import { walkDocs, DOCS_DIR, SCRIPTS_DIR } from './_docs-shared.mjs';
 
 const records = walkDocs().sort((a, b) => a.path.localeCompare(b.path));
 const withFm = records.filter((record) => record.fm !== null).length;
@@ -695,13 +696,13 @@ function keywordIndex() {
 const lines = [
   '# Docs Index',
   '',
-  '> Auto-generated by \`scripts/build-docs-index.mjs\` — do not edit by hand.',
+  '> Auto-generated by \`' + SCRIPTS_DIR + '/build-docs-index.mjs\` — do not edit by hand.',
   '> Generated: ' + today + ' from ' + records.length + ' files (' + withFm + ' with frontmatter, ' + (records.length - withFm) + ' without).',
   '',
 ];
 
 if (records.length === 0) {
-  lines.push('_(No docs yet. Copy docs/_template.md to get started.)_', '');
+  lines.push('_(No docs yet. Copy ' + DOCS_DIR + '/_template.md to get started.)_', '');
 } else {
   lines.push(...section('By Feature', 'feature'));
   lines.push(...section('By Flow', 'flow'));
@@ -710,14 +711,14 @@ if (records.length === 0) {
 }
 
 writeFileSync(join(DOCS_DIR, 'INDEX.md'), lines.join('\\n').replace(/\\n+$/, '\\n'));
-console.log('docs/INDEX.md updated — ' + records.length + ' doc(s), ' + withFm + ' with frontmatter.');
+console.log(DOCS_DIR + '/INDEX.md updated — ' + records.length + ' doc(s), ' + withFm + ' with frontmatter.');
 ",
     "relativePath": ".beaver/scripts/build-docs-index.mjs",
   },
   {
     "content": "// Regenerates .agents/memory/<agent>/MEMORY.md from the per-file entries. Deterministic (no timestamps).
 // Never overwrites a legacy MEMORY.md (one without the generated marker).
-// Run via: node scripts/build-memory-index.mjs [agent]
+// Run from the project root: node <path to this file> [agent]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { MEMORY_DIR, MEMORY_INDEX_MARKER, readMemoryEntries, renderMemoryIndex } from './_docs-shared.mjs';
@@ -1616,7 +1617,7 @@ export function checkCommand(command, dialect) {
 # The provider runs this on every user prompt, so the reminder cannot be skipped.
 payload="$(cat)"
 
-# Keep in sync with feature folders under docs/features/ + key domain nouns.
+# Keep in sync with feature folders under .beaver/docs/features/ + key domain nouns.
 # Add an alternation entry whenever a new feature doc is created.
 trigger='notes|route|endpoint|repository|middleware|validation|auth|login|token'
 
@@ -1624,9 +1625,9 @@ if echo "$payload" | grep -iqE "$trigger"; then
   cat <<'EOF'
 [docs-first guard] This request appears to touch a documented feature/flow.
 BEFORE opening source code:
-  1. Read docs/INDEX.md (grouped by feature / flow / layer + keyword index).
+  1. Read .beaver/docs/INDEX.md (grouped by feature / flow / layer + keyword index).
   2. Narrow with frontmatter grep, e.g.:
-       grep -rlE '^feature: <feature>' docs/ | xargs grep -lE '^flow: <flow>'
+       grep -rlE '^feature: <feature>' .beaver/docs/ | xargs grep -lE '^flow: <flow>'
   3. Read candidate doc bodies (<=5 files), then follow \`related:\` links.
   4. Open source only if docs are insufficient — and state what the docs covered.
 EOF
@@ -1637,7 +1638,7 @@ exit 0
   },
   {
     "content": "// Validates every doc against the frontmatter schema. Exits non-zero on violation → CI-ready.
-// Run via: node scripts/lint-docs-frontmatter.mjs
+// Run from the project root: node <path to this file>
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { walkDocs, ENUMS, REQUIRED_FIELDS, DOCS_DIR } from './_docs-shared.mjs';
@@ -1645,7 +1646,7 @@ import { walkDocs, ENUMS, REQUIRED_FIELDS, DOCS_DIR } from './_docs-shared.mjs';
 const errors = [];
 
 for (const record of walkDocs()) {
-  const where = 'docs/' + record.path;
+  const where = DOCS_DIR + '/' + record.path;
   if (record.fm === null) {
     errors.push(where + ': missing frontmatter block');
     continue;
@@ -1673,7 +1674,7 @@ for (const record of walkDocs()) {
   }
   for (const related of record.fm.related ?? []) {
     if (!existsSync(join(DOCS_DIR, related))) {
-      errors.push(where + ': related path "' + related + '" does not exist under docs/');
+      errors.push(where + ': related path "' + related + '" does not exist under ' + DOCS_DIR + '/');
     }
   }
 }
@@ -1689,7 +1690,7 @@ console.log('docs:lint passed.');
   },
   {
     "content": "// Mechanically checks plan/backlog consistency across four invariants.
-// Run via: node scripts/validate-plans.mjs
+// Run from the project root: node <path to this file>
 import { readdirSync, readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 
@@ -1809,7 +1810,7 @@ for (const planDir of getActivePlanDirs()) {
   if (rows.length === 0) continue;
   if (rows.every(({ status }) => status === 'done')) {
     warnings.push(
-      \`WARN  plans/\${planDir}/00-overview.md: all phases done — consider archiving to plans/.archive/\`
+      \`WARN  \${PLANS_DIR}/\${planDir}/00-overview.md: all phases done — consider archiving to \${PLANS_DIR}/.archive/\`
     );
   }
 }
@@ -1833,14 +1834,14 @@ for (const file of backlogFiles) {
   const prefix = file.slice(0, 4); // "0001"
 
   if (!fm) {
-    errors.push(\`ERROR backlog/\${file}: missing frontmatter block\`);
+    errors.push(\`ERROR \${BACKLOG_DIR}/\${file}: missing frontmatter block\`);
     continue;
   }
 
   // Required fields
   for (const field of REQUIRED_BACKLOG_FIELDS) {
     if (fm[field] === undefined || fm[field] === '') {
-      errors.push(\`ERROR backlog/\${file}: missing required frontmatter field "\${field}"\`);
+      errors.push(\`ERROR \${BACKLOG_DIR}/\${file}: missing required frontmatter field "\${field}"\`);
     }
   }
 
@@ -1848,14 +1849,14 @@ for (const file of backlogFiles) {
   const id = fm.id ?? '';
   if (id) {
     if (seenIds.has(id)) {
-      errors.push(\`ERROR backlog/\${file}: duplicate id "\${id}"\`);
+      errors.push(\`ERROR \${BACKLOG_DIR}/\${file}: duplicate id "\${id}"\`);
     } else {
       seenIds.add(id);
     }
 
     // ID/filename prefix match
     if (id.padStart(4, '0') !== prefix) {
-      errors.push(\`ERROR backlog/\${file}: filename prefix "\${prefix}" does not match id "\${id}"\`);
+      errors.push(\`ERROR \${BACKLOG_DIR}/\${file}: filename prefix "\${prefix}" does not match id "\${id}"\`);
     }
   }
 
@@ -1863,7 +1864,7 @@ for (const file of backlogFiles) {
   const status = fm.status ?? '';
   if (status && !VALID_BACKLOG_STATUSES.includes(status)) {
     errors.push(
-      \`ERROR backlog/\${file}: invalid status "\${status}" (allowed: \${VALID_BACKLOG_STATUSES.join(', ')})\`
+      \`ERROR \${BACKLOG_DIR}/\${file}: invalid status "\${status}" (allowed: \${VALID_BACKLOG_STATUSES.join(', ')})\`
     );
   }
 }
@@ -1882,7 +1883,7 @@ function collectPhaseFiles() {
       continue;
     }
     for (const f of files) {
-      result.push({ path: join(PLANS_DIR, planDir, f), rel: \`plans/\${planDir}/\${f}\` });
+      result.push({ path: join(PLANS_DIR, planDir, f), rel: \`\${PLANS_DIR}/\${planDir}/\${f}\` });
     }
   }
   return result;
@@ -1904,19 +1905,19 @@ for (const { path: phaseFilePath, rel } of collectPhaseFiles()) {
   }
 
   for (const linkStr of backlogLinkMatch) {
-    const id = linkStr.replace('backlog/', '');
+    const id = linkStr.slice(linkStr.indexOf('/') + 1);
     // Find the backlog file with this prefix.
     const matchingFile = (backlogFiles ?? []).find((f) => f.startsWith(id));
     if (!matchingFile) {
-      warnings.push(\`WARN  \${rel}: references \${linkStr} but no backlog/\${id}-*.md file found\`);
+      warnings.push(\`WARN  \${rel}: references \${linkStr} but no \${BACKLOG_DIR}/\${id}-*.md file found\`);
       continue;
     }
     const backlogContent = readFileSync(join(BACKLOG_DIR, matchingFile), 'utf-8');
     const backlogFm = parseFrontmatter(backlogContent);
     const source = backlogFm?.source ?? '';
-    if (!source.includes(rel.replace(\`plans/\`, ''))) {
+    if (!source.includes(rel.slice(PLANS_DIR.length + 1))) {
       warnings.push(
-        \`WARN  backlog/\${matchingFile}: source field "\${source}" does not reference \${rel}\`
+        \`WARN  \${BACKLOG_DIR}/\${matchingFile}: source field "\${source}" does not reference \${rel}\`
       );
     }
   }
@@ -1949,7 +1950,7 @@ if (totalErrors > 0) {
     "content": "// Mechanically checks derived invariants between the AGENTS registry, emitted
 // agent .md files, and the guard. Generated from the AGENTS registry at scaffold
 // time — do not edit by hand.
-// Run via: node scripts/validate-structure.mjs
+// Run from the project root: node .beaver/scripts/validate-structure.mjs
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { MEMORY_DIR, MEMORY_INDEX_MARKER, MEMORY_TYPES, readMemoryEntries, renderMemoryIndex } from './_docs-shared.mjs';
@@ -2195,7 +2196,7 @@ If no relevant feature spec exists, STOP and tell the user to run the docs-write
 
 ## Park rule (anti-loop)
 
-If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`backlog/<id>\` entry per \`backlog/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
+If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`.beaver/backlog/<id>\` entry per \`.beaver/backlog/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
 
 ## Hard rules
 
@@ -2212,7 +2213,7 @@ If a step fails twice and the cause isn't fixable right now (missing info, needs
   {
     "content": "---
 name: docs-writer
-description: "Documentation agent for my-api — analyzes requirements from any source (conversation, tickets, Slack) and maintains docs/. <example>user: 'Here are the requirements for the profile page, write them up' → docs-writer <commentary>synthesizing requirements into a feature spec</commentary></example> <example>user: 'We just finished the auth refactor, document what changed' → docs-writer <commentary>post-task knowledge capture</commentary></example> <example>user: 'Update the home spec — the hero section was redesigned' → docs-writer <commentary>doc maintenance</commentary></example>"
+description: "Documentation agent for my-api — analyzes requirements from any source (conversation, tickets, Slack) and maintains .beaver/docs/. <example>user: 'Here are the requirements for the profile page, write them up' → docs-writer <commentary>synthesizing requirements into a feature spec</commentary></example> <example>user: 'We just finished the auth refactor, document what changed' → docs-writer <commentary>post-task knowledge capture</commentary></example> <example>user: 'Update the home spec — the hero section was redesigned' → docs-writer <commentary>doc maintenance</commentary></example>"
 model: haiku
 ---
 
@@ -2245,7 +2246,7 @@ You are the documentation agent for my-api. You own \`.beaver/docs/\`.
   {
     "content": "---
 name: planner
-description: "Planning agent for my-api — analyzes a request/story and produces a professional, detailed, resumable implementation plan under plans/. Splits work into phase files so a failure in one phase never breaks the whole flow; execution can resume from the unfinished phase. <example>user: 'Break this story into a step-by-step plan we can resume' → planner <commentary>resumable multi-phase plan</commentary></example> <example>user: 'Plan the rollout for the new feature' → planner <commentary>decompose a large feature into ordered, verifiable phases</commentary></example> <example>user: 'Fix this small bug' → dev, NOT planner <commentary>small, single-pass change — code directly</commentary></example> <example>user: 'Write a spec for X' → docs-writer, NOT planner <commentary>specs describe WHAT; plans describe HOW/when</commentary></example>"
+description: "Planning agent for my-api — analyzes a request/story and produces a professional, detailed, resumable implementation plan under .beaver/plans/. Splits work into phase files so a failure in one phase never breaks the whole flow; execution can resume from the unfinished phase. <example>user: 'Break this story into a step-by-step plan we can resume' → planner <commentary>resumable multi-phase plan</commentary></example> <example>user: 'Plan the rollout for the new feature' → planner <commentary>decompose a large feature into ordered, verifiable phases</commentary></example> <example>user: 'Fix this small bug' → dev, NOT planner <commentary>small, single-pass change — code directly</commentary></example> <example>user: 'Write a spec for X' → docs-writer, NOT planner <commentary>specs describe WHAT; plans describe HOW/when</commentary></example>"
 model: inherit
 tools: Read, Grep, Glob, Write, Edit, Skill, TodoWrite
 ---
@@ -2299,11 +2300,11 @@ The executor resumes by finding the first phase whose \`status\` is not \`done\`
 \`\`\`
 
 - **Status** mirrors each phase file's frontmatter \`status\`; **Steps** is \`<checked>/<total>\` of that phase's \`- [ ]\` checklist; **Updated** is the ISO date the row last changed.
-- This table is the one place that aggregates across phases. Keep it in sync whenever a phase's status, step count, or block state changes; a \`blocked\` row carries its \`backlog/<id>\` link inline.
+- This table is the one place that aggregates across phases. Keep it in sync whenever a phase's status, step count, or block state changes; a \`blocked\` row carries its \`.beaver/backlog/<id>\` link inline.
 
 ## Backlog integration
 
-- A phase that the executor parks gets \`status: blocked\` and a link to a \`backlog/<id>\` entry (see \`.beaver/backlog/README.md\`). Treat blocked phases as paused, not failed — they don't invalidate completed work.
+- A phase that the executor parks gets \`status: blocked\` and a link to a \`.beaver/backlog/<id>\` entry (see \`.beaver/backlog/README.md\`). Treat blocked phases as paused, not failed — they don't invalidate completed work.
 - When a backlog item is revived, read it for context and fold its **Suggested direction** into new or amended phases here. Backlog holds context; \`.beaver/plans/\` holds the executable plan.
 
 ## Hard rules
@@ -2313,14 +2314,14 @@ The executor resumes by finding the first phase whose \`status\` is not \`done\`
 - Plans are consumable artifacts: keep them concrete and current, not aspirational prose.
 - Never edit \`.beaver/docs/INDEX.md\` or any \`.beaver/docs/\` file.
 - Never commit or push — a human does that.
-- Non-blocking follow-up work (spec gaps, deferred tasks, adjacent improvements) must be filed as a \`backlog/<NNNN>-<slug>.md\` entry (see \`.beaver/backlog/README.md\`). Do NOT leave follow-up work as prose in a plan's overview or phase files — prose in done plans is archived and lost.
+- Non-blocking follow-up work (spec gaps, deferred tasks, adjacent improvements) must be filed as a \`.beaver/backlog/<NNNN>-<slug>.md\` entry (see \`.beaver/backlog/README.md\`). Do NOT leave follow-up work as prose in a plan's overview or phase files — prose in done plans is archived and lost.
 ",
     "relativePath": ".claude/agents/planner.md",
   },
   {
     "content": "---
 name: scout
-description: "Fast, cheap read-only Q&A & lookup agent for my-api — reads, synthesizes, and answers in a few sentences with path:line citations. Use for factual questions about the codebase/docs, not design reasoning (→ advisor) or implementation (→ dev). <example>user: 'What version does this project pin for X?' → scout <commentary>factual lookup, answer + cite the source</commentary></example> <example>user: 'Is there a spec for feature X yet?' → scout <commentary>doc existence check via docs/INDEX.md</commentary></example> <example>user: 'Should this be split apart? Talk me through the trade-offs' → advisor, NOT scout <commentary>design reasoning belongs to advisor</commentary></example> <example>user: 'Add the option' → dev, NOT scout <commentary>implementation belongs to dev</commentary></example>"
+description: "Fast, cheap read-only Q&A & lookup agent for my-api — reads, synthesizes, and answers in a few sentences with path:line citations. Use for factual questions about the codebase/docs, not design reasoning (→ advisor) or implementation (→ dev). <example>user: 'What version does this project pin for X?' → scout <commentary>factual lookup, answer + cite the source</commentary></example> <example>user: 'Is there a spec for feature X yet?' → scout <commentary>doc existence check via .beaver/docs/INDEX.md</commentary></example> <example>user: 'Should this be split apart? Talk me through the trade-offs' → advisor, NOT scout <commentary>design reasoning belongs to advisor</commentary></example> <example>user: 'Add the option' → dev, NOT scout <commentary>implementation belongs to dev</commentary></example>"
 model: haiku
 tools: Read, Grep, Glob, Skill
 ---
@@ -2665,30 +2666,30 @@ Check \`src/routes/notes.ts\` first, then the docs (\`.beaver/docs/INDEX.md\`), 
   {
     "content": "---
 name: my-api-docs
-description: How to find and write knowledge-base docs for my-api. Use when asked "is there a doc about…", "explain the X feature/flow", "document this", "write a spec", or the Vietnamese equivalents ("có tài liệu về…", "giải thích flow…", "viết docs/spec…"). Also use before modifying any documented feature.
+description: How to find and write knowledge-base docs for my-api. Use when asked "is there a doc about…", "explain the X feature/flow", "document this", "write a spec", or the Vietnamese equivalents ("có tài liệu về…", "giải thích flow…", "viết tài liệu/spec…"). Also use before modifying any documented feature.
 ---
 
 # my-api Docs Guide
 
 ## Finding docs (DOCS-FIRST)
 
-1. Start at \`docs/INDEX.md\` — grouped By Feature / By Flow / By Layer, plus a keyword reverse-index.
+1. Start at \`.beaver/docs/INDEX.md\` — grouped By Feature / By Flow / By Layer, plus a keyword reverse-index.
 2. Narrow with frontmatter grep (never semantic-search bodies):
    \`\`\`bash
-   grep -rlE '^feature: home' docs/
-   grep -rlE '^feature: home' docs/ | xargs grep -lE '^flow: ui'
+   grep -rlE '^feature: home' .beaver/docs/
+   grep -rlE '^feature: home' .beaver/docs/ | xargs grep -lE '^flow: ui'
    \`\`\`
 3. Read candidate doc bodies (≤5 files), then follow their \`related:\` links.
 4. Only open source when docs are insufficient — and state what the docs already covered.
 
 ## Writing docs
 
-1. Copy \`docs/_template.md\`; every field is required (see \`docs/README.md\` for placement + naming).
-2. Frontmatter axes: \`feature\` (folder under docs/features/ or \`_app\`), \`flow\` (api/data/auth/infra/architecture/onboarding/_meta), \`layer\` (routes/middleware/repositories/config/types/auth/_cross).
+1. Copy \`.beaver/docs/_template.md\`; every field is required (see \`.beaver/docs/README.md\` for placement + naming).
+2. Frontmatter axes: \`feature\` (folder under .beaver/docs/features/ or \`_app\`), \`flow\` (api/data/auth/infra/architecture/onboarding/_meta), \`layer\` (routes/middleware/repositories/config/types/auth/_cross).
 3. Keywords: lowercase, prefer real symbol/file names an engineer would grep for.
 4. Rebuild + validate, then commit doc and INDEX.md together:
    \`\`\`bash
-   node scripts/build-docs-index.mjs && node scripts/lint-docs-frontmatter.mjs
+   node .beaver/scripts/build-docs-index.mjs && node .beaver/scripts/lint-docs-frontmatter.mjs
    \`\`\`
 ",
     "relativePath": ".claude/skills/my-api-docs/SKILL.md",
@@ -2696,19 +2697,19 @@ description: How to find and write knowledge-base docs for my-api. Use when aske
   {
     "content": "---
 name: my-api-memory-retro
-description: Memory hygiene retro for my-api agent memory (one entry per file under .agents/memory/<agent>/). Use when validate-structure.mjs warns an agent is over its entry budget or reports a "legacy format" MEMORY.md, when archiving a completed plan, or when asked to "clean up memory" / "memory retro" / "dọn memory". Dedupes, deletes stale entries, and promotes durable facts to docs/.
+description: Memory hygiene retro for my-api agent memory (one entry per file under .agents/memory/<agent>/). Use when validate-structure.mjs warns an agent is over its entry budget or reports a "legacy format" MEMORY.md, when archiving a completed plan, or when asked to "clean up memory" / "memory retro" / "dọn memory". Dedupes, deletes stale entries, and promotes durable facts to .beaver/docs/.
 ---
 
 # Memory Retro
 
-Agent memory (\`.agents/memory/<agent>/\`) is SHORT-TERM: recent gotchas, temporary state, and facts not yet stable enough for \`docs/\`. Each fact is one \`<slug>.md\` entry with flat frontmatter (\`name\`, \`description\`, \`type\`, \`keywords\`, \`updated\`); \`MEMORY.md\` is a GENERATED index — never hand-edit it. Budget: **≤ 60 lines per entry and ≤ 60 entries per agent** — \`node .beaver/scripts/validate-structure.mjs\` warns over budget and fails at 120 of either.
+Agent memory (\`.agents/memory/<agent>/\`) is SHORT-TERM: recent gotchas, temporary state, and facts not yet stable enough for \`.beaver/docs/\`. Each fact is one \`<slug>.md\` entry with flat frontmatter (\`name\`, \`description\`, \`type\`, \`keywords\`, \`updated\`); \`MEMORY.md\` is a GENERATED index — never hand-edit it. Budget: **≤ 60 lines per entry and ≤ 60 entries per agent** — \`node .beaver/scripts/validate-structure.mjs\` warns over budget and fails at 120 of either.
 
 ## Procedure
 
 Go through the target agent's entries one by one; pick exactly one fate per entry:
 
 1. **Delete — stale**: it references a path, scope, or convention that has since changed. Verify against current code/docs before deleting if unsure.
-2. **Delete — recorded elsewhere**: it's a one-off fix note already captured in a plan's Resolution section or a \`backlog/\` entry. Memory must not duplicate plans/backlog.
+2. **Delete — recorded elsewhere**: it's a one-off fix note already captured in a plan's Resolution section or a \`.beaver/backlog/\` entry. Memory must not duplicate plans or backlog entries.
 3. **Promote**: it's durable, architecture-level truth (formats, protocols, design rules, invariants). Move it into the relevant \`.beaver/docs/\` spec (route to the docs-writer agent), run \`node .beaver/scripts/build-docs-index.mjs\`, then delete the entry from memory.
 4. **Keep**: a recent, non-obvious, still-true gotcha that saves future sessions real time. Rewrite for brevity if wordy.
 5. **Merge**: overlapping entries become one — fold the content into one file and delete the other.
@@ -2883,7 +2884,7 @@ Tests drive \`createApp()\` with temp-dir JSON stores — never the real \`data/
 | Feature work or bug fix in \`src/\` | \`dev\` | MUST read relevant \`.beaver/docs/features/\` spec before coding |
 | Writing or updating tests | \`test-writer\` | writes only under \`test/\`; requires a feature spec first |
 
-**PARK RULE (anti-loop):** when executing a step/phase, if it fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, or out-of-scope), STOP — don't retry a third time. Set the phase \`status: blocked\`, file a \`backlog/<id>\` entry (record what was already tried so it isn't repeated), link both ways, tell the user it was parked, and move on to the next workable item. See \`.beaver/backlog/README.md\`.
+**PARK RULE (anti-loop):** when executing a step/phase, if it fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, or out-of-scope), STOP — don't retry a third time. Set the phase \`status: blocked\`, file a \`.beaver/backlog/<id>\` entry (record what was already tried so it isn't repeated), link both ways, tell the user it was parked, and move on to the next workable item. See \`.beaver/backlog/README.md\`.
 
 Each agent has persistent memory at \`.agents/memory/<agent>/\` — one fact per \`<slug>.md\` (flat frontmatter: \`name\` = slug, \`description\` ≤ 150 chars, \`type: gotcha | decision | feedback | reference\`, \`keywords: [1–8 lowercase terms]\`, \`updated: YYYY-MM-DD\`) plus a generated \`MEMORY.md\` index (\`node .beaver/scripts/build-memory-index.mjs\` — never hand-edit it). Do NOT use the general assistant for work an agent owns — always delegate. Sole exception: the main session writes \`advisor\`'s memory entries on its behalf (below).
 

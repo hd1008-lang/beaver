@@ -22,7 +22,7 @@
 | Decomposing a story into a resumable plan | `planner` | owns `{{plansDir}}/`; writes phase files only, never code |
 | Analyzing requirements, writing/updating feature docs | `docs-writer` | owns `{{docsDir}}/`; rebuilds INDEX.md after every change |{{extraRoutingRows}}
 
-**PARK RULE (anti-loop):** when executing a step/phase, if it fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, or out-of-scope), STOP — don't retry a third time. Set the phase `status: blocked`, file a `backlog/<id>` entry (record what was already tried so it isn't repeated), link both ways, tell the user it was parked, and move on to the next workable item. See `{{backlogDir}}/README.md`.
+**PARK RULE (anti-loop):** when executing a step/phase, if it fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, or out-of-scope), STOP — don't retry a third time. Set the phase `status: blocked`, file a `{{backlogDir}}/<id>` entry (record what was already tried so it isn't repeated), link both ways, tell the user it was parked, and move on to the next workable item. See `{{backlogDir}}/README.md`.
 
 Each agent has persistent memory at `.agents/memory/<agent>/` — one fact per `<slug>.md` (flat frontmatter: `name` = slug, `description` ≤ 150 chars, `type: gotcha | decision | feedback | reference`, `keywords: [1–8 lowercase terms]`, `updated: YYYY-MM-DD`) plus a generated `MEMORY.md` index (`node {{scriptsDir}}/build-memory-index.mjs` — never hand-edit it). Do NOT use the general assistant for work an agent owns — always delegate. Sole exception: the main session writes `advisor`'s memory entries on its behalf (below).
 

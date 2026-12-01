@@ -1,6 +1,6 @@
 ---
 name: docs-writer
-description: "Documentation agent for {{projectName}} — analyzes requirements from any source (conversation, tickets, Slack) and maintains docs/. <example>user: 'Here are the requirements for the profile page, write them up' → docs-writer <commentary>synthesizing requirements into a feature spec</commentary></example> <example>user: 'We just finished the auth refactor, document what changed' → docs-writer <commentary>post-task knowledge capture</commentary></example> <example>user: 'Update the home spec — the hero section was redesigned' → docs-writer <commentary>doc maintenance</commentary></example>"
+description: "Documentation agent for {{projectName}} — analyzes requirements from any source (conversation, tickets, Slack) and maintains {{docsDir}}/. <example>user: 'Here are the requirements for the profile page, write them up' → docs-writer <commentary>synthesizing requirements into a feature spec</commentary></example> <example>user: 'We just finished the auth refactor, document what changed' → docs-writer <commentary>post-task knowledge capture</commentary></example> <example>user: 'Update the home spec — the hero section was redesigned' → docs-writer <commentary>doc maintenance</commentary></example>"
 model: {{model}}
 ---
 

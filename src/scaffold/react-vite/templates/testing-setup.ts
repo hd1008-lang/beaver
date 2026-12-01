@@ -62,12 +62,10 @@ describe('${component}', () => {
 `;
 };
 
-const unitHomeSpecMdTemplate = (): string =>
+const unitHomeSpecMdTemplate = (hasKit: boolean): string =>
   `# home.test.tsx — Contract
 
-Traces to: \`docs/features/home/home.spec.en.md\`
-
-| Case | Covers |
+${hasKit ? 'Traces to: \`.beaver/docs/features/home/home.spec.en.md\`\n\n' : ''}| Case | Covers |
 |---|---|
 | renders without crashing | The home page mounts with no props and produces DOM output |
 
@@ -126,12 +124,10 @@ test('home page loads', async ({ page }) => {
 });
 `;
 
-const e2eHomeSpecMdTemplate = (): string =>
+const e2eHomeSpecMdTemplate = (hasKit: boolean): string =>
   `# home.spec.ts — Contract
 
-Traces to: \`docs/features/home/home.spec.en.md\`
-
-| Case | Covers |
+${hasKit ? 'Traces to: \`.beaver/docs/features/home/home.spec.en.md\`\n\n' : ''}| Case | Covers |
 |---|---|
 | home page loads | Navigating to \`/\` renders the home page with the project title |
 
@@ -159,7 +155,7 @@ ${hasVitest
 
 ## Conventions
 
-- Every test file has a paired contract at \`test/specs/<same-path>/<name>.spec.md\` listing what each case covers and which feature spec (\`docs/features/\`) it traces to. Update both together.
+- Every test file has a paired contract at \`test/specs/<same-path>/<name>.spec.md\` listing what each case covers and which feature spec${cart.ai !== 'NOT_USING' ? ' (\`.beaver/docs/features/\`)' : ''} it traces to. Update both together.
 ${hasVitest
     ? `- Unit tests import app code via the \`@/\` alias and use explicit vitest imports.
 - Component tests use Testing Library — query by role/label, never by class name.
@@ -190,7 +186,7 @@ export const getTestingFileMap = (cart: ReactViteCore): FileMap => {
       { relativePath: 'test/_shared/helpers/.gitkeep', content: '' },
       { relativePath: 'test/_shared/mocks/.gitkeep', content: '' },
       { relativePath: 'test/unit/pages/home.test.tsx', content: unitHomeTestTemplate(cart) },
-      { relativePath: 'test/specs/unit/pages/home.spec.md', content: unitHomeSpecMdTemplate() },
+      { relativePath: 'test/specs/unit/pages/home.spec.md', content: unitHomeSpecMdTemplate(cart.ai !== 'NOT_USING') },
     );
   }
 
@@ -204,7 +200,7 @@ export const getTestingFileMap = (cart: ReactViteCore): FileMap => {
       { relativePath: 'test/_shared/mocks/.gitkeep', content: '' },
       { relativePath: 'test/_shared/pages/home.page.ts', content: e2eHomePageObjectTemplate() },
       { relativePath: 'test/e2e/home.spec.ts', content: e2eHomeSpecTemplate(cart.projectName) },
-      { relativePath: 'test/specs/e2e/home.spec.md', content: e2eHomeSpecMdTemplate() },
+      { relativePath: 'test/specs/e2e/home.spec.md', content: e2eHomeSpecMdTemplate(cart.ai !== 'NOT_USING') },
     );
   }
 

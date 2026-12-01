@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { join, relative } from 'path';
 
 export const DOCS_DIR = '{{docsDir}}';
+export const SCRIPTS_DIR = '{{scriptsDir}}';
 export const SKIP_FILES = new Set(['INDEX.md', 'README.md', '_template.md']);
 
 export const ENUMS = {
@@ -77,7 +78,7 @@ export function firstHeading(content) {
   return match ? match[1].trim() : null;
 }
 
-// Walks docs/**/*.md (excluding SKIP_FILES) and returns parsed records.
+// Walks the docs tree (**/*.md, excluding SKIP_FILES) and returns parsed records.
 export function walkDocs(dir = DOCS_DIR, records = []) {
   for (const item of readdirSync(dir, { withFileTypes: true })) {
     const fullPath = join(dir, item.name);

@@ -1970,8 +1970,6 @@ test/
   {
     "content": "# health.test.ts / notes.test.ts / auth.test.ts — Contract
 
-Traces to: \`docs/features/notes/notes.spec.en.md\`
-
 | Case | Covers |
 |---|---|
 | GET /health returns ok | Health route responds 200 with a status payload |
@@ -3376,8 +3374,6 @@ test/
   },
   {
     "content": "# health.test.ts / notes.test.ts — Contract
-
-Traces to: \`docs/features/notes/notes.spec.en.md\`
 
 | Case | Covers |
 |---|---|

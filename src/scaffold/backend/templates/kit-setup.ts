@@ -19,6 +19,7 @@ export const backendSlug = (projectName: string): string =>
 const baseDir = '.beaver';
 const docsDir = `${baseDir}/docs`;
 const scriptsDir = `${baseDir}/scripts`;
+const backlogDir = `${baseDir}/backlog`;
 
 // Deliberately NO `scripts/` (kb() would rewrite it to `.beaver/scripts/`, letting
 // dev edit the guard itself), NO `.env` (secrets) and NO `data/` (the JSON store is
@@ -336,7 +337,7 @@ If no relevant feature spec exists, STOP and tell the user to run the docs-write
 
 ## Park rule (anti-loop)
 
-If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`backlog/<id>\` entry per \`backlog/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
+If a step fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, out-of-scope), STOP — do not retry a third time. File a \`${backlogDir}/<id>\` entry per \`${backlogDir}/README.md\` (its **Tried** section must list what already failed so it isn't repeated), set the owning phase \`status: blocked\` and link both ways, tell the user it was parked, then continue with the next workable task. Don't loop, don't silently skip.
 
 ## Hard rules
 
