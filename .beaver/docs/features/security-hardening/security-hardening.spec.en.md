@@ -252,7 +252,7 @@ The `ask` list has 9 rules, all shown in the JSON above. The hook never looks at
 
 ### Guard Audit Log: .agents/audit.log
 
-Each denial by one of the two Claude guard adapters appends one line to `.agents/audit.log` (gitignored, local-only): `.claude/scripts/agent-guard.mjs` for write-scope denials, and `.claude/scripts/command-guard.mjs` for shell command denials. The line never contains the command text.
+Each denial by one of the two Claude guard adapters appends one line to `.agents/audit.log` (gitignored, local-only): `.claude/scripts/agent-guard.mjs` for write-scope denials (path resolution is described in the beaver-kit spec, "Path guarding"), and `.claude/scripts/command-guard.mjs` for shell command denials. The line never contains the command text.
 
 ```
 <ISO 8601 timestamp> | <agent_type or "unknown"> | deny | <reason, truncated to 150 chars>
@@ -301,7 +301,9 @@ The sensitive-file list and the command rules are written in one asset, `kit-ass
 
 ### Gitignore: Shared Template, Scope
 
-The react-vite and chrome-extension scaffolds use the same `gitignoreTemplate()` from `src/scaffold/react-vite/templates/gitignore.ts`, so `.env` and audit-log exclusions apply to both. The backend scaffold has its own `.gitignore` template.
+The react-vite and chrome-extension scaffolds use the same `gitignoreTemplate()` from `src/scaffold/react-vite/templates/gitignore.ts`, so `.env` and audit-log exclusions apply to both. The backend scaffold has its own template, `src/scaffold/backend/templates/gitignore.ts`. It always excludes `.env`, `.env.local`, `.env.*.local` and `*.tmp` (not `.env.production` or `.env.staging`, see backlog/0026), and with JWT also `data/users.json` (password hashes).
+
+Backend Docker: `src/scaffold/shared/docker.ts` emits a `.dockerignore` that keeps `.env*` (but not `.env.example`), `data/users.json` and `*.tmp` out of the image. The generated backend config rejects a missing, empty or under-32-character `JWT_SECRET`, and `.env.example` ships it empty. Docker builds have not been run.
 
 The template itself is static (no cart-conditional sections), keeping it maintenance-free: environment variables should be ignored unconditionally, regardless of project configuration.
 

@@ -13,7 +13,7 @@ updated: 2026-11-29
 # Beaver Kit Generation — Feature Spec
 
 ## Context
-Scaffolded projects ship with an optional Beaver Kit (menu "Choose an AI setup"). The kit is emitted by react-vite and chrome-extension when that menu is set to Claude. It is also applied to existing projects through "Apply Beaver Kit" (kit-only), which always emits it. Backend Node asks the same AI question and product description, but its scaffold does not call `buildKitFileMap` today, so it emits no kit. Fullstack asks the same questions and then stops with "Backend scaffolding is not implemented yet."
+Scaffolded projects ship with an optional Beaver Kit (menu "Choose an AI setup"). The kit is emitted by react-vite, chrome-extension and backend Node when that menu is set to Claude. It is also applied to existing projects through "Apply Beaver Kit" (kit-only), which always emits it. Backend Node asks the same AI question and product description, and emits the kit through `getBackendKitFileMap` (`src/scaffold/backend/templates/kit-setup.ts`), which `getBackendFileMap` (`backend-map.ts`) calls when `cart.ai !== 'NOT_USING'`. Backend Go is not implemented: it throws "Go + Fiber backend scaffolding is not implemented yet (Phase 05)." Fullstack asks the same questions and then stops with "Backend scaffolding is not implemented yet." (thrown in `src/options/fullstack/index.ts`).
 
 The kit scaffolds a full agent workflow including docs (long-lived WHAT), plans (HOW/when phases), and backlog (deferred work), plus all supporting tooling and agent definitions. `AGENTS.md` is the canonical, vendor-neutral entry point; the `CLAUDE.md` adapter imports it for Claude Code.
 
@@ -46,7 +46,7 @@ The kit maintains a **knowledge-base layer** of project-internal documentation a
 - **Beaver's dogfood** (this repo): `{{baseDir}} = '.beaver'` → knowledge-base at `.beaver/plans/`, `.beaver/docs/`, `.beaver/backlog/`, `.beaver/scripts/`
 - **Scaffolded projects:** `{{baseDir}} = '.beaver'` (default) → knowledge-base at `.beaver/plans/`, `.beaver/docs/`, `.beaver/backlog/`, `.beaver/scripts/`, same as beaver
 
-The `{{baseDir}}` token is **selective** — it prefixes only knowledge-base path references in rendered files. Tool-discovery paths and `.agents/` remain bare.
+The `{{baseDir}}` token is **selective** — it prefixes only knowledge-base path references in rendered files. Tool-discovery paths and `.agents/` remain bare. All kit text uses the `docsDir`, `plansDir`, `backlogDir` and `scriptsDir` tokens (asset) or the matching constants (adapters); `test/kit-paths.test.ts` fails on a bare path, or on a `.beaver/` path that does not exist in the render (backlog/0027).
 
 **Rationale for baseDir:**
 1. **Cleaner root:** both beaver and scaffolded projects hide knowledge-base under `.beaver/`, keeping product code (src/, test/, npm scripts) at the top level
@@ -71,13 +71,13 @@ The `{{baseDir}}` token is **selective** — it prefixes only knowledge-base pat
 
 Each project type renders its own conventions skill, dev agent, and project-specific sections, passing them in via `KitParams.projectSections` and `KitParams.extraRoutingRows`.
 
-Everything is strictly cart-conditional: flow/layer enums, reminder trigger, key patterns, naming rows, and the test-writer agent (emitted only when `params.testing` is set — react-vite with a test framework chosen; never for chrome-extension).
+Everything is strictly cart-conditional: flow/layer enums, reminder trigger, key patterns, naming rows, and the test-writer agent (emitted only when `params.testing` is set — react-vite with a test framework chosen, and backend Node with testing STANDARD; never for chrome-extension or any `--ai` skeleton).
 
 The shared file map always emits five core agents: `dev`, `docs-writer`, `planner`, `advisor` (read-only brainstorming/trade-off analysis), and `scout` (read-only cheap factual lookup). `advisor` carries project memory (`.agents/memory/advisor/`); `scout` is stateless (no memory seed).
 
-Agent models: dev = sonnet, docs-writer = haiku, planner = sonnet (inherit), advisor = opus, scout = haiku, test-writer = haiku.
+Agent models: dev = sonnet, docs-writer = haiku, planner = inherit, advisor = opus, scout = haiku, test-writer = haiku.
 
-Read-only agents are constrained by their `tools:` allowlist (advisor/scout have no `Write`/`Edit`). `planner` needs `Write`/`Edit` to author plans, so a path allowlist alone can't bound it — it is double-guarded: (a) a `tools:` allowlist with no `Bash`, and (b) a `PreToolUse` hook (`.claude/scripts/agent-guard.mjs`, matcher `Write|Edit|MultiEdit`) that hard-denies any write where `agent_type == "planner"` and the target is outside `plans/` (or `.agents/memory/planner/`). This stops the "planner drifts into coding" failure mode that prose rules alone can't prevent.
+Read-only agents are constrained by their `tools:` allowlist (advisor/scout have no `Write`/`Edit`). `planner` needs `Write`/`Edit` to author plans, so a path allowlist alone can't bound it — it is double-guarded: (a) a `tools:` allowlist with no `Bash`, and (b) a `PreToolUse` hook (`.claude/scripts/agent-guard.mjs`, matcher `Write|Edit|MultiEdit`) that hard-denies a write by any agent in `WRITE_SCOPES` when the target is outside its prefixed `writeScope` and `.agents/memory/<agent>/`. The hook is general, not planner-specific; for planner the prefixed scope is `.beaver/plans/`. This stops the "planner drifts into coding" failure mode that prose rules alone can't prevent.
 
 ### Product Description Field
 Each flow asks `Describe your project (one line):` (`src/options/{react-vite,chrome-extension,backend,fullstack,kit-only}/index.ts`). Empty input is rejected with "Description cannot be empty". This **required** field captures a one-line product summary and is rendered into the scaffolded `AGENTS.md` file's `## Project Overview` section as the opening sentence.
@@ -86,7 +86,7 @@ Each flow asks `Describe your project (one line):` (`src/options/{react-vite,chr
 - Capture: asked in each flow's menu. There is no "Enable Beaver Kit" choice. The kit is chosen in the "Choose an AI setup" menu (values `NOT_USING`, `CLAUDE`). react-vite, chrome-extension, backend and fullstack ask the description only when that choice is not "Not Using". kit-only asks no AI question at all: it always asks the description and always emits the kit.
 - Render: In the generated AGENTS.md, the `## Project Overview` section begins with the product description on its first line, followed by the project architecture/stack details.
 - Example: User enters "B2B invoicing dashboard for SMEs" → `## Project Overview` opens with "B2B invoicing dashboard for SMEs" followed by the technology summary.
-- Applies to: All project types where Beaver Kit is offered (react-vite, chrome-extension, kit-only skeletons, and future project types).
+- Applies to: All project types where Beaver Kit is offered (react-vite, chrome-extension, backend, kit-only skeletons, and future project types).
 - Purpose: Agents (advisor, dev, docs-writer, planner) read this to quickly understand the project's domain and purpose when onboarding.
 
 **Scope:** The field is part of `KitParams` (required string, non-empty). If not provided, the kit prompt re-asks until a non-empty string is supplied.
@@ -104,7 +104,7 @@ Agents are defined declaratively in a single source-of-truth table (`AGENTS` at 
 **Derived invariants** (enforced mechanically, NOT re-declared):
 - **Read-only constraint**: if `writeScope` is empty, the agent's emitted `tools:` list must NOT include `Write` or `Edit` — violations are flagged by a runtime validator.
 - **Unique ownership**: no two agents may have the same PRIMARY owned directory (`writeScope[0]` — e.g., two agents can't both lead with `plans/`). Secondary overlap is allowed: `dev`'s scope includes `plans/` (decided 2026-07-05, backlog/0014) so it can update phase status/checkboxes/Resolution while executing, but `planner` remains the primary owner of `plans/`.
-- **Path guarding**: the `agent-guard.mjs` hook becomes a GENERAL guard parameterized from the registry, denying writes outside each agent's `writeScope` and `.agents/memory/<name>/`.
+- **Path guarding**: the `agent-guard.mjs` hook becomes a GENERAL guard parameterized from the registry, denying writes outside each agent's `writeScope` and `.agents/memory/<name>/`. `checkWritePermission` in `kit-assets/scripts/agent-guard-core.mjs` judges a path in this order: it resolves `\`, `.`, `..` and duplicate slashes first and makes the path project-relative. It denies anything outside the root, drive-relative (`C:src`) and UNC paths, and a raw segment of the file path that contains `:` or ends in a dot or space (also on Linux and macOS). The own-memory allowance uses the same resolved path. Scope entries match by PREFIX, so `package.json` also covers `package.json.bak`. Symlinks are not resolved. See backlog/0028 (resolved).
 - **Hard boundary ⇔ no Bash**: the guard only matches `Write|Edit|MultiEdit` tool calls — Bash file operations (redirects, heredocs, `node` scripts) are NOT scope-checked. Therefore the guard is a HARD boundary only for agents whose `tools:` list excludes `Bash` (planner, advisor, scout); for Bash-holding agents (dev, docs-writer) it is an advisory guardrail plus audit log (decided 2026-07-05, backlog/0014). An agent that must be strictly bounded must not be given `Bash` — that is the real enforcement mechanism; do not rely on regex heuristics over Bash commands. The `command-guard` hook (`Bash|PowerShell`, see security-hardening) does not change this: it checks command text for git, secret reads and environment dumps, and it does not check write scope.
 - **Validators**: 
   - `validate-structure.mjs` (sibling to lint-docs-frontmatter.mjs) checks that emitted agents' `tools` lists respect their `writeScope` (read-only agents have no write tools; others have write tools if allowed).
@@ -152,7 +152,7 @@ Backlog files live at `backlog/<NNNN>-<slug>.md` (`NNNN` zero-padded to 4 digits
 | `.beaver/docs/INDEX.md` | Auto-generated index of all knowledge-base docs (regenerated by `build-docs-index.mjs`) |
 | `.beaver/docs/_template.md` | Template for new docs; includes frontmatter schema enums for the project |
 | `.beaver/docs/<feature-specs>` | Seed docs passed in via `KitParams.seedDocs` |
-| `.beaver/scripts/_docs-shared.mjs` | Shared frontmatter schema helpers for docs tooling |
+| `.beaver/scripts/_docs-shared.mjs` | Shared frontmatter schema helpers and path constants for docs tooling; also exports `SCRIPTS_DIR`, used for the INDEX header |
 | `.beaver/scripts/build-docs-index.mjs` | Regenerates `docs/INDEX.md` from frontmatter |
 | `.beaver/scripts/build-memory-index.mjs` | Regenerates each `.agents/memory/<agent>/MEMORY.md` index from the per-file entries; never overwrites a legacy (marker-less) index |
 | `.beaver/scripts/lint-docs-frontmatter.mjs` | Validates doc frontmatter completeness and correctness |
@@ -196,7 +196,7 @@ Agent memory is SHORT-TERM, one fact per file, with a generated index. Decision 
 - **Retrieval (MEMORY-FIRST)**: before a task, read your own `MEMORY.md`, grep `^keywords:` and `^description:` across `.agents/memory/*/`, open at most five matching entries, and verify any path or symbol they name against the code.
 - **Write protocol**: an agent updates an existing entry before creating a new one, keeps one fact per file, and reruns the index script. An agent without Bash says in its report that the script must be rerun.
 - **advisor writes nothing**: it returns complete entry text, or exact update and delete instructions, in its report. The main session applies them under `.agents/memory/advisor/` and reruns the script. Why: `memory: project` most likely made Claude Code auto-enable Read, Write and Edit for the agent (known only from a docs summary, not verified here). Observed: after that key was dropped, a fresh advisor run on 2026-11-29 showed neither Write nor Edit, and `.claude/agents/advisor.md` lists neither in `tools:`. Writing through Bash would bypass the guard.
-- **Guard**: within `.agents/memory`, each kit agent in `WRITE_SCOPES` may write only its own `.agents/memory/<agent>/` prefix (`kit-assets/scripts/agent-guard-core.mjs:44-49`). Agents outside `WRITE_SCOPES` and the main session (no agent type) pass without a check.
+- **Guard**: within `.agents/memory`, each kit agent in `WRITE_SCOPES` may write only its own `.agents/memory/<agent>/` prefix (`kit-assets/scripts/agent-guard-core.mjs`, function `checkWritePermission`). Agents outside `WRITE_SCOPES` and the main session (no agent type) pass without a check.
 - **No native memory**: the Claude agent files carry no `memory:` key. Claude's native agent memory sits outside the guard, so the kit keeps memory under `.agents/memory/`.
 - **Validator** (`validate-structure.mjs`, run as `node .beaver/scripts/validate-structure.mjs`):
   - Per entry: frontmatter present; `name` equals the slug; `description` present (error) and at most 150 chars (warn); `type` in the enum (error); `keywords` 1–8 lowercase terms (error); `updated` as `YYYY-MM-DD` (error); the whole file, frontmatter included (`lineCount` in `readMemoryEntries()`), over 60 lines warns, at 120 errors.
@@ -238,8 +238,9 @@ interface KitParams {
 
 **Field notes:**
 - `baseDir`: Selective prefix for knowledge-base paths (`plans/`, `docs/`, `backlog/`, `scripts/`) only. Tool-discovery paths (`.claude/`, AGENTS.md, CLAUDE.md) and `.agents/` always render at root regardless of baseDir.
-  - `buildKitFileMap` defaults `baseDir` to `''` (bare paths). The react-vite, chrome-extension and kit-only callers pass `'.beaver'`, so beaver's dogfood and scaffolded projects both use `.beaver/plans/`, `.beaver/docs/`, etc.
+  - `buildKitFileMap` defaults `baseDir` to `''` (bare paths). The react-vite, chrome-extension, backend and kit-only callers pass `'.beaver'`, so beaver's dogfood and scaffolded projects both use `.beaver/plans/`, `.beaver/docs/`, etc.
   - Knowledge-base is centrally located at `.beaver/` for both beaver and scaffolded projects, keeping root clean
+- `devWriteScope` / `testWriteScope`: never pass a `scripts/` entry. `kb()` rewrites it to `.beaver/scripts/`, which would open the guard's own directory. Backend Node passes `testWriteScope: ['test/']`.
 
 The split `projectSections` + `extraRoutingRows` + optional `claudeExtras` replaced the pre-0016 `claudeMd: string` field, keeping the AGENTS.md project sections neutral and the Claude-only content in the adapter.
 
@@ -291,7 +292,7 @@ The beaver repo itself dogfoods the same kit (this docs/ tree, AGENTS.md, CLAUDE
 **Rationale:** Eats its own dog food; discovers UX issues early; kit is battle-tested by the dev team.
 
 ### 10. Knowledge-Base Paths Are Movable via {{baseDir}} Token
-The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (plans/, docs/, backlog/, scripts/) while keeping tool-discovery paths (`.claude/`, AGENTS.md, CLAUDE.md) and `.agents/` fixed at root. Beaver's dogfood and the scaffolded kits (react-vite, chrome-extension, kit-only) pass `baseDir = '.beaver'`.
+The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (plans/, docs/, backlog/, scripts/) while keeping tool-discovery paths (`.claude/`, AGENTS.md, CLAUDE.md) and `.agents/` fixed at root. Beaver's dogfood and the scaffolded kits (react-vite, chrome-extension, backend, kit-only) pass `baseDir = '.beaver'`.
 
 **Rationale:** 
 - **Consistent structure:** both beaver and scaffolded projects place knowledge-base under `.beaver/` for a cleaner root, keeping product code (`src/`, `test/`, etc.) at the top level.
@@ -307,14 +308,19 @@ The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (pla
 - src/scaffold/kit-only/templates/chrome-extension-skeleton.ts
 - src/scaffold/kit-only/templates/generic-skeleton.ts
 - .claude/scripts/agent-guard.mjs
-- scripts/validate-structure.mjs
-- scripts/validate-plans.mjs
+- src/scaffold/backend/templates/kit-setup.ts — backend kit adapter (`getBackendKitFileMap`)
+- src/scaffold/backend/templates/backend-map.ts — `getBackendFileMap`; calls the kit adapter when `cart.ai !== 'NOT_USING'`
+- src/scaffold/kit-only/templates/backend-skeleton.ts — backend kit-only skeleton
+- .beaver/scripts/validate-structure.mjs
+- .beaver/scripts/validate-plans.mjs
 - src/options/chrome-extension/index.ts
 - src/options/react-vite/index.ts
 - src/options/kit-only/index.ts
-- backlog/README.md
-- plans/README.md
-- docs/architecture/agent-workflow.en.md (parent feature; covers park rule and backlog lifecycle)
+- .beaver/backlog/README.md
+- .beaver/plans/README.md
+- .beaver/docs/architecture/agent-workflow.en.md (parent feature; covers park rule and backlog lifecycle)
+- test/kit-paths.test.ts — every knowledge-base path in kit text exists in the render (backlog 0027)
+- test/backend-kit.test.ts — backend kit tests
 - kit-assets/AGENTS.md (canonical skeleton asset; tokens: projectName, productDescription, projectSections, extraRoutingRows, plansDir, docsDir, backlogDir, scriptsDir)
 - kit-assets/CLAUDE.md (adapter skeleton asset; tokens: projectName, slug, testAuthorSkillRef, claudeExtras)
 - kit-assets/.claude/scripts/command-guard.mjs (command-guard adapter asset; token: scriptsDir)

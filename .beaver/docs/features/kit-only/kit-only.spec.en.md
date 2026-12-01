@@ -14,7 +14,7 @@ updated: 2026-11-29
 
 ## Context
 
-Users may want to add Beaver Kit (.claude/, CLAUDE.md, docs/) to an **existing** project without scaffolding full source code. Previously, the CLI was scaffolding-first only: you'd use beaver to generate a new project with optional kit, but not to augment a hand-written or legacy codebase.
+Users may want to add Beaver Kit (`.claude/`, `CLAUDE.md`, `AGENTS.md`, `.beaver/`) to an **existing** project without scaffolding full source code. Previously, the CLI was scaffolding-first only: you'd use beaver to generate a new project with optional kit, but not to augment a hand-written or legacy codebase.
 
 ## Root Cause / Key Finding
 
@@ -36,7 +36,7 @@ Entry point: `src/options/kit-only/index.ts`. Sequence:
 
 1. **Target Directory**: prompt user for existing directory path (default `.`); validate it EXISTS (`dirExists()`)
 2. **Project Name**: suggest default (last path segment of directory), allow override; validate format `[a-zA-Z0-9_-]+`
-3. **Project Type**: select from `KIT_MENU_PROJECT_TYPE` (REACT_VITE | CHROME_EXTENSION | GENERIC)
+3. **Project Type**: select from `KIT_MENU_PROJECT_TYPE` (REACT_VITE | CHROME_EXTENSION | BACKEND | GENERIC; BACKEND is displayed as "Backend API")
 4. **Product description**: `Describe your project (one line):`; required, non-empty. Rendered as the first line of AGENTS.md's `## Project Overview`.
 5. **Scaffold**: call `scaffoldKitOnly(cart)` with `KitOnlyCore` object
 
@@ -46,6 +46,7 @@ There is no AI question. The flow always emits the full kit.
 Unlike full scaffold (which selects libraries per cart field), kit-only uses **skeleton templates** — fixed, minimal kit layouts keyed by project type:
 
 - **react-vite-skeleton.ts**: `getReactViteKitFileMap(cart)` — assumes FSD layout, no library-specific content
+- **backend-skeleton.ts**: `getBackendSkeletonKitFileMap(cart)` — language-neutral, because the flow asks no language. Its dev write scope is the union of the Node and Go layouts. It never includes `scripts/`, `.env` or `data/`. It emits no test-writer, since the flow has no testing question. The slug comes from `backendSlug`.
 - **chrome-extension-skeleton.ts**: `getChromeExtensionKitFileMap(cart)` — chrome-specific CLAUDE.md and skills
 - **generic-skeleton.ts**: `getGenericKitFileMap(cart)` — minimal kit with prompt to run `claude /init`
 
@@ -75,7 +76,7 @@ In `src/index.ts`:
 
 1. **No library selection** — Kit-only asks 4 questions (directory, name, project type, description), not 8+ like full scaffold. It asks no AI question: the kit is always emitted. This is intentional: we assume the user already has an existing codebase with its own choices. Generic skeletons provide starter CLAUDE.md + kit shape; users customize via `claude /init` or manual edits.
 
-2. **Three project types, not unlimited** — REACT_VITE, CHROME_EXTENSION, GENERIC. We don't generate bespoke kits for every possible framework. GENERIC scaffolds a minimal kit and tells the user to run `claude /init` for detailed help.
+2. **Four project types, not unlimited** — REACT_VITE, CHROME_EXTENSION, BACKEND, GENERIC. BACKEND covers Node and Go alike, because the flow never asks the language, so its skeleton stays language-neutral. We don't generate bespoke kits for every possible framework. GENERIC scaffolds a minimal kit and tells the user to run `claude /init` for detailed help.
 
 3. **No validation of existing project structure** — We don't check "is this really a React project?" or "does package.json exist?". We trust the user knows what they're adding to. Validators would be tight-coupling to specific frameworks.
 
@@ -95,6 +96,7 @@ In `src/index.ts`:
 - src/options/kit-only/index.ts — `flowKitOnly()` orchestrator
 - src/scaffold/kit-only/index.ts — scaffold orchestrator
 - src/scaffold/kit-only/templates/react-vite-skeleton.ts — React + Vite kit skeleton
+- src/scaffold/kit-only/templates/backend-skeleton.ts — Backend API kit skeleton (Node or Go)
 - src/scaffold/kit-only/templates/chrome-extension-skeleton.ts — Chrome extension kit skeleton
 - src/scaffold/kit-only/templates/generic-skeleton.ts — Generic/minimal kit skeleton
-- docs/features/beaver-kit/beaver-kit.spec.en.md — shared kit generation patterns (vendor-neutral canonical architecture)
+- .beaver/docs/features/beaver-kit/beaver-kit.spec.en.md — shared kit generation patterns (vendor-neutral canonical architecture)
