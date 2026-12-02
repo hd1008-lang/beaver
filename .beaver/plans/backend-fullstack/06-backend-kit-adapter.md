@@ -1,7 +1,7 @@
 ---
 phase: 06
 title: Backend kit adapter (Go and Node write-scopes)
-status: in-progress
+status: done
 depends_on: [01, 04]
 ---
 
@@ -35,15 +35,29 @@ inside a real fixture, not by reading the render.
 > - Found, not fixed: kit assets say `node scripts/...` while scaffolds emit `.beaver/scripts/`
 >   (see `backlog/0027`).
 
+> **Progress 2026-12-02: Go half done (Phase 05 is done).** `kit-go.ts` next to `kit-setup.ts`
+> (`getBackendKitFileMap` dispatches on `cart.language`), `GO_FIBER` wired in `backend-map.ts`,
+> Go tests in `test/backend-kit.test.ts` (4 renders, exact path lists, one fixed-clock snapshot,
+> scopes, guard, emitted validators, pins read back from `go-mod.ts`). Evidence: tsc, build,
+> 483 vitest tests, `regen-dogfood --check` 0/0/0, and 7 Go fixtures (all 4 combos plus `MyAPI`,
+> `_x`, `__`) outside the repo: validators exit 0, `go mod tidy -diff`, `gofmt -l`, `go vet`,
+> `go build`, `go test` all clean; a Node JWT/STANDARD fixture also passes the validators.
+> Go decisions (win over the table below; `layerEnum` is `cmd, config, server, httperr, note,
+> store, jsonrepo, [auth, user], _cross`, `seedDocs` layer is `note`): `devWriteScope` is `internal/ cmd/ go.mod go.sum
+> .env.example .gitignore .dockerignore Dockerfile docker-compose.yml README.md .github/
+> backlog/ plans/` (no `data/`, `scripts/`, `.env`); `layerEnum` follows the real
+> `internal/` packages (incl. `httperr`); with `testing: 'STANDARD'` there is still no
+> test-writer (R1), so `dev` writes `*_test.go` beside the code.
+
 ## Steps
 
 - [x] Read `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md` before editing — the
       adapter contract (`KitParams`, flow/layer enums, seed docs) is specified there.
-- [ ] `src/scaffold/backend/templates/kit-setup.ts` — new file exporting
+- [x] `src/scaffold/backend/templates/kit-setup.ts` — new file exporting
       `getBackendKitFileMap(cart: BackendCore): FileMap`, which calls
       `buildKitFileMap` with the Phase 01 `devWriteScope` / `testWriteScope` params.
       **Node done**, Go params pending Phase 05.
-- [ ] Parameterise per language (**Node done**, Go column pending):
+- [x] Parameterise per language (**Node done**, Go column pending):
       | Param | Go | Node |
       |---|---|---|
       | `flowEnum` | `api, data, [auth], infra, architecture, onboarding, _meta` | same |
@@ -51,11 +65,11 @@ inside a real fixture, not by reading the render.
       | `devWriteScope` | `['internal/','cmd/','go.mod','data/','Dockerfile','docker-compose.yml','.github/','backlog/','plans/']` | `['src/','test/','package.json','tsconfig.json','vitest.config.ts','Dockerfile','docker-compose.yml','.github/','backlog/','plans/']` |
       | `testing` | **`undefined` even when `cart.testing === 'STANDARD'`** (see R1) | `{ testWriterAgent, testAuthorSkill }` |
       | `seedDocs` | `docs/features/notes/notes.spec.en.md` | same |
-- [ ] `conventionsSkill` content (both languages): never touch `data/db.json` directly — all
+- [x] `conventionsSkill` content (both languages): never touch `data/db.json` directly — all
       access goes through the Repository interface; the error envelope shape; configuration
       only via env. State the JSON store's single-process limitation here too.
       **Node done** (Go text pending Phase 05).
-- [ ] Wire `getBackendKitFileMap` into `getBackendFileMap` behind
+- [x] Wire `getBackendKitFileMap` into `getBackendFileMap` behind
       `cart.ai !== 'NOT_USING'`, mirroring the conditional spread at
       `src/scaffold/react-vite/templates/fsd-layout.ts:31`. **Node case done** (the wiring lives
       in `src/scaffold/backend/templates/backend-map.ts`); the `GO_FIBER` case still throws.
@@ -66,7 +80,7 @@ inside a real fixture, not by reading the render.
       `generic-skeleton.ts` (118 lines). The skeleton `AGENTS.md` **must** include the Agent
       Routing table and the PARK RULE section (they come from the shared asset — stubs are
       minimal only for conventions/stack detail).
-- [ ] (**Node done** in `test/backend-kit.test.ts`: four AI-on renders, exact kit path lists,
+- [x] (**Node done** in `test/backend-kit.test.ts`: four AI-on renders, exact kit path lists,
       one fixed-clock full-content snapshot, scopes, guard behaviour, emitted validators run for
       real; Go renders pending) `test/backend-filemap.test.ts` — path-list snapshots for all 8 renders
       (`{GO_FIBER, NODE_EXPRESS} × {auth on/off} × {testing on/off}`), plus **one**
@@ -77,10 +91,10 @@ inside a real fixture, not by reading the render.
 
 ## Verify
 
-- [ ] `npm run typecheck` + `npm test` green; `test/backend-filemap.test.ts` passes with all
+- [x] `npm run typecheck` + `npm test` green; `test/backend-filemap.test.ts` passes with all
       8 path-list snapshots plus the full-content combo. (Node: typecheck, build and
       `vitest run` 233 tests green on 2026-11-29; Go renders pending.)
-- [ ] **Run the emitted validator for real** (this is the only acceptable proof for R1):
+- [x] **Run the emitted validator for real** (this is the only acceptable proof for R1):
       scaffold a Go fixture with `ai` on and `testing: 'STANDARD'`, then from inside it run
       `node .beaver/scripts/validate-structure.mjs` — exit code 0, no
       "share the same primary owned directory" error. Repeat for a Node fixture with the same
@@ -88,12 +102,12 @@ inside a real fixture, not by reading the render.
       `ai: CLAUDE` pass validate-structure, validate-plans, lint-docs-frontmatter,
       build-docs-index, build-memory-index, `npm install`, `npm run build`, and `npm run test:run`
       where testing is on. Go fixture pending Phase 05.)
-- [ ] Inside the Go fixture, confirm the emitted
+- [x] Inside the Go fixture, confirm the emitted
       `scripts/agent-guard-core.mjs` `WRITE_SCOPES` actually lists `internal/`, `cmd/`,
       `go.mod` for `dev` (wired in Phase 01).
-- [ ] Confirm the Go fixture emits **no** `test-writer` agent file and no test-writer entry in
+- [x] Confirm the Go fixture emits **no** `test-writer` agent file and no test-writer entry in
       `WRITE_SCOPES`, even with `testing: 'STANDARD'`.
-- [ ] `npx tsx test/helpers/regen-dogfood.ts --check` reports 0 differing / 0 missing /
+- [x] `npx tsx test/helpers/regen-dogfood.ts --check` reports 0 differing / 0 missing /
       0 orphaned — this phase must not perturb beaver's own kit.
 
 Run the validator check for **both** languages before marking this phase done. A green Node

@@ -2,12 +2,13 @@ import { BackendCore } from '@src/types';
 import { FileMap } from '@src/scaffold/utils';
 import { buildKitFileMap } from '@src/scaffold/shared/kit-setup';
 import { backendPackageJsonTemplate } from './node/package-json';
+import { goKitParts } from './kit-go';
 
 // Backend-specific pieces of the Beaver Kit (AGENTS.md project sections, routing
 // rows, conventions skill, dev agent, test-writer + test-author skill, seed doc).
-// Project-agnostic pieces live in @src/scaffold/shared/kit-setup. Node + Express
-// only for now: the Go branch (Phase 05) adds its own params when it lands (no
-// test-writer for Go, see plans/backend-fullstack 00-overview R1).
+// Project-agnostic pieces live in @src/scaffold/shared/kit-setup. This file holds the
+// Node + Express params; the Go + Fiber params live in kit-go.ts (no test-writer for
+// Go, see plans/backend-fullstack 00-overview R1).
 
 // Lowercase, `_` -> `-`, no leading/trailing `-`; never empty (skill names and
 // every path derived from it must stay valid for `MyAPI`, `_x`, `__`, `my-api`).
@@ -422,6 +423,17 @@ You are the test-writing agent for ${cart.projectName}. You write ONLY under \`t
 // ---------------------------------------------------------------------------
 
 export const getBackendKitFileMap = (cart: BackendCore): FileMap => {
+  if (cart.language === 'GO_FIBER') {
+    // Go emits no test-writer / test-author skill, whatever cart.testing says (R1).
+    return buildKitFileMap({
+      projectName: cart.projectName,
+      slug: backendSlug(cart.projectName),
+      productDescription: cart.productDescription,
+      baseDir,
+      flowEnum: flowEnum(cart),
+      ...goKitParts(cart, { slug: backendSlug(cart.projectName), docsDir, scriptsDir, backlogDir }),
+    });
+  }
   const hasTesting = cart.testing === 'STANDARD';
   return buildKitFileMap({
     projectName: cart.projectName,

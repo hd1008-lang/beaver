@@ -17,7 +17,9 @@ export const getBackendFileMap = (cart: BackendCore): FileMap => {
         ? [...getNodeFileMap(cart), ...getBackendKitFileMap(cart)]
         : getNodeFileMap(cart);
     case 'GO_FIBER':
-      return getGoFileMap(cart);
+      return cart.ai !== 'NOT_USING'
+        ? [...getGoFileMap(cart), ...getBackendKitFileMap(cart)]
+        : getGoFileMap(cart);
     default: {
       const exhaustiveCheck: never = cart.language;
       throw new ScaffoldError(`Unknown backend language: ${exhaustiveCheck}`);

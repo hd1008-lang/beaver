@@ -9,6 +9,7 @@ import { backendSlug, getBackendKitFileMap } from '@src/scaffold/backend/templat
 import { getBackendSkeletonKitFileMap } from '@src/scaffold/kit-only/templates/backend-skeleton';
 import { MENU_OPTIONS_LEVEL_1 } from '@src/constants';
 import { BackendCore, BACKEND_MENU_AUTH_VALUE, BACKEND_MENU_TESTING_VALUE, KitOnlyCore } from '@src/types';
+import { goModTemplate } from '@src/scaffold/backend/templates/go/go-mod';
 import { FileMap } from '@src/scaffold/utils';
 
 // Backend kit adapter (phase 06, Node half): getBackendKitFileMap wired into
@@ -22,11 +23,12 @@ const makeCart = (
   auth: BACKEND_MENU_AUTH_VALUE,
   testing: BACKEND_MENU_TESTING_VALUE,
   ai: 'CLAUDE' | 'NOT_USING' = 'CLAUDE',
-  projectName = 'my-api'
+  projectName = 'my-api',
+  language: BackendCore['language'] = 'NODE_EXPRESS'
 ): BackendCore => ({
   type: MENU_OPTIONS_LEVEL_1.BackendApi.value,
   projectName,
-  language: 'NODE_EXPRESS',
+  language,
   database: 'JSON_FILE',
   auth,
   testing,
@@ -297,6 +299,247 @@ describe('getBackendKitFileMap (Node)', () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// Go + Fiber half (phase 06): same wiring, no test-writer ever (R1).
+// ---------------------------------------------------------------------------
+
+const GO_DEV_SCOPE = [
+  'internal/',
+  'cmd/',
+  'go.mod',
+  'go.sum',
+  '.env.example',
+  '.gitignore',
+  '.dockerignore',
+  'Dockerfile',
+  'docker-compose.yml',
+  'README.md',
+  '.github/',
+  '.beaver/backlog/',
+  '.beaver/plans/',
+];
+
+const GO_APP_PATHS = (auth: BACKEND_MENU_AUTH_VALUE, testing: BACKEND_MENU_TESTING_VALUE): string[] => [
+  '.env.example',
+  '.gitignore',
+  'cmd/server/main.go',
+  'go.mod',
+  'go.sum',
+  'internal/config/config.go',
+  'internal/httperr/httperr.go',
+  'internal/jsonrepo/note.go',
+  'internal/note/handler.go',
+  'internal/note/input.go',
+  'internal/note/note.go',
+  'internal/note/repository.go',
+  'internal/server/middleware.go',
+  'internal/server/server.go',
+  'internal/store/jsonstore.go',
+  ...(auth === 'JWT'
+    ? [
+        'internal/auth/handler.go',
+        'internal/auth/middleware.go',
+        'internal/auth/password.go',
+        'internal/auth/token.go',
+        'internal/jsonrepo/user.go',
+        'internal/user/user.go',
+      ]
+    : []),
+  ...(testing === 'STANDARD'
+    ? [
+        'internal/config/config_test.go',
+        'internal/note/input_test.go',
+        'internal/server/server_test.go',
+        'internal/store/jsonstore_test.go',
+        ...(auth === 'JWT' ? ['internal/auth/auth_test.go', 'internal/server/auth_test.go'] : []),
+      ]
+    : []),
+];
+
+const goCart = (auth: BACKEND_MENU_AUTH_VALUE, testing: BACKEND_MENU_TESTING_VALUE, ai: 'CLAUDE' | 'NOT_USING' = 'CLAUDE', name = 'my-api') =>
+  makeCart(auth, testing, ai, name, 'GO_FIBER');
+
+// The Go-specific documents: project part of AGENTS.md, dev agent, conventions skill, seed doc.
+const goDocs = (kit: FileMap, slug = 'my-api'): { path: string; text: string }[] => [
+  { path: 'AGENTS.md (project part)', text: projectPart(fileOf(kit, 'AGENTS.md').content) },
+  { path: 'dev.md', text: fileOf(kit, '.claude/agents/dev.md').content },
+  { path: 'conventions', text: fileOf(kit, `.claude/skills/${slug}-conventions/SKILL.md`).content },
+  { path: 'seed doc', text: fileOf(kit, '.beaver/docs/features/notes/notes.spec.en.md').content },
+];
+
+describe('getBackendKitFileMap (Go)', () => {
+  for (const { name, auth, testing } of combos) {
+    describe(name, () => {
+      const kit = getBackendKitFileMap(goCart(auth, testing));
+      const all = getBackendFileMap(goCart(auth, testing));
+
+      it('emits the exact kit path list, never a test-writer or test-author', () => {
+        expect(sortedPaths(kit)).toEqual([...KIT_BASE_PATHS].sort());
+        expect(sortedPaths(kit).some((p) => /test-writer|test-author/.test(p))).toBe(false);
+      });
+
+      it('wired map is the exact Go app + kit path list, no duplicates, no package.json', () => {
+        const paths = all.map((f) => f.relativePath);
+        expect(new Set(paths).size).toBe(paths.length);
+        expect(sortedPaths(all)).toEqual([...GO_APP_PATHS(auth, testing), ...KIT_BASE_PATHS].sort());
+        expect(paths.some((p) => /package(-lock)?\.json$/.test(p))).toBe(false);
+      });
+
+      it('ai NOT_USING output is exactly the plain Go map', () => {
+        const plain = getBackendFileMap(goCart(auth, testing, 'NOT_USING'));
+        expect(sortedPaths(plain)).toEqual([...GO_APP_PATHS(auth, testing)].sort());
+      });
+
+      it('has no unresolved {{token}} and every .json parses', () => {
+        for (const f of all) expect(f.content, f.relativePath).not.toMatch(/\{\{[A-Za-z]+\}\}/);
+        for (const f of all.filter((x) => x.relativePath.endsWith('.json'))) {
+          expect(() => JSON.parse(f.content), f.relativePath).not.toThrow();
+        }
+      });
+
+      it(auth === 'JWT' ? 'mentions JWT and has the auth flow and layers' : 'never mentions jwt anywhere', () => {
+        const hits = all.filter((f) => /jwt/i.test(f.content)).map((f) => f.relativePath);
+        const shared = fileOf(kit, '.beaver/scripts/_docs-shared.mjs').content;
+        if (auth === 'JWT') {
+          expect(hits).toContain('AGENTS.md');
+          expect(shared).toContain('"auth"');
+          expect(shared).toContain('"user"');
+        } else {
+          expect(hits).toEqual([]);
+          expect(shared).not.toContain('"auth"');
+          expect(shared).not.toContain('"user"');
+        }
+      });
+
+      it('layer enum covers the real internal/ packages and cmd', () => {
+        const shared = fileOf(kit, '.beaver/scripts/_docs-shared.mjs').content;
+        const packages = new Set(
+          all.map((f) => /^internal\/([a-z]+)\//.exec(f.relativePath)?.[1]).filter((p): p is string => Boolean(p))
+        );
+        for (const pkg of [...packages, 'cmd', '_cross']) expect(shared, pkg).toContain(`"${pkg}"`);
+        expect(packages.has('httperr')).toBe(true);
+      });
+
+      it('names no Node stack and no test agent in the Go text', () => {
+        for (const { path, text } of goDocs(kit)) {
+          expect(text, path).not.toMatch(/\bnpm\b|express|typescript|vitest|supertest|\btsx\b|test-writer|test-author/i);
+        }
+        for (const f of kit.filter((x) => !x.relativePath.startsWith('.beaver/scripts/'))) {
+          expect(f.content, f.relativePath).not.toMatch(/test-writer|test-author/);
+        }
+      });
+
+      it('states the Go rules, commands, port and pinned versions', () => {
+        const agents = projectPart(fileOf(kit, 'AGENTS.md').content);
+        for (const needle of [
+          '`go run ./cmd/server`',
+          '`go build ./...`',
+          '`go vet ./...`',
+          '`gofmt -l .`',
+          'cmd/server/main.go',
+          'note.Repository',
+          'internal/config',
+          'httperr',
+          '{ "error": { "code", "message" } }',
+          'jsonBody',
+          'strings.Clone',
+          'url.PathUnescape',
+          'pathless',
+          'single-process',
+          '8080',
+          'need Node.js',
+          'data/*.json',
+        ]) {
+          expect(agents, needle).toContain(needle);
+        }
+        // Pins are read back from the go.mod template: never a second hardcoded copy.
+        const goMod = goModTemplate('example.com/x');
+        const fiber = /gofiber\/fiber\/v3 (v[\d.]+)/.exec(goMod)![1];
+        const godotenv = /joho\/godotenv (v[\d.]+)/.exec(goMod)![1];
+        const goVer = /^go (\d+\.\d+)/m.exec(goMod)![1];
+        expect(fileOf(all, 'go.mod').content).toContain(`gofiber/fiber/v3 ${fiber}`);
+        expect(agents).toContain(`Go ${goVer}+, Fiber ${fiber} (v3), godotenv ${godotenv}`);
+      });
+
+      it(testing === 'STANDARD' ? 'dev writes *_test.go itself and runs go test' : 'has no testing text', () => {
+        const agents = projectPart(fileOf(kit, 'AGENTS.md').content);
+        const dev = fileOf(kit, '.claude/agents/dev.md').content;
+        const combined = goDocs(kit).map((d) => d.text).join('\n');
+        if (testing === 'STANDARD') {
+          expect(agents).toContain('`go test ./...`');
+          expect(agents).toContain('## Test Pattern');
+          expect(dev).toContain('`*_test.go`');
+          expect(dev).toContain('`go test ./...`');
+          expect(dev).toContain('there is no separate test agent');
+        } else {
+          expect(combined).not.toMatch(/go test|_test\.go|testing/i);
+        }
+      });
+
+      it('dev scope matches exactly, excludes data/scripts/.env, and no test-writer scope exists', async () => {
+        const root = writeMap(kit);
+        const { WRITE_SCOPES } = await loadGuard(root);
+        expect(WRITE_SCOPES.dev).toEqual(GO_DEV_SCOPE);
+        expect(WRITE_SCOPES.dev[0]).toBe('internal/');
+        expect(WRITE_SCOPES).not.toHaveProperty('test-writer');
+        for (const forbidden of [...FORBIDDEN_PATHS, 'data/users.json', 'scripts/docker-entrypoint.sh']) {
+          expect(
+            WRITE_SCOPES.dev.some((p) => forbidden.startsWith(p)),
+            `dev scope covers ${forbidden}`
+          ).toBe(false);
+        }
+      });
+
+      it('emitted guard allows/denies the expected paths', async () => {
+        const root = writeMap(kit);
+        const { checkWritePermission } = await loadGuard(root);
+        const cwd = '/proj';
+        for (const ok of ['internal/note/handler.go', '/proj/cmd/server/main.go', 'go.mod', 'go.sum', '.beaver/plans/x/00-overview.md']) {
+          expect(checkWritePermission('dev', ok, cwd).decision, ok).toBe('allow');
+        }
+        for (const bad of [...FORBIDDEN_PATHS, 'src/app.ts', 'data/users.json', 'scripts/docker-entrypoint.sh']) {
+          expect(checkWritePermission('dev', bad, cwd).decision, bad).toBe('deny');
+        }
+      });
+
+      it('emitted validators exit 0 in a real tree (no primary-dir collision)', () => {
+        const root = writeMap(all);
+        for (const script of [
+          '.beaver/scripts/validate-structure.mjs',
+          '.beaver/scripts/validate-plans.mjs',
+          '.beaver/scripts/lint-docs-frontmatter.mjs',
+        ]) {
+          const res = runNode(root, script);
+          expect(res.status, `${script}\n${res.stdout}\n${res.stderr}`).toBe(0);
+        }
+      });
+    });
+  }
+
+  it('full content snapshot (JWT + STANDARD, fixed clock)', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));
+    const kit = getBackendKitFileMap(goCart('JWT', 'STANDARD'));
+    expect([...kit].sort((a, b) => a.relativePath.localeCompare(b.relativePath))).toMatchSnapshot();
+  });
+
+  it('Node renders contain no .go path', () => {
+    for (const { auth, testing } of combos) {
+      const paths = getBackendFileMap(makeCart(auth, testing)).map((f) => f.relativePath);
+      expect(paths.some((p) => p.endsWith('.go') || p === 'go.mod')).toBe(false);
+    }
+  });
+
+  it.each(['MyAPI', '_x', '__', 'my-api'])('renders valid skill paths for Go project %s', (projectName) => {
+    const kit = getBackendKitFileMap(goCart('JWT', 'STANDARD', 'CLAUDE', projectName));
+    const slug = backendSlug(projectName);
+    const paths = kit.map((f) => f.relativePath);
+    expect(paths).toContain(`.claude/skills/${slug}-conventions/SKILL.md`);
+    expect(paths.some((p) => p.includes('test-author'))).toBe(false);
+    expect(fileOf(kit, '.claude/agents/dev.md').content).toContain(`\`${slug}-conventions\``);
+  });
+});
+
 describe('backendSlug', () => {
   it.each([
     ['MyAPI', 'myapi'],
@@ -387,6 +630,17 @@ describe('adapter text points at the real .beaver/docs path', () => {
       }
       const dev = fileOf(getBackendKitFileMap(makeCart(auth, testing)), '.claude/agents/dev.md').content;
       expect(dev).toContain('`.beaver/docs/INDEX.md`');
+    });
+  }
+
+  for (const { name, auth, testing } of combos) {
+    it(`Backend Go ${name}: no bare docs/ path`, () => {
+      const kit = getBackendKitFileMap(goCart(auth, testing));
+      for (const { path, text } of adapterFiles(kit, 'my-api')) {
+        expect(text, path).not.toMatch(BARE_DOCS);
+        expect(text.length, path).toBeGreaterThan(0);
+      }
+      expect(fileOf(kit, '.claude/agents/dev.md').content).toContain('`.beaver/docs/INDEX.md`');
     });
   }
 
