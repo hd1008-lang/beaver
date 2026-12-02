@@ -17,7 +17,6 @@ import {
 } from "@src/options/backend/constants";
 import { MenuOptions } from "@src/options/react-vite/types";
 import { Cart, BACKEND_MENU_DATABASE_VALUE } from "@src/types";
-import { ScaffoldError } from "@src/scaffold/errors";
 import chalk from "chalk";
 
 const selectFromMenu = async <T extends MenuOptions>(
@@ -179,7 +178,6 @@ export const flowFullstack = async (cart: Cart) => {
     await menuProductDescription(cart);
   }
 
-  // Scaffolding lands in a later phase; the menu path must still end loudly rather than
-  // crash or write a partial directory.
-  throw new ScaffoldError("Backend scaffolding is not implemented yet.");
+  const { scaffoldFullstack } = await import("@src/scaffold/fullstack");
+  await scaffoldFullstack(cart);
 };

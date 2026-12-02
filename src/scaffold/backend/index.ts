@@ -10,7 +10,7 @@ import { getBackendFileMap } from './templates/backend-map';
 import { backendReadmeTemplate } from './templates/readme';
 import { backendNextSteps, NextStepTone } from './templates/next-steps';
 
-const NEXT_STEP_STYLE: Record<NextStepTone, (text: string) => string> = {
+export const NEXT_STEP_STYLE: Record<NextStepTone, (text: string) => string> = {
   blank: (text) => text,
   heading: chalk.whiteBright,
   command: chalk.cyan,
