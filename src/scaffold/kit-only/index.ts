@@ -10,12 +10,14 @@ import { getReactViteKitFileMap } from './templates/react-vite-skeleton';
 import { getChromeExtensionKitFileMap } from './templates/chrome-extension-skeleton';
 import { getGenericKitFileMap } from './templates/generic-skeleton';
 import { getBackendSkeletonKitFileMap } from './templates/backend-skeleton';
+import { getFullstackSkeletonKitFileMap } from './templates/fullstack-skeleton';
 
 const getFileMap = (cart: KitOnlyCore) => {
   switch (cart.projectType) {
     case 'REACT_VITE': return getReactViteKitFileMap(cart);
     case 'CHROME_EXTENSION': return getChromeExtensionKitFileMap(cart);
     case 'BACKEND': return getBackendSkeletonKitFileMap(cart);
+    case 'FULLSTACK': return getFullstackSkeletonKitFileMap(cart);
     default: return getGenericKitFileMap(cart);
   }
 };

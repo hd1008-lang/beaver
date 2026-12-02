@@ -17,6 +17,12 @@ export const KIT_MENU_PROJECT_TYPE = {
         description: 'Backend API project (Node or Go)',
         disabled: false,
     },
+    Fullstack: {
+        display: 'Fullstack',
+        value: 'FULLSTACK',
+        description: 'Fullstack project (web/ + server/)',
+        disabled: false,
+    },
     Generic: {
         display: 'Other (Generic)',
         value: 'GENERIC',

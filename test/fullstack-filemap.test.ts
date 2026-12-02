@@ -264,13 +264,95 @@ describe('fullstack filemap', () => {
         }
       }
 
-      it('emits no Beaver Kit yet (Phase 08 composes it at the root)', () => {
-        const withAi = { ...makeCart(language, layout), ai: 'CLAUDE' as const };
-        const kitish = pathsOf(getFullstackFileMap(withAi)).filter(
+      it('emits no Beaver Kit when ai is NOT_USING', () => {
+        const kitish = pathsOf(getFullstackFileMap(makeCart(language, layout, 'JWT', 'STANDARD'))).filter(
           (p) => p === 'AGENTS.md' || p === 'CLAUDE.md' || p.includes('.agents/') || p.includes('.claude/') || p.includes('.beaver/')
         );
         expect(kitish).toEqual([]);
       });
+
+      // One kit at the root covers web/ and server/; nothing kit-shaped is nested.
+      for (const auth of AUTHS) {
+        for (const testing of TESTINGS) {
+          describe(`kit auth=${auth} testing=${testing}`, () => {
+            const cart = { ...makeCart(language, layout, auth, testing), ai: 'CLAUDE' as const };
+            const files = getFullstackFileMap(cart);
+            const paths = pathsOf(files);
+            const hasTestWriter = isNode && testing === 'STANDARD';
+            const guard = contentOf(files, '.beaver/scripts/agent-guard-core.mjs');
+
+            it('has no duplicate relativePath', () => {
+              expect(new Set(paths).size).toBe(paths.length);
+            });
+
+            it('has exactly one AGENTS.md, at the root', () => {
+              expect(paths.filter((p) => p === 'AGENTS.md' || p.endsWith('/AGENTS.md'))).toEqual(['AGENTS.md']);
+              expect(paths.filter((p) => p === 'CLAUDE.md' || p.endsWith('/CLAUDE.md'))).toEqual(['CLAUDE.md']);
+            });
+
+            it('has no kit files under web/ or server/', () => {
+              expect(paths.filter((p) => /^(web|server)\/(AGENTS\.md|CLAUDE\.md|\.claude\/|\.agents\/|\.beaver\/)/.test(p))).toEqual([]);
+            });
+
+            it('has kit files at the root only', () => {
+              for (const p of paths.filter((x) => /(^|\/)(\.claude|\.agents|\.beaver)\//.test(x))) {
+                expect(p, p).toMatch(/^(\.claude|\.agents|\.beaver)\//);
+              }
+              for (const p of ['.claude/settings.json', '.claude/agents/dev.md', '.agents/memory/dev/MEMORY.md', '.beaver/scripts/validate-structure.mjs']) {
+                expect(paths).toContain(p);
+              }
+            });
+
+            it("root scripts/docker-entrypoint.sh does not collide with the kit's .beaver/scripts/", () => {
+              expect(paths.filter((p) => p === 'scripts/docker-entrypoint.sh')).toHaveLength(1);
+              expect(paths.filter((p) => p.startsWith('scripts/'))).toEqual(['scripts/docker-entrypoint.sh']);
+              expect(paths).toContain('.beaver/scripts/validate-structure.mjs');
+            });
+
+            it('dev scope starts with web/ and lists server/ in the emitted guard', () => {
+              expect(guard).toMatch(/"dev":\s*\[\s*"web\/",\s*"server\/"/);
+            });
+
+            it(hasTestWriter ? 'Node + testing has a test-writer scoped to web/test/ first' : 'has no test-writer', () => {
+              expect(paths.includes('.claude/agents/test-writer.md')).toBe(hasTestWriter);
+              if (hasTestWriter) {
+                expect(guard).toMatch(/"test-writer":\s*\[\s*"web\/test\/",\s*"server\/test\/"/);
+              } else {
+                expect(guard).not.toContain('test-writer');
+              }
+            });
+
+            it('names both halves, the contract rule and the CORS rule', () => {
+              const agents = contentOf(files, 'AGENTS.md');
+              expect(agents).toContain('Never import across `web/` ↔ `server/`');
+              expect(agents).toContain('VITE_API_URL');
+              expect(agents).toContain('CORS_ORIGIN');
+              expect(agents).toContain('## Agent Routing');
+              expect(agents).toContain('PARK RULE');
+              expect(agents).toContain(isNode ? 'server/src/index.ts' : 'server/cmd/server/main.go');
+              const skill = contentOf(files, `.claude/skills/my-app-conventions/SKILL.md`);
+              expect(skill).toContain('Never import across `web/` ↔ `server/`');
+              expect(skill).toContain('VITE_API_URL');
+            });
+
+            it('is cart-conditional: no auth words without auth, no other-language words', () => {
+              const kitFiles = files.filter((f) => /^(AGENTS\.md|CLAUDE\.md|\.claude\/|\.agents\/|\.beaver\/docs\/)/.test(f.relativePath));
+              const text = kitFiles.map((f) => f.content).join('\n');
+              if (auth === 'NOT_USING') expect(text).not.toMatch(/jwt/i);
+              if (isNode) expect(text).not.toMatch(/fiber|go\.mod|\.go\b/i);
+              else expect(text).not.toMatch(/express|supertest/i);
+              if (testing === 'NOT_USING') expect(text).not.toMatch(/test:run|go test|supertest/);
+            });
+
+            it('seed doc passes the emitted flow and layer enums', () => {
+              const spec = contentOf(files, '.beaver/docs/features/notes/notes.spec.en.md');
+              expect(spec).toMatch(/^flow: api$/m);
+              expect(spec).toMatch(/^layer: _cross$/m);
+              expect(contentOf(files, '.beaver/docs/_template.md')).toContain('web');
+            });
+          });
+        }
+      }
     });
   }
 
