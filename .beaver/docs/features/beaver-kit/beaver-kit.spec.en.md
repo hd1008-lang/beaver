@@ -6,14 +6,14 @@ layer: scaffold
 status: active
 lang: en
 related: [architecture/agent-workflow.en.md, features/kit-only/kit-only.spec.en.md]
-keywords: [agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, kitscaffold, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex]
-updated: 2026-11-29
+keywords: [agentsmd, kitsetup, buildkitfilemap, adapter, vendorneutral, kit, beaverkit, agents, agentregistry, skills, backlog, parkrule, plans, validator, productdescription, kitscaffold, basedir, rootdiscovery, beaverfolder, knowledgebase, memoryfirst, memoryindex, go, fiber]
+updated: 2026-12-02
 ---
 
 # Beaver Kit Generation — Feature Spec
 
 ## Context
-Scaffolded projects ship with an optional Beaver Kit (menu "Choose an AI setup"). The kit is emitted by react-vite, chrome-extension and backend Node when that menu is set to Claude. It is also applied to existing projects through "Apply Beaver Kit" (kit-only), which always emits it. Backend Node asks the same AI question and product description, and emits the kit through `getBackendKitFileMap` (`src/scaffold/backend/templates/kit-setup.ts`), which `getBackendFileMap` (`backend-map.ts`) calls when `cart.ai !== 'NOT_USING'`. Backend Go is not implemented: it throws "Go + Fiber backend scaffolding is not implemented yet (Phase 05)." Fullstack asks the same questions and then stops with "Backend scaffolding is not implemented yet." (thrown in `src/options/fullstack/index.ts`).
+Scaffolded projects ship with an optional Beaver Kit (menu "Choose an AI setup"). The kit is emitted by react-vite, chrome-extension and backend (Node and Go) when that menu is set to Claude. It is also applied to existing projects through "Apply Beaver Kit" (kit-only), which always emits it. Backend Node and Go ask the same AI question and product description, and Node emits the kit through `getBackendKitFileMap` (`src/scaffold/backend/templates/kit-setup.ts`), which `getBackendFileMap` (`backend-map.ts`) calls when `cart.ai !== 'NOT_USING'`. Backend Go (Fiber v3) emits the kit the same way: `getBackendKitFileMap` dispatches `GO_FIBER` to `goKitParts` in `src/scaffold/backend/templates/kit-go.ts`. Fullstack asks the same questions and then stops with "Backend scaffolding is not implemented yet." (thrown in `src/options/fullstack/index.ts`).
 
 The kit scaffolds a full agent workflow including docs (long-lived WHAT), plans (HOW/when phases), and backlog (deferred work), plus all supporting tooling and agent definitions. `AGENTS.md` is the canonical, vendor-neutral entry point; the `CLAUDE.md` adapter imports it for Claude Code.
 
@@ -71,7 +71,7 @@ The `{{baseDir}}` token is **selective** — it prefixes only knowledge-base pat
 
 Each project type renders its own conventions skill, dev agent, and project-specific sections, passing them in via `KitParams.projectSections` and `KitParams.extraRoutingRows`.
 
-Everything is strictly cart-conditional: flow/layer enums, reminder trigger, key patterns, naming rows, and the test-writer agent (emitted only when `params.testing` is set — react-vite with a test framework chosen, and backend Node with testing STANDARD; never for chrome-extension or any `--ai` skeleton).
+Everything is strictly cart-conditional: flow/layer enums, reminder trigger, key patterns, naming rows, and the test-writer agent (emitted only when `params.testing` is set — react-vite with a test framework chosen, and backend Node with testing STANDARD; never for chrome-extension, backend Go, or any `--ai` skeleton).
 
 The shared file map always emits five core agents: `dev`, `docs-writer`, `planner`, `advisor` (read-only brainstorming/trade-off analysis), and `scout` (read-only cheap factual lookup). `advisor` carries project memory (`.agents/memory/advisor/`); `scout` is stateless (no memory seed).
 
@@ -179,7 +179,7 @@ Backlog files live at `backlog/<NNNN>-<slug>.md` (`NNNN` zero-padded to 4 digits
 | `.claude/agents/planner.md` | Planner agent (writes resumable plans to `plans/`) |
 | `.claude/agents/advisor.md` | Advisor agent (read-only: trade-off analysis and brainstorming) |
 | `.claude/agents/scout.md` | Scout agent (read-only: cheap factual lookups) |
-| `.claude/agents/test-writer.md` | Test-writer agent (optional, only if testing framework selected) |
+| `.claude/agents/test-writer.md` | Test-writer agent (optional, only if testing framework selected) — never for backend Go |
 | `.claude/skills/<slug>-conventions/SKILL.md` | Conventions skill (real file; Claude reads from `.claude/skills/`) |
 | `.claude/skills/<slug>-docs/SKILL.md` | Docs skill (real file; Claude reads from `.claude/skills/`) |
 | `.claude/skills/<slug>-memory-retro/SKILL.md` | Memory retro skill: one fate per entry (delete stale, delete recorded elsewhere, promote, keep, merge) |
@@ -240,7 +240,7 @@ interface KitParams {
 - `baseDir`: Selective prefix for knowledge-base paths (`plans/`, `docs/`, `backlog/`, `scripts/`) only. Tool-discovery paths (`.claude/`, AGENTS.md, CLAUDE.md) and `.agents/` always render at root regardless of baseDir.
   - `buildKitFileMap` defaults `baseDir` to `''` (bare paths). The react-vite, chrome-extension, backend and kit-only callers pass `'.beaver'`, so beaver's dogfood and scaffolded projects both use `.beaver/plans/`, `.beaver/docs/`, etc.
   - Knowledge-base is centrally located at `.beaver/` for both beaver and scaffolded projects, keeping root clean
-- `devWriteScope` / `testWriteScope`: never pass a `scripts/` entry. `kb()` rewrites it to `.beaver/scripts/`, which would open the guard's own directory. Backend Node passes `testWriteScope: ['test/']`.
+- `devWriteScope` / `testWriteScope`: never pass a `scripts/` entry. `kb()` rewrites it to `.beaver/scripts/`, which would open the guard's own directory. Backend Node passes `testWriteScope: ['test/']`. Backend Go passes a `devWriteScope` starting with `internal/` (then `cmd/`, `go.mod`, `go.sum`, the env/ignore/Docker files, `README.md`, `.github/`, `backlog/`, `plans/`) and no `testWriteScope`. Neither language lists `data/` or `.env`.
 
 The split `projectSections` + `extraRoutingRows` + optional `claudeExtras` replaced the pre-0016 `claudeMd: string` field, keeping the AGENTS.md project sections neutral and the Claude-only content in the adapter.
 
@@ -276,22 +276,27 @@ Chrome-extension gets no testing menu (and therefore no test-writer) for now.
 
 **Rationale:** Limited scope; test-writer is react-vite-only until testing patterns stabilize for extensions.
 
-### 7. Backlog as File-Based Append-Only Log
+### 7. Backend Go Gets No Test-Writer
+Backend Go never emits the test-writer or test-author skill, even when testing STANDARD is chosen. `validate-structure` requires a unique primary owned directory (`writeScope[0]`) per agent, and a Go test-writer would collide with dev on `internal/` (plan backend-fullstack R1, backlog 0018). With testing STANDARD the Go dev agent writes `*_test.go` files beside the code and runs `go test ./...`.
+
+**Rationale:** A test-writer scoped to `internal/` would fail validate-structure. Go's convention keeps tests beside the code, so there is no separate test directory to own.
+
+### 8. Backlog as File-Based Append-Only Log
 Backlog is a file-based append-only log, not GitHub Issues — agents read/write it directly, it travels with git, no network round-trip. Single source of truth to avoid drift.
 
 **Rationale:** Simplicity; agents own the full decision loop; no external dependency; history is preserved locally.
 
-### 8. Park Rule is Mandatory
+### 9. Park Rule is Mandatory
 The park rule is mandatory in the kit-emitted AGENTS.md and agent templates so every user of the kit applies it consistently.
 
 **Rationale:** Token efficiency; blocks infinite retry loops; establishes a shared protocol for blocked work.
 
-### 9. Beaver Dogfoods the Same Kit Shape
+### 10. Beaver Dogfoods the Same Kit Shape
 The beaver repo itself dogfoods the same kit (this docs/ tree, AGENTS.md, CLAUDE.md, .claude/, plans/, backlog/), with CLI-specific enums.
 
 **Rationale:** Eats its own dog food; discovers UX issues early; kit is battle-tested by the dev team.
 
-### 10. Knowledge-Base Paths Are Movable via {{baseDir}} Token
+### 11. Knowledge-Base Paths Are Movable via {{baseDir}} Token
 The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (plans/, docs/, backlog/, scripts/) while keeping tool-discovery paths (`.claude/`, AGENTS.md, CLAUDE.md) and `.agents/` fixed at root. Beaver's dogfood and the scaffolded kits (react-vite, chrome-extension, backend, kit-only) pass `baseDir = '.beaver'`.
 
 **Rationale:** 
@@ -308,7 +313,8 @@ The kit uses a selective `{{baseDir}}` token to prefix knowledge-base paths (pla
 - src/scaffold/kit-only/templates/chrome-extension-skeleton.ts
 - src/scaffold/kit-only/templates/generic-skeleton.ts
 - .claude/scripts/agent-guard.mjs
-- src/scaffold/backend/templates/kit-setup.ts — backend kit adapter (`getBackendKitFileMap`)
+- src/scaffold/backend/templates/kit-setup.ts — backend kit adapter (`getBackendKitFileMap`, Node params; dispatches Go to kit-go.ts)
+- src/scaffold/backend/templates/kit-go.ts — Go half of the backend kit adapter (`goKitParts`)
 - src/scaffold/backend/templates/backend-map.ts — `getBackendFileMap`; calls the kit adapter when `cart.ai !== 'NOT_USING'`
 - src/scaffold/kit-only/templates/backend-skeleton.ts — backend kit-only skeleton
 - .beaver/scripts/validate-structure.mjs
