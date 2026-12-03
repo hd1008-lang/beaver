@@ -11,4 +11,3 @@ Templates `templates/go/auth-*.ts` (plan backend-fullstack/05, JWT slice):
 - `json.Unmarshal` of `null` into a plain `string`/`float64` succeeds with the zero value; decode into `*string`/`*float64` and require non-nil (sub, exp).
 - Node ignores the header and accepts a token without `exp`; Go requires `alg == "HS256"` and `exp`, so those tokens are 401 in Go, 200 in Node (recorded deviation).
 - Compute PBKDF2 (600000 iterations) before `store.Update`, never inside the locked mutate; the duplicate-email check stays inside it.
-- Escape `\r\n` as `\\r\\n` in TS template literals; shell heredocs halve the backslashes, so write templates with Write/Edit.

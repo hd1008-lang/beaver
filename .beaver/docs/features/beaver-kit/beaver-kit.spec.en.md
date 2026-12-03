@@ -294,6 +294,8 @@ Backlog is a file-based append-only log, not GitHub Issues — agents read/write
 ### 10. Park Rule is Mandatory
 The park rule is mandatory in the kit-emitted AGENTS.md and agent templates so every user of the kit applies it consistently.
 
+The "## Park rule (anti-loop)" section is the same in every dev agent template (each project type's `templates/kit-setup.ts`, `src/scaffold/backend/templates/kit-go.ts`, and every `src/scaffold/kit-only/templates/*-skeleton.ts`). It is kept as a literal copy in each template, with no shared helper, because indirection for one paragraph costs more than it saves. Copy it literally into any new dev agent template.
+
 **Rationale:** Token efficiency; blocks infinite retry loops; establishes a shared protocol for blocked work.
 
 ### 11. Beaver Dogfoods the Same Kit Shape

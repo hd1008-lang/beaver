@@ -263,6 +263,7 @@ commit_boundary: per-phase   # per-phase | "atomic: <reason>"
 \`\`\`
 
 - **Status** — mirrors the phase file's frontmatter \`status\` (\`pending | in-progress | done | blocked\`).
+- **Phase** — the phase file's slug (the \`<phase>\` part of \`NN-<phase>.md\`), never a prose title; \`validate-plans.mjs\` resolves each row to \`<NN>-<Phase>.md\` and warns "phase file not found" otherwise. The human-readable title lives only in the phase file's \`title:\` frontmatter.
 - **Steps** — \`<checked>/<total>\` of the phase's \`- [ ]\` checklist; the quick "how far in" signal.
 - **Updated** — ISO date the row last changed.
 
@@ -3125,6 +3126,7 @@ commit_boundary: per-phase   # per-phase | "atomic: <reason>"
 \`\`\`
 
 - **Status** — mirrors the phase file's frontmatter \`status\` (\`pending | in-progress | done | blocked\`).
+- **Phase** — the phase file's slug (the \`<phase>\` part of \`NN-<phase>.md\`), never a prose title; \`validate-plans.mjs\` resolves each row to \`<NN>-<Phase>.md\` and warns "phase file not found" otherwise. The human-readable title lives only in the phase file's \`title:\` frontmatter.
 - **Steps** — \`<checked>/<total>\` of the phase's \`- [ ]\` checklist; the quick "how far in" signal.
 - **Updated** — ISO date the row last changed.
 

@@ -1,13 +1,18 @@
 ---
 name: kit-change-plan-shape
-description: Plans touching kit-assets/ or kit-setup.ts must end with regen-dogfood; spec/backlog handoff is a separate later phase
+description: Kit template/asset edits, their renderer call sites, and regen-dogfood share one phase; spec/backlog handoff is a later phase
 type: decision
-keywords: [kit-assets, kit-setup, regen, dogfood, golden-test, spec-handoff]
-updated: 2026-11-29
+keywords: [kit-assets, kit-setup, regen, dogfood, golden-test, interpolate, token, atomic]
+updated: 2026-12-03
 ---
 
-Every plan touching `kit-assets/` or `src/scaffold/shared/kit-setup.ts` must include a regen step, `npx tsx test/helpers/regen-dogfood.ts`. Keep the spec/backlog handoff as its own later phase.
+Every plan touching `kit-assets/` or a `src/scaffold/*/templates/kit-setup.ts` must put the template edit, any renderer/call-site change, and the regen step (`npx tsx test/helpers/regen-dogfood.ts`) in the SAME phase. Keep the spec/backlog handoff as its own later phase.
 
-**Why:** `test/golden-dogfood.test.ts` enforces zero drift, so template edits and the rendered copies they produce cannot be in separate green phases.
+**Why:**
+- `test/golden-dogfood.test.ts` enforces zero drift between templates and the rendered dogfood copies.
+- `interpolate()` in `src/scaffold/shared/assets.ts` throws on any leftover double-brace token in its OUTPUT. So a re-tokenized asset with an old call site (or the reverse) breaks the render/golden/snapshot tests. Token-shaped text inside a substituted param value also throws at scaffold time.
 
-**How to apply:** only dogfood changes that are NOT rendered copies can be a phase separate from template edits. The bespoke inputs that are read live (listed in `test/helpers/beaver-params.ts`) are edited by hand, not produced by regen.
+**How to apply:**
+- Only new, unconsumed assets, or dogfood files that are NOT rendered copies, may land in a separate phase.
+- The bespoke inputs read live (listed in `test/helpers/beaver-params.ts`) are edited by hand, not produced by regen.
+- Precedent: `.beaver/plans/.archive/neutral-canonical-harness/`.
