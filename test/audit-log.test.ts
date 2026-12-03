@@ -7,7 +7,7 @@ import { runHook } from './helpers/run-hook';
 
 // Ports the audit-log Verify section from
 // plans/.archive/security-hardening/05-guard-audit-log.md into a permanent
-// test, run against the REAL guard scripts (harness-assets-sourced).
+// test, run against the REAL guard scripts (kit-assets-sourced).
 
 let guard: ReturnType<typeof prepareGuardDir>;
 let workDir: string;
@@ -24,17 +24,6 @@ afterEach(() => {
 const auditLogPath = () => join(workDir, '.agents', 'audit.log');
 
 describe('audit-log.mjs', () => {
-  it('a deny from codex-permission-guard.mjs appends exactly one line with the expected shape', () => {
-    const result = runHook(guard.codexPermissionGuard, { tool_input: { command: 'cat .env' } }, { cwd: workDir });
-    expect(result.exitCode).toBe(0);
-
-    expect(existsSync(auditLogPath())).toBe(true);
-    const lines = readFileSync(auditLogPath(), 'utf-8').trim().split('\n');
-    expect(lines).toHaveLength(1);
-    // <ISO timestamp> | <agent_type or "unknown"> | deny | <reason, truncated>
-    expect(lines[0]).toMatch(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z \| unknown \| deny \| .+$/);
-  });
-
   it('a deny from agent-guard.mjs (write-scope ACL) logs the real agent_type', () => {
     const payload = { agent_type: 'planner', tool_input: { file_path: 'src/index.ts' }, cwd: '' };
     const result = runHook(guard.agentGuard, payload, { cwd: workDir });
@@ -46,7 +35,8 @@ describe('audit-log.mjs', () => {
   });
 
   it('an allow payload never creates the audit log', () => {
-    const result = runHook(guard.codexPermissionGuard, { tool_input: { command: 'cat README.md' } }, { cwd: workDir });
+    const payload = { agent_type: 'planner', tool_input: { file_path: 'plans/x.md' }, cwd: '' };
+    const result = runHook(guard.agentGuard, payload, { cwd: workDir });
     expect(result.exitCode).toBe(0);
     expect(result.stdout).toBe('');
     expect(existsSync(auditLogPath())).toBe(false);

@@ -48,26 +48,46 @@ const unitHomeTestTemplate = (cart: ReactViteCore): string => {
       ? `import { HomePage } from '@/pages/home';`
       : `import Home from '@/pages/Home';`;
   const component = cart.layout === 'FSD' ? 'HomePage' : 'Home';
-  return `import { render } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+  const hasQuery = cart.query === 'TANSTACK_QUERY';
+  const imports = hasQuery
+    ? `import { render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';`
+    : `import { render } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';`;
+  // The home page fetches a demo post; stub fetch so the test never hits the network.
+  const setup = hasQuery
+    ? `  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ id: 1, title: 'title', body: 'body' })))));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+`
+    : '';
+  const element = hasQuery
+    ? `<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <${component} />
+      </QueryClientProvider>`
+    : `<${component} />`;
+  return `${imports}
 ${importLine}
 
 // Paired contract: test/specs/unit/pages/home.spec.md
 describe('${component}', () => {
-  it('renders without crashing', () => {
-    const { container } = render(<${component} />);
+${setup}  it('renders without crashing', () => {
+    const { container } = render(${element});
     expect(container.firstChild).not.toBeNull();
   });
 });
 `;
 };
 
-const unitHomeSpecMdTemplate = (): string =>
+const unitHomeSpecMdTemplate = (hasKit: boolean): string =>
   `# home.test.tsx — Contract
 
-Traces to: \`docs/features/home/home.spec.en.md\`
-
-| Case | Covers |
+${hasKit ? 'Traces to: \`.beaver/docs/features/home/home.spec.en.md\`\n\n' : ''}| Case | Covers |
 |---|---|
 | renders without crashing | The home page mounts with no props and produces DOM output |
 
@@ -126,12 +146,10 @@ test('home page loads', async ({ page }) => {
 });
 `;
 
-const e2eHomeSpecMdTemplate = (): string =>
+const e2eHomeSpecMdTemplate = (hasKit: boolean): string =>
   `# home.spec.ts — Contract
 
-Traces to: \`docs/features/home/home.spec.en.md\`
-
-| Case | Covers |
+${hasKit ? 'Traces to: \`.beaver/docs/features/home/home.spec.en.md\`\n\n' : ''}| Case | Covers |
 |---|---|
 | home page loads | Navigating to \`/\` renders the home page with the project title |
 
@@ -159,7 +177,7 @@ ${hasVitest
 
 ## Conventions
 
-- Every test file has a paired contract at \`test/specs/<same-path>/<name>.spec.md\` listing what each case covers and which feature spec (\`docs/features/\`) it traces to. Update both together.
+- Every test file has a paired contract at \`test/specs/<same-path>/<name>.spec.md\` listing what each case covers and which feature spec${cart.ai !== 'NOT_USING' ? ' (\`.beaver/docs/features/\`)' : ''} it traces to. Update both together.
 ${hasVitest
     ? `- Unit tests import app code via the \`@/\` alias and use explicit vitest imports.
 - Component tests use Testing Library — query by role/label, never by class name.
@@ -190,7 +208,7 @@ export const getTestingFileMap = (cart: ReactViteCore): FileMap => {
       { relativePath: 'test/_shared/helpers/.gitkeep', content: '' },
       { relativePath: 'test/_shared/mocks/.gitkeep', content: '' },
       { relativePath: 'test/unit/pages/home.test.tsx', content: unitHomeTestTemplate(cart) },
-      { relativePath: 'test/specs/unit/pages/home.spec.md', content: unitHomeSpecMdTemplate() },
+      { relativePath: 'test/specs/unit/pages/home.spec.md', content: unitHomeSpecMdTemplate(cart.ai !== 'NOT_USING') },
     );
   }
 
@@ -204,7 +222,7 @@ export const getTestingFileMap = (cart: ReactViteCore): FileMap => {
       { relativePath: 'test/_shared/mocks/.gitkeep', content: '' },
       { relativePath: 'test/_shared/pages/home.page.ts', content: e2eHomePageObjectTemplate() },
       { relativePath: 'test/e2e/home.spec.ts', content: e2eHomeSpecTemplate(cart.projectName) },
-      { relativePath: 'test/specs/e2e/home.spec.md', content: e2eHomeSpecMdTemplate() },
+      { relativePath: 'test/specs/e2e/home.spec.md', content: e2eHomeSpecMdTemplate(cart.ai !== 'NOT_USING') },
     );
   }
 

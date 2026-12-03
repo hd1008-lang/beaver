@@ -104,13 +104,13 @@ export const REACT_MENU_TESTING: MenuOptions = {
   vitest: {
     display: "Vitest",
     value: "VITEST",
-    description: "Unit + component testing with Vitest v3.2.4 + Testing Library",
+    description: "Unit + component testing with Vitest v5.1.2 + Testing Library (requires Node >= 22.12)",
     disabled: false,
   },
   playwright: {
     display: "Playwright",
     value: "PLAYWRIGHT",
-    description: "End-to-end testing with Playwright v1.52.0",
+    description: "End-to-end testing with Playwright v1.55.1",
     disabled: false,
   },
 };
@@ -125,19 +125,7 @@ export const REACT_MENU_AI: MenuOptions = {
   claude: {
     display: "Claude (Claude Code)",
     value: "CLAUDE",
-    description: "AGENTS.md + provider adapters (.claude/, .codex/) + feature docs structure",
-    disabled: false,
-  },
-  codex: {
-    display: "Codex (OpenAI Codex CLI)",
-    value: "CODEX",
-    description: "AGENTS.md + .codex/ agents + feature docs structure",
-    disabled: false,
-  },
-  both: {
-    display: "Both (Claude + Codex)",
-    value: "BOTH",
-    description: "Full dual-harness: .claude/ + .codex/ + feature docs structure",
+    description: "AGENTS.md + CLAUDE.md + .claude/ agents + feature docs structure",
     disabled: false,
   },
 };

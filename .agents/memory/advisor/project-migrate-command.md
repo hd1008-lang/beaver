@@ -1,17 +1,31 @@
 ---
 name: project-migrate-command
-description: Trade-offs of a beaver migrate/update command to upgrade already-scaffolded projects to the new folder structure
-metadata:
-  type: project
+description: No auto-migrator for already-scaffolded projects - no version stamp; --ai overwrites kit files except memory indexes, no diff or backup
+type: decision
+keywords: [migrate, update, scaffolded-project, kit-only, basedir, overwrite]
+updated: 2026-11-29
 ---
 
-Question raised 2026-07-11: should beaver ship a command to auto-upgrade old scaffolded projects to the new folder structure? Advice: NO general auto-migrator.
+Question raised 2026-07-11: should beaver auto-upgrade old scaffolded projects to a new folder
+structure? Advice: no general auto-migrator.
 
-Key facts grounding the answer:
-- Scaffolded projects carry NO beaver-version/manifest stamp (grep src/ for manifest/version → only chrome web-extension manifest.json, not a scaffold marker). Without a recorded "from" version+options, an auto-migrator can't know the source state — must diff/guess. Decisive against auto-migration.
-- Two folder structures get conflated: (a) user app code src/ (FSD/BPR) = user-owned, non-pristine, never touch; (b) harness/knowledge-base files = beaver-authored, regenerable.
-- The `.beaver/` baseDir move only affects beaver's OWN dogfood (`baseDir='.beaver'`). Scaffolded projects use `baseDir=''` → still emit at root. So the big recent "folder move" does NOT create a migration need for user projects.
-- Harness re-emit is already ~90% served by `beaver --ai` / harness-only (overwrites harness files, no cleanup on error). Gap: it emits skeleton harness, not full react-vite harness; no diff/backup.
-- Naming: `beaver update` is TAKEN — cli-update.spec = npm self-update of the CLI. A project migrator must not reuse that name.
+- Scaffolded projects carry no beaver version or options stamp, so a migrator cannot know the
+  source state; it would have to diff or guess. This is the decisive point.
+- Two structures get conflated: (a) user app code in `src/` is user-owned, never touch it;
+  (b) kit and knowledge-base files are beaver-authored and regenerable.
+- All five `buildKitFileMap` callers now pass `baseDir = '.beaver'`. Re-applying the kit to a
+  project with root `docs/`, `plans/`, `backlog/`, `scripts/` writes a `.beaver/` tree beside
+  them; `scaffoldKitOnly` moves and deletes nothing.
+- `beaver --ai` (kit-only) already re-emits the kit, but as the skeleton kit, and overwrites
+  existing kit files (including `AGENTS.md`) with no diff or backup. Sole exception:
+  `writeKitFile` in `src/scaffold/kit-only/index.ts` creates `.agents/memory/<agent>/MEMORY.md`
+  with `wx` and ignores EEXIST, so an existing index (legacy bullets or generated) is kept.
+- The overwrite includes `.claude/settings.json`: a rerun delivers the current permission rules
+  and both guard hooks, and drops any custom rule or hook the user added there. Personal rules
+  belong in `.claude/settings.local.json`, which the kit never writes.
+- `beaver update` is taken: it is the npm self-update of the CLI (cli-update spec).
 
-**Why:** minimum-change + don't overwrite non-pristine user code. **How to apply:** if revisited, scope to a read-only diff report for harness files only (dev, needs docs-writer spec first); route structural moves to a migration-guide doc, not code.
+**Why:** minimum change, and never overwrite non-pristine user code.
+
+**How to apply:** if revisited, scope it to a read-only diff report for kit files only (dev,
+after a docs-writer spec). Route structural moves to a migration-guide doc, not code.

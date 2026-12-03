@@ -1,6 +1,6 @@
 This is an interactive CLI tool for scaffolding web projects. It presents users with a menu to select a project type (React + Vite, Next.js, etc.), guides them through configuration choices, then **generates the full project on disk** with pinned library versions.
 
-This repo dogfoods the same agent harness it scaffolds (see `docs/features/ai-harness/ai-harness.spec.en.md`): root `AGENTS.md` and the harness adapters are regenerated from `harness-assets/` via `npx tsx test/helpers/regen-dogfood.ts` — never hand-edit the rendered copies.
+This repo dogfoods the same Beaver Kit it scaffolds (see `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md`): root `AGENTS.md` and the provider adapters are regenerated from `kit-assets/` via `npx tsx test/helpers/regen-dogfood.ts` — never hand-edit the rendered copies.
 
 ## Commands
 
@@ -10,7 +10,7 @@ This repo dogfoods the same agent harness it scaffolds (see `docs/features/ai-ha
 - `npm run build` — Compile TypeScript and resolve path aliases (outputs to `dist/`)
 
 ### Plans & backlog
-- `node scripts/validate-plans.mjs` — Check plan/backlog consistency
+- `node .beaver/scripts/validate-plans.mjs` — Check plan/backlog consistency
 
 ## Architecture
 
@@ -85,7 +85,7 @@ src/scaffold/
 |---|---|
 | react | 19.1.0 |
 | react-dom | 19.1.0 |
-| vite | 6.4.3 |
+| vite | 6.4.6 |
 | @vitejs/plugin-react | 4.4.1 |
 | typescript | 5.8.3 |
 | @types/react | 19.1.1 |
@@ -105,6 +105,23 @@ src/scaffold/
 | eslint-plugin-react-hooks | 5.2.0 |
 | eslint-plugin-react-refresh | 0.4.19 |
 | globals | 15.15.0 |
+| express | 5.2.1 |
+| cors | 2.8.6 |
+| @types/cors | 2.8.19 |
+| dotenv | 17.4.2 |
+| tsx | 4.23.11 |
+| @types/node | 22.20.1 |
+| @types/express | 5.0.6 |
+| supertest | 7.2.2 |
+| @types/supertest | 7.2.1 |
+| vitest | 5.1.2 |
+| @vitest/coverage-v8 | 5.1.2 |
+| go (go.mod directive) | 1.26.0 |
+| github.com/gofiber/fiber/v3 | v3.7.0 |
+| github.com/joho/godotenv | v1.5.1 |
+| golang (Docker build image) | `golang:1.27-bookworm` |
+| node (Docker base image) | `node:22-bookworm-slim` |
+| alpine (Docker runtime image) | `alpine:3.24` |
 
 ### Adding New Project Types
 

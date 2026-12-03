@@ -13,7 +13,7 @@ an interactive CLI that scaffolds web projects
 
 This is an interactive CLI tool for scaffolding web projects. It presents users with a menu to select a project type (React + Vite, Next.js, etc.), guides them through configuration choices, then **generates the full project on disk** with pinned library versions.
 
-This repo dogfoods the same agent harness it scaffolds (see `docs/features/ai-harness/ai-harness.spec.en.md`): root `AGENTS.md` and the harness adapters are regenerated from `harness-assets/` via `npx tsx test/helpers/regen-dogfood.ts` — never hand-edit the rendered copies.
+This repo dogfoods the same Beaver Kit it scaffolds (see `.beaver/docs/features/beaver-kit/beaver-kit.spec.en.md`): root `AGENTS.md` and the provider adapters are regenerated from `kit-assets/` via `npx tsx test/helpers/regen-dogfood.ts` — never hand-edit the rendered copies.
 
 ## Commands
 
@@ -23,7 +23,7 @@ This repo dogfoods the same agent harness it scaffolds (see `docs/features/ai-ha
 - `npm run build` — Compile TypeScript and resolve path aliases (outputs to `dist/`)
 
 ### Plans & backlog
-- `node scripts/validate-plans.mjs` — Check plan/backlog consistency
+- `node .beaver/scripts/validate-plans.mjs` — Check plan/backlog consistency
 
 ## Architecture
 
@@ -98,7 +98,7 @@ src/scaffold/
 |---|---|
 | react | 19.1.0 |
 | react-dom | 19.1.0 |
-| vite | 6.4.3 |
+| vite | 6.4.6 |
 | @vitejs/plugin-react | 4.4.1 |
 | typescript | 5.8.3 |
 | @types/react | 19.1.1 |
@@ -118,6 +118,23 @@ src/scaffold/
 | eslint-plugin-react-hooks | 5.2.0 |
 | eslint-plugin-react-refresh | 0.4.19 |
 | globals | 15.15.0 |
+| express | 5.2.1 |
+| cors | 2.8.6 |
+| @types/cors | 2.8.19 |
+| dotenv | 17.4.2 |
+| tsx | 4.23.11 |
+| @types/node | 22.20.1 |
+| @types/express | 5.0.6 |
+| supertest | 7.2.2 |
+| @types/supertest | 7.2.1 |
+| vitest | 5.1.2 |
+| @vitest/coverage-v8 | 5.1.2 |
+| go (go.mod directive) | 1.26.0 |
+| github.com/gofiber/fiber/v3 | v3.7.0 |
+| github.com/joho/godotenv | v1.5.1 |
+| golang (Docker build image) | `golang:1.27-bookworm` |
+| node (Docker base image) | `node:22-bookworm-slim` |
+| alpine (Docker runtime image) | `alpine:3.24` |
 
 ### Adding New Project Types
 
@@ -146,13 +163,15 @@ To add a new menu option (e.g., a new UI library choice):
 | Quick factual lookup about the code/docs (answer + `path:line`) | `scout` | read-only; cheap; for facts, not design reasoning |
 | Decomposing a story into a resumable plan | `planner` | owns `.beaver/plans/`; writes phase files only, never code |
 | Analyzing requirements, writing/updating feature docs | `docs-writer` | owns `.beaver/docs/`; rebuilds INDEX.md after every change |
-| Feature work or bug fix in `src/` (menus, cart, templates) | `dev` | MUST read the relevant `docs/features/` spec before coding |
+| Feature work or bug fix in `src/` (menus, cart, templates) | `dev` | MUST read the relevant `.beaver/docs/features/` spec before coding |
 
-**PARK RULE (anti-loop):** when executing a step/phase, if it fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, or out-of-scope), STOP — don't retry a third time. Set the phase `status: blocked`, file a `backlog/<id>` entry (record what was already tried so it isn't repeated), link both ways, tell the user it was parked, and move on to the next workable item. See `.beaver/backlog/README.md`.
+**PARK RULE (anti-loop):** when executing a step/phase, if it fails twice and the cause isn't fixable right now (missing info, needs a user decision, environment, or out-of-scope), STOP — don't retry a third time. Set the phase `status: blocked`, file a `.beaver/backlog/<id>` entry (record what was already tried so it isn't repeated), link both ways, tell the user it was parked, and move on to the next workable item. See `.beaver/backlog/README.md`.
 
-Each agent has persistent memory at `.agents/memory/<agent>/MEMORY.md` — agents read it on start and append new gotchas. Do NOT use the general assistant for work an agent owns — always delegate.
+Each agent has persistent memory at `.agents/memory/<agent>/` — one fact per `<slug>.md` (flat frontmatter: `name` = slug, `description` ≤ 150 chars, `type: gotcha | decision | feedback | reference`, `keywords: [1–8 lowercase terms]`, `updated: YYYY-MM-DD`) plus a generated `MEMORY.md` index (`node .beaver/scripts/build-memory-index.mjs` — never hand-edit it). Do NOT use the general assistant for work an agent owns — always delegate. Sole exception: the main session writes `advisor`'s memory entries on its behalf (below).
 
-**MEMORY LIFECYCLE:** agent memory is short-term, not an append-only log — budget ≤ 15 bullets / ≤ 100 lines per file (`node .beaver/scripts/validate-structure.mjs` warns over budget, fails at 2×). Durable, architecture-level truth gets promoted into `.beaver/docs/` and deleted from memory; one-off fix notes already recorded in `.beaver/plans/` or `.beaver/backlog/` don't belong there. Any change that renames a path/scope/convention must update or delete memory bullets referencing the old state in the same change. Over budget, or when archiving a plan, run the project's memory-retro skill.
+**MEMORY-FIRST RULE:** before starting a task, read your own `.agents/memory/<agent>/MEMORY.md` index (if you have one), then grep `^keywords:` and `^description:` across `.agents/memory/*/` for the task's terms (other agents' memory is read-only to you), open at most 5 best-matching entries, and verify any path or symbol an entry names against the real code before relying on it. When you learn something: update an existing entry before creating a new one; one fact per file; rerun `build-memory-index.mjs` (no shell access: say in your report that it must be rerun). `advisor` never writes: it returns the complete entry (path, frontmatter, body), or update/delete instructions, verbatim in its report. The main session applies them under `.agents/memory/advisor/` and reruns `build-memory-index.mjs`; no other agent may write there, so a subagent that called `advisor` passes the text up unchanged.
+
+**MEMORY LIFECYCLE:** agent memory is short-term, not an append-only log. `node .beaver/scripts/validate-structure.mjs` enforces valid entry frontmatter, an up-to-date index, ≤ 60 lines per entry (fails at 120) and ≤ 60 entries per agent (fails at 120). Durable, architecture-level truth gets promoted into `.beaver/docs/` and the entry deleted; one-off fix notes already recorded in `.beaver/plans/` or `.beaver/backlog/` don't belong there. Any change that renames a path/scope/convention must `grep -rl <old> .agents/memory/` and update or delete the matching entries in the same change. Over budget, on a `legacy format` warning, or when archiving a plan, run the project's memory-retro skill.
 
 ## Task Documentation Convention
 
@@ -160,10 +179,8 @@ After any non-trivial fix or new pattern: copy `.beaver/docs/_template.md`, fill
 
 **DOCS-FIRST RULE:** for any request to describe, explain, or modify a documented feature, you MUST grep `.beaver/docs/` frontmatter and read the relevant docs BEFORE opening source files — and state what the docs already covered. Start at `.beaver/docs/INDEX.md`.
 
-**Operating loop:** finish a non-trivial task → write a doc from `.beaver/docs/_template.md` → rebuild `INDEX.md` → commit together; agents update their `MEMORY.md` when they learn a gotcha.
+**Operating loop:** finish a non-trivial task → write a doc from `.beaver/docs/_template.md` → rebuild `INDEX.md` → commit together; agents record what they learn per the MEMORY-FIRST RULE (`advisor` returns its entries for the main session to write).
 
 ## Provider Adapters
 
-**Claude Code**: entry point `CLAUDE.md` (thin `@AGENTS.md` adapter). Subagents: `.claude/agents/*.md`. Skills: `.claude/skills/`. Workspace config: `.claude/settings.json` (env vars, tool permissions — `allow`/`ask`/`deny` — and hooks). Write-scope enforcement: `.claude/scripts/agent-guard.mjs` (`PreToolUse` hook).
-
-**Codex**: this file (AGENTS.md) is the entry point directly. Subagents: `.codex/agents/*.toml`. Skills (real files, not symlinks): `.agents/skills/`. Hook configuration: `.codex/hooks.json`; write-scope enforcement: `.codex/scripts/agent-guard-codex.mjs`. No `permissions.ask` tier — allow/deny only.
+**Claude Code**: entry point `CLAUDE.md` (thin `@AGENTS.md` adapter). Subagents: `.claude/agents/*.md`. Skills: `.claude/skills/`. Workspace config: `.claude/settings.json` (env vars, tool permissions — `allow`/`ask`/`deny` — and hooks). Write-scope enforcement: `.claude/scripts/agent-guard.mjs` (`PreToolUse` hook). Shell-command guard: `.claude/scripts/command-guard.mjs` (`PreToolUse` hook on `Bash`/`PowerShell`, logic in `.beaver/scripts/command-guard-core.mjs`) denies dangerous git, secret-file reads and environment dumps — accident prevention, not a security boundary.

@@ -1,5 +1,5 @@
 // Validates every doc against the frontmatter schema. Exits non-zero on violation → CI-ready.
-// Run via: node scripts/lint-docs-frontmatter.mjs
+// Run from the project root: node <path to this file>
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { walkDocs, ENUMS, REQUIRED_FIELDS, DOCS_DIR } from './_docs-shared.mjs';
@@ -7,7 +7,7 @@ import { walkDocs, ENUMS, REQUIRED_FIELDS, DOCS_DIR } from './_docs-shared.mjs';
 const errors = [];
 
 for (const record of walkDocs()) {
-  const where = 'docs/' + record.path;
+  const where = DOCS_DIR + '/' + record.path;
   if (record.fm === null) {
     errors.push(where + ': missing frontmatter block');
     continue;
@@ -35,7 +35,7 @@ for (const record of walkDocs()) {
   }
   for (const related of record.fm.related ?? []) {
     if (!existsSync(join(DOCS_DIR, related))) {
-      errors.push(where + ': related path "' + related + '" does not exist under docs/');
+      errors.push(where + ': related path "' + related + '" does not exist under ' + DOCS_DIR + '/');
     }
   }
 }

@@ -7,7 +7,7 @@ status: active
 lang: en
 related: []
 keywords: [projecttype, scaffolding, cartpattern, flowreactvite, tanstackrouter, zustand, tanstackquery, tailwind, biome, eslint, vitest, playwright, claude]
-updated: 2026-07-11
+updated: 2026-12-01
 ---
 
 # React + Vite Project Scaffolding — Feature Spec
@@ -80,18 +80,19 @@ After selecting "React + Vite" from the project type selection menu, users proce
 - **Prompt**: "Choose a Testing setup"
 - **Options**:
   - Not Using (no testing framework installed)
-  - Vitest v3.2.4 (unit + component testing with Testing Library v16.3.0, coverage via v8)
-  - Playwright v1.52.0 (end-to-end testing)
+  - Vitest v5.1.2 (unit + component testing with Testing Library v16.3.0, coverage via v8; requires Node >= 22.12)
+  - Playwright v1.55.1 (end-to-end testing)
 - **Result field**: `cart.testing`
 - **Impact**: Conditionally includes testing packages and config; registers test and coverage npm scripts
+- **Home unit test**: with TanStack Query, the generated `test/unit/pages/home.test.tsx` wraps the page in a `QueryClientProvider` and stubs `fetch`; without it, the test mentions neither
 
 ### 9. AI Setup
 - **Prompt**: "Choose an AI setup"
 - **Options**:
   - Not Using (no AI setup)
-  - Claude (Claude Code) — includes AGENTS.md (canonical harness doc), CLAUDE.md (Claude adapter), `.claude/` agents directory, and feature docs structure
+  - Claude (Claude Code) — includes AGENTS.md (canonical kit doc), CLAUDE.md (Claude adapter), `.claude/` agents directory, and feature docs structure
 - **Result field**: `cart.ai`
-- **Impact**: Conditionally includes harness files (AGENTS.md canonical + CLAUDE.md adapter, agents, docs scripts) for Claude/both modes
+- **Impact**: When Claude is chosen, emits the Beaver Kit (AGENTS.md canonical, CLAUDE.md adapter, `.claude/` agents and skills, docs and plans scripts). The project description prompt is asked only when Claude is chosen.
 
 ## Cart Structure (ReactViteCore)
 
@@ -127,7 +128,7 @@ After all menu selections are collected, the scaffoldReactVite function generate
 
 Every React + Vite project includes:
 
-- `package.json` — project metadata and dependency pinning (see pinned versions table below)
+- `package.json` — project metadata and dependency pinning (see pinned versions table below). With Vitest it also carries `engines.node` `^22.12.0 || ^24.0.0 || >=26.0.0` (vitest 5 does not support Node 20); without Vitest there is no `engines` field
 - `vite.config.ts` — Vite configuration with React plugin and conditional Tailwind/Router plugins
 - `tsconfig.json` — shared TypeScript configuration
 - `tsconfig.node.json` — TypeScript config for Vite/build files
@@ -209,7 +210,7 @@ src/
 - `tests/` — directory for e2e tests
 
 #### If `ai === "CLAUDE"`
-- `AGENTS.md` — canonical harness document (behavioral guidelines, project overview, agent routing, PARK RULE, rules)
+- `AGENTS.md` — canonical kit document (behavioral guidelines, project overview, agent routing, PARK RULE, rules)
 - `CLAUDE.md` — Claude Code adapter importing AGENTS.md and adding Claude-specific content
 - `.claude/agents/` — subdirectory with dev, docs-writer, planner, advisor, scout agents (and optional test-writer)
 - `.claude/scripts/` — agent-guard.mjs and other Claude adapter scripts
@@ -243,13 +244,13 @@ All dependencies are pinned to exact versions in the scaffolded `package.json`:
 | eslint-plugin-react-hooks | 5.2.0 | devDep | linter === "ESLINT" |
 | eslint-plugin-react-refresh | 0.4.19 | devDep | linter === "ESLINT" |
 | globals | 15.15.0 | devDep | linter === "ESLINT" |
-| vitest | 3.2.4 | devDep | testing === "VITEST" |
-| @vitest/coverage-v8 | 3.2.4 | devDep | testing === "VITEST" |
+| vitest | 5.1.2 | devDep | testing === "VITEST" |
+| @vitest/coverage-v8 | 5.1.2 | devDep | testing === "VITEST" |
 | @testing-library/react | 16.3.0 | devDep | testing === "VITEST" |
 | @testing-library/jest-dom | 6.6.3 | devDep | testing === "VITEST" |
 | jsdom | 26.1.0 | devDep | testing === "VITEST" |
-| @playwright/test | 1.52.0 | devDep | testing === "PLAYWRIGHT" |
-| vite | 6.4.3 | devDep | always |
+| @playwright/test | 1.55.1 | devDep | testing === "PLAYWRIGHT" |
+| vite | 6.4.6 | devDep | always |
 | @vitejs/plugin-react | 4.4.1 | devDep | always |
 | typescript | 5.8.3 | devDep | always |
 | @types/react | 19.1.1 | devDep | always |
@@ -310,7 +311,7 @@ When multiple optional libraries are selected (e.g., TanStack Query + TanStack R
 If scaffolding fails partway through file creation, the partial project directory is removed. This prevents leaving corrupted or incomplete projects on disk, but the cleanup is best-effort (suppresses errors) to avoid masking the original failure.
 
 ### AI Setup Integration
-When AI setup is selected during scaffolding, the project includes a vendor-neutral AI harness (AGENTS.md canonical + optional CLAUDE.md adapter for Claude/both modes, agents, skills, docs structure, plans, backlog). This enables Claude Code and other AI tooling to assist with development tasks within the project's chosen architecture.
+When AI setup is selected during scaffolding, the project includes a vendor-neutral Beaver Kit (AGENTS.md canonical + CLAUDE.md adapter, agents, skills, docs structure, plans, backlog). This enables Claude Code and other AI tooling to assist with development tasks within the project's chosen architecture.
 
 ## Related Files
 

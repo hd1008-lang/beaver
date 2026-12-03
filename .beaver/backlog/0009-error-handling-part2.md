@@ -12,7 +12,7 @@ created: 2026-06-24
 Three deferred improvements left out of Phần 1 (plans/global-error-catch/):
 
 1. **Watchdog / timeout:** On Windows, `--ai` flow hangs silently at the project-type `select` prompt when arrow keys don't work. There is no timeout or watchdog to surface this as an error.
-2. **`selectFromMenu` duplication:** Two near-identical copies of the prompt helper exist at `src/options/react-vite/index.ts:17` and `src/options/harness-only/index.ts:10`. Should be extracted to a shared utility.
+2. **`selectFromMenu` duplication:** Two near-identical copies of the prompt helper exist at `src/options/react-vite/index.ts:17` and `src/options/kit-only/index.ts:10`. Should be extracted to a shared utility.
 3. **Windows arrow-key root cause:** The underlying bug is likely a TTY/readline issue on Windows. A shim (`await sleep(0)`) or an alternative prompt library may be needed; needs investigation.
 
 ## Tried

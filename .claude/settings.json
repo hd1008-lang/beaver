@@ -9,12 +9,40 @@
       "Bash(git branch -D*)",
       "Bash(git branch -d*)",
       "Bash(git reset --hard*)",
-      "Bash(git clean*)"
+      "Bash(git clean*)",
+      "PowerShell(git push*)",
+      "PowerShell(git commit*)",
+      "PowerShell(git merge*)",
+      "PowerShell(git rebase*)",
+      "PowerShell(git tag*)",
+      "PowerShell(git branch -D*)",
+      "PowerShell(git branch -d*)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean*)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.production)",
+      "Read(**/.env.staging)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(**/credentials.json)",
+      "Read(**/secrets.json)",
+      "Read(**/secrets.yml)",
+      "Read(**/secrets.yaml)"
     ],
     "ask": [
       "Bash(curl*)",
       "Bash(wget*)",
-      "Bash(Invoke-WebRequest*)"
+      "Bash(Invoke-WebRequest*)",
+      "PowerShell(curl*)",
+      "PowerShell(wget*)",
+      "PowerShell(Invoke-WebRequest*)",
+      "PowerShell(Invoke-RestMethod*)",
+      "PowerShell(iwr*)",
+      "PowerShell(irm*)"
     ],
     "allow": []
   },
@@ -36,6 +64,18 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/agent-guard.mjs\""
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/scripts/command-guard.mjs"],
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }

@@ -1,5 +1,5 @@
 // Mechanically checks plan/backlog consistency across four invariants.
-// Run via: node scripts/validate-plans.mjs
+// Run from the project root: node <path to this file>
 import { readdirSync, readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 
@@ -119,7 +119,7 @@ for (const planDir of getActivePlanDirs()) {
   if (rows.length === 0) continue;
   if (rows.every(({ status }) => status === 'done')) {
     warnings.push(
-      `WARN  plans/${planDir}/00-overview.md: all phases done — consider archiving to plans/.archive/`
+      `WARN  ${PLANS_DIR}/${planDir}/00-overview.md: all phases done — consider archiving to ${PLANS_DIR}/.archive/`
     );
   }
 }
@@ -143,14 +143,14 @@ for (const file of backlogFiles) {
   const prefix = file.slice(0, 4); // "0001"
 
   if (!fm) {
-    errors.push(`ERROR backlog/${file}: missing frontmatter block`);
+    errors.push(`ERROR ${BACKLOG_DIR}/${file}: missing frontmatter block`);
     continue;
   }
 
   // Required fields
   for (const field of REQUIRED_BACKLOG_FIELDS) {
     if (fm[field] === undefined || fm[field] === '') {
-      errors.push(`ERROR backlog/${file}: missing required frontmatter field "${field}"`);
+      errors.push(`ERROR ${BACKLOG_DIR}/${file}: missing required frontmatter field "${field}"`);
     }
   }
 
@@ -158,14 +158,14 @@ for (const file of backlogFiles) {
   const id = fm.id ?? '';
   if (id) {
     if (seenIds.has(id)) {
-      errors.push(`ERROR backlog/${file}: duplicate id "${id}"`);
+      errors.push(`ERROR ${BACKLOG_DIR}/${file}: duplicate id "${id}"`);
     } else {
       seenIds.add(id);
     }
 
     // ID/filename prefix match
     if (id.padStart(4, '0') !== prefix) {
-      errors.push(`ERROR backlog/${file}: filename prefix "${prefix}" does not match id "${id}"`);
+      errors.push(`ERROR ${BACKLOG_DIR}/${file}: filename prefix "${prefix}" does not match id "${id}"`);
     }
   }
 
@@ -173,7 +173,7 @@ for (const file of backlogFiles) {
   const status = fm.status ?? '';
   if (status && !VALID_BACKLOG_STATUSES.includes(status)) {
     errors.push(
-      `ERROR backlog/${file}: invalid status "${status}" (allowed: ${VALID_BACKLOG_STATUSES.join(', ')})`
+      `ERROR ${BACKLOG_DIR}/${file}: invalid status "${status}" (allowed: ${VALID_BACKLOG_STATUSES.join(', ')})`
     );
   }
 }
@@ -192,7 +192,7 @@ function collectPhaseFiles() {
       continue;
     }
     for (const f of files) {
-      result.push({ path: join(PLANS_DIR, planDir, f), rel: `plans/${planDir}/${f}` });
+      result.push({ path: join(PLANS_DIR, planDir, f), rel: `${PLANS_DIR}/${planDir}/${f}` });
     }
   }
   return result;
@@ -214,19 +214,19 @@ for (const { path: phaseFilePath, rel } of collectPhaseFiles()) {
   }
 
   for (const linkStr of backlogLinkMatch) {
-    const id = linkStr.replace('backlog/', '');
+    const id = linkStr.slice(linkStr.indexOf('/') + 1);
     // Find the backlog file with this prefix.
     const matchingFile = (backlogFiles ?? []).find((f) => f.startsWith(id));
     if (!matchingFile) {
-      warnings.push(`WARN  ${rel}: references ${linkStr} but no backlog/${id}-*.md file found`);
+      warnings.push(`WARN  ${rel}: references ${linkStr} but no ${BACKLOG_DIR}/${id}-*.md file found`);
       continue;
     }
     const backlogContent = readFileSync(join(BACKLOG_DIR, matchingFile), 'utf-8');
     const backlogFm = parseFrontmatter(backlogContent);
     const source = backlogFm?.source ?? '';
-    if (!source.includes(rel.replace(`plans/`, ''))) {
+    if (!source.includes(rel.slice(PLANS_DIR.length + 1))) {
       warnings.push(
-        `WARN  backlog/${matchingFile}: source field "${source}" does not reference ${rel}`
+        `WARN  ${BACKLOG_DIR}/${matchingFile}: source field "${source}" does not reference ${rel}`
       );
     }
   }

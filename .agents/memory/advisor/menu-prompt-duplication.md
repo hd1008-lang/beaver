@@ -1,18 +1,28 @@
 ---
 name: menu-prompt-duplication
-description: selectFromMenu is copy-pasted per flow (react-vite vs harness-only) with subtle divergences; prompt-layer bugs must be checked against ALL copies, not one.
-metadata:
-  type: project
+description: selectFromMenu is copy-pasted in 5 flow files; check every copy and the kit-only prompt order before concluding on a prompt bug
+type: gotcha
+keywords: [selectfrommenu, inquirer, prompt, windows, arrow-keys, kit-only]
+updated: 2026-11-29
 ---
 
-`selectFromMenu` is duplicated, not shared. Two near-identical copies exist:
-- src/options/react-vite/index.ts:17 (adds a trailing `new Separator()` to choices)
-- src/options/harness-only/index.ts:10 (no Separator; otherwise identical)
+`selectFromMenu` is duplicated, not shared: `src/options/{react-vite,chrome-extension,backend,
+fullstack,kit-only}/index.ts`. The kit-only copy is the only one without a trailing
+`new Separator()`. Three places bypass it and call `select` directly: the top-level menu
+(`src/options/index.ts`) and the database menus in backend and fullstack (these must render
+disabled rows, which `selectFromMenu` drops). `backlog/0009` (open) lists only two copies.
 
-Both wrap `@inquirer/prompts` `select`. The flows also differ in prompt ordering:
-- react-vite (src/options/react-vite/index.ts:122): ONE `input` (projectName) then `select`s.
-- harness-only (src/options/harness-only/index.ts:95): TWO consecutive `input`s (targetDirectory with `default:"."` + async validate, then projectName) then `select` (projectType).
+Prompt order differs too:
+- The other four flows: ONE `input` (project name), then selects.
+- `flowKitOnly`: TWO consecutive `input`s (target directory with default "." and async
+  validate, then project name), then one `select` (project type), then an `input` (description).
 
-**Why:** A Windows bug report — arrow keys dead at the harness-only "Project type" `select` — points at the input→input→select transition / raw-mode handoff, NOT at the select itself (react-vite selects work). The divergence is behavioral, so prompt-layer fixes must be validated on the harness-only path specifically.
+**Why:** a Windows report (arrow keys dead at the kit-only "Project type" `select`) points at
+the input -> input -> select transition, since react-vite selects work. Nothing in `src/` touches
+stdin or raw mode, so our own stdin code is not the cause. The inquirer / Windows TTY
+explanation is still a hypothesis: `backlog/0009` asks for a reproduction.
 
-**How to apply:** When advising on any inquirer/stdin/raw-mode issue, compare both selectFromMenu copies and both flow orderings before concluding. Consider that the shared seam (extracting one selectFromMenu) would also remove a class of "fixed in one flow, not the other" bugs. No stdin/raw-mode is hand-managed anywhere in src/ (grep confirms only hook scripts touch stdin) — so the cause is inquirer + Windows TTY, fixable only by inquirer version bump or prompt-sequencing, not by our own stdin code.
+**How to apply:** for any inquirer/stdin/raw-mode issue, compare all copies and both prompt
+orders, and validate a fix on the kit-only path. Candidate fixes are an inquirer version bump or
+prompt sequencing. Sharing one `selectFromMenu` would also remove "fixed in one flow, not the
+other" bugs. See [[error-handling-seams]].

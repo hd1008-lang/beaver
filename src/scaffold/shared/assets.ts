@@ -6,20 +6,20 @@ import { fileURLToPath } from 'url';
 const MAX_WALK_UP = 4;
 
 /**
- * Resolve the absolute path of the package's `harness-assets/` directory.
+ * Resolve the absolute path of the package's `kit-assets/` directory.
  *
  * `import.meta.url` for this module resolves differently depending on how the
  * CLI is run: under `tsx src/index.ts` (dev mode) it points at
  * `src/scaffold/shared/`, while after `tsup` bundling (compiled `dist/index.js`)
  * every module's `import.meta.url` collapses to `dist/`. Both cases have
- * `harness-assets/` as a sibling of an ancestor directory, so walk up from this
- * module's own directory until a directory containing `harness-assets/` is found.
+ * `kit-assets/` as a sibling of an ancestor directory, so walk up from this
+ * module's own directory until a directory containing `kit-assets/` is found.
  */
 export const resolveAssetsDir = (): string => {
   let dir = dirname(fileURLToPath(import.meta.url));
 
   for (let i = 0; i <= MAX_WALK_UP; i++) {
-    const candidate = join(dir, 'harness-assets');
+    const candidate = join(dir, 'kit-assets');
     if (existsSync(candidate)) {
       return candidate;
     }
@@ -27,12 +27,12 @@ export const resolveAssetsDir = (): string => {
   }
 
   throw new ScaffoldError(
-    `Could not locate harness-assets/ directory (searched up to ${MAX_WALK_UP} levels above ${dirname(fileURLToPath(import.meta.url))})`
+    `Could not locate kit-assets/ directory (searched up to ${MAX_WALK_UP} levels above ${dirname(fileURLToPath(import.meta.url))})`
   );
 };
 
 /**
- * Read a static asset from `harness-assets/` by its path relative to that
+ * Read a static asset from `kit-assets/` by its path relative to that
  * directory (e.g. `'scripts/build-docs-index.mjs'`). Used for fully static
  * (zero-token) templates — tokenized templates still interpolate in TS.
  */

@@ -2,14 +2,16 @@
 # emitted into scaffolded projects. CRLF here would break bash hooks / .mjs
 # scripts on checkout (see backlog/0012), so pin LF regardless of platform
 # autocrlf settings.
-harness-assets/** text eol=lf
+kit-assets/** text eol=lf
 
 # The dogfood copies below are asserted byte-for-byte against the rendered
-# harness by test/golden-dogfood.test.ts — a CRLF checkout would fail the
-# golden test spuriously, so pin LF for the whole asserted set.
-scripts/** text eol=lf
+# kit by test/golden-dogfood.test.ts — a CRLF checkout would fail the
+# golden test spuriously, so pin LF for the whole asserted set, plus the
+# live-read render input embedded into AGENTS.md.
+.beaver/scripts/** text eol=lf
 .claude/** text eol=lf
-.codex/** text eol=lf
 AGENTS.md text eol=lf
-plans/README.md text eol=lf
-backlog/README.md text eol=lf
+CLAUDE.md text eol=lf
+.beaver/plans/README.md text eol=lf
+.beaver/backlog/README.md text eol=lf
+test/helpers/beaver-sections.md text eol=lf

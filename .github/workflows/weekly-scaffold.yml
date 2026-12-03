@@ -6,22 +6,120 @@ on:
   workflow_dispatch:
 
 jobs:
-  scaffold-and-build:
+  scaffold:
+    name: scaffold (${{ matrix.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: react-vite,    shape: react-vite, lang: node }
+          - { name: backend-node,  shape: backend,    lang: node, engine: NODE_EXPRESS }
+          - { name: backend-go,    shape: backend,    lang: go,   engine: GO_FIBER }
+          - { name: fullstack-node, shape: fullstack, lang: node, engine: NODE_EXPRESS }
+          - { name: fullstack-go,  shape: fullstack,  lang: go,   engine: GO_FIBER }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - run: npm ci
       - run: npm run build
-      - run: npx tsx test/helpers/scaffold-fixture.ts "$RUNNER_TEMP/fixture"
 
-      - name: Install and build the scaffolded fixture
+      - name: Generate the fixture
+        run: |
+          case "${{ matrix.shape }}" in
+            react-vite)
+              npx tsx --tsconfig tsconfig.json test/helpers/scaffold-fixture.ts "$RUNNER_TEMP/fixture" ;;
+            backend)
+              npx tsx --tsconfig tsconfig.json test/helpers/scaffold-backend-fixture.ts "$RUNNER_TEMP/fixture" "${{ matrix.engine }}" JWT STANDARD ;;
+            fullstack)
+              npx tsx --tsconfig tsconfig.json test/helpers/scaffold-fullstack-fixture.ts "$RUNNER_TEMP/fixture" "${{ matrix.engine }}" JWT STANDARD ;;
+          esac
+
+      # The Go toolchain version is read from the generated go.mod, so setup-go runs
+      # after the fixture exists (fullstack keeps the Go module under server/).
+      - uses: actions/setup-go@v6
+        if: matrix.lang == 'go'
+        with:
+          go-version-file: ${{ runner.temp }}/fixture/${{ matrix.shape == 'fullstack' && 'server/' || '' }}go.mod
+          cache: false
+
+      - name: Build and test (react-vite, backend node)
+        if: matrix.shape == 'react-vite' || (matrix.shape == 'backend' && matrix.lang == 'node')
         working-directory: ${{ runner.temp }}/fixture
         run: |
           npm install --fetch-retries=3
           npm run build
+          npm run test:run
+
+      - name: Build and test (backend go)
+        if: matrix.shape == 'backend' && matrix.lang == 'go'
+        working-directory: ${{ runner.temp }}/fixture
+        run: go vet ./... && go build ./... && go test ./...
+
+      - name: Build and test (fullstack node workspace root)
+        if: matrix.shape == 'fullstack' && matrix.lang == 'node'
+        working-directory: ${{ runner.temp }}/fixture
+        run: |
+          npm install --fetch-retries=3
+          npm run build
+          npm test
+
+      - name: Build and test web/ (fullstack go)
+        if: matrix.shape == 'fullstack' && matrix.lang == 'go'
+        working-directory: ${{ runner.temp }}/fixture/web
+        run: |
+          npm install --fetch-retries=3
+          npm run build
+          npm run test:run
+
+      - name: Build and test server/ (fullstack go)
+        if: matrix.shape == 'fullstack' && matrix.lang == 'go'
+        working-directory: ${{ runner.temp }}/fixture/server
+        run: go vet ./... && go build ./... && go test ./...
+
+  # Separate from `scaffold` so a slow or flaky Docker layer never blocks the fast signal.
+  docker-build:
+    name: docker-build (fullstack-${{ matrix.lang }})
+    needs: scaffold
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lang: node, engine: NODE_EXPRESS }
+          - { lang: go,   engine: GO_FIBER }
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Generate the fullstack fixture
+        run: npx tsx --tsconfig tsconfig.json test/helpers/scaffold-fullstack-fixture.ts "$RUNNER_TEMP/fixture" "${{ matrix.engine }}" JWT STANDARD
+
+      - name: Create env files
+        working-directory: ${{ runner.temp }}/fixture
+        run: |
+          cp .env.example .env
+          cp server/.env.example server/.env
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$secret|" server/.env
+          sed -i "s|^HOST_UID=.*|HOST_UID=$(id -u)|; s|^HOST_GID=.*|HOST_GID=$(id -g)|" .env
+
+      - name: docker compose config
+        working-directory: ${{ runner.temp }}/fixture
+        run: docker compose config
+
+      - name: docker build
+        working-directory: ${{ runner.temp }}/fixture
+        run: docker build .

@@ -17,31 +17,31 @@ In-depth companion to AGENTS.md. AGENTS.md states the rules; this skill explains
 
 - Templates are pure functions returning strings — no side effects, no fs access.
 - Pinned versions only: when adding a dependency to a generated project, pin the exact version and add it to the AGENTS.md versions table.
-- Generated content is strictly cart-driven: never mention a library the user did not select (this includes docs enums, agent files, and skill descriptions emitted by harness-setup templates).
-- Shared Claude-harness pieces live in `src/scaffold/shared/harness-setup.ts` (`buildHarnessFileMap`); each project type renders its own project sections / conventions skill / dev agent and passes them in via `HarnessParams`.
+- Generated content is strictly cart-driven: never mention a library the user did not select (this includes docs enums, agent files, and skill descriptions emitted by kit-setup templates).
+- Shared kit pieces live in `src/scaffold/shared/kit-setup.ts` (`buildKitFileMap`); each project type renders its own project sections / conventions skill / dev agent and passes them in via `KitParams`.
 
 ## Checklists (follow AGENTS.md verbatim)
 
 - New project type → AGENTS.md section "Adding New Project Types".
 - New react-vite menu option → AGENTS.md section "Adding New Options to React + Vite".
-- New option that affects the Claude harness → also thread it through the relevant `harness-setup.ts` conditionals (AGENTS.md project sections, conventions skill, flow/layer enums, reminder trigger).
+- New option that affects the kit → also thread it through the relevant `kit-setup.ts` conditionals (AGENTS.md project sections, conventions skill, flow/layer enums, reminder trigger).
 
 ## Verification pattern
 
 Render templates with a throwaway script instead of running the interactive CLI:
 ```bash
-npx tsx -e "import { getHarnessFileMap } from '@src/scaffold/react-vite/templates/harness-setup'; console.log(getHarnessFileMap({...} as any).map(f => f.relativePath).join('\n'))"
+npx tsx -e "import { getKitFileMap } from '@src/scaffold/react-vite/templates/kit-setup'; console.log(getKitFileMap({...} as any).map(f => f.relativePath).join('\n'))"
 ```
 
 ## Plans & backlog commands
 
 ```bash
 # Check plan/backlog health (phase table sync, backlog ID uniqueness, two-way links)
-node scripts/validate-plans.mjs
+node .beaver/scripts/validate-plans.mjs
 ```
 
 Run after updating any phase frontmatter or creating/closing backlog entries.
 
 ## When unsure
 
-Check AGENTS.md first, then the docs (`docs/INDEX.md`), then ask.
+Check AGENTS.md first, then the docs (`.beaver/docs/INDEX.md`), then ask.

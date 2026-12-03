@@ -1,8 +1,8 @@
 // audit-log.mjs — append-only audit log for guard-script-mediated denials.
 //
 // Logs ONLY denials that pass through our OWN guard scripts: the write-scope ACL
-// adapters (agent-guard.mjs, agent-guard-codex.mjs) and the codex-permission-guard.mjs
-// pattern groups (git / secret-read / network-egress). Kept as a standalone module
+// adapter (agent-guard.mjs) and the shell-command adapter (command-guard.mjs).
+// Purely native denials are not logged. Kept as a standalone module
 // (not a function inside agent-guard-core.mjs) because that module has a documented
 // "no fs side effects" constraint — see its header comment.
 //

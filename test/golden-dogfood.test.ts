@@ -1,18 +1,18 @@
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from 'vitest';
-import { buildHarnessFileMap } from '@src/scaffold/shared/harness-setup';
+import { buildKitFileMap } from '@src/scaffold/shared/kit-setup';
 import { beaverParams, inRegenSet, regenFilesOnDisk, REPO_ROOT } from './helpers/beaver-params';
 
-// Golden dogfood-drift test: this repo's own scripts/, .claude/, .codex/,
+// Golden dogfood-drift test: this repo's own scripts/, .claude/,
 // AGENTS.md, plans/README.md and backlog/README.md must be byte-identical to
-// the rendered output of buildHarnessFileMap with beaver's own params.
+// the rendered output of buildKitFileMap with beaver's own params.
 // Line endings are pinned to LF by .gitattributes, so no normalization here.
 
 const HINT =
-  'live file differs from the rendered harness — if the asset/template change is intentional, run `npx tsx test/helpers/regen-dogfood.ts` to update the dogfood copies';
+  'live file differs from the rendered kit — if the asset/template change is intentional, run `npx tsx test/helpers/regen-dogfood.ts` to update the dogfood copies';
 
-const rendered = buildHarnessFileMap(beaverParams).filter((f) => inRegenSet(f.relativePath));
+const rendered = buildKitFileMap(beaverParams).filter((f) => inRegenSet(f.relativePath));
 
 describe('golden dogfood drift', () => {
   for (const file of rendered) {
