@@ -19,9 +19,9 @@ jobs:
           - { name: fullstack-node, shape: fullstack, lang: node, engine: NODE_EXPRESS }
           - { name: fullstack-go,  shape: fullstack,  lang: go,   engine: GO_FIBER }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -42,10 +42,11 @@ jobs:
 
       # The Go toolchain version is read from the generated go.mod, so setup-go runs
       # after the fixture exists (fullstack keeps the Go module under server/).
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         if: matrix.lang == 'go'
         with:
           go-version-file: ${{ runner.temp }}/fixture/${{ matrix.shape == 'fullstack' && 'server/' || '' }}go.mod
+          cache-dependency-path: ${{ runner.temp }}/fixture/${{ matrix.shape == 'fullstack' && 'server/' || '' }}go.sum
 
       - name: Build and test (react-vite, backend node)
         if: matrix.shape == 'react-vite' || (matrix.shape == 'backend' && matrix.lang == 'node')
@@ -93,9 +94,9 @@ jobs:
           - { lang: node, engine: NODE_EXPRESS }
           - { lang: go,   engine: GO_FIBER }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm

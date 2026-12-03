@@ -1,7 +1,7 @@
 ---
 phase: 09
 title: CI — weekly-scaffold matrix + separate docker-build job
-status: in_progress
+status: done
 depends_on: [04, 05, 07]
 ---
 
@@ -30,18 +30,18 @@ a separate job proves the Docker branch builds — the only automation that can 
       separate means a slow or flaky Docker layer never blocks the fast scaffold signal.
 - [x] Confirm the workflow keeps the existing failure convention: a weekly-scaffold failure
       files a backlog entry rather than blocking push CI (precedent: `backlog/0019`).
-- [ ] Trigger the workflow manually (`workflow_dispatch`) once and record the run id and
+- [x] Trigger the workflow manually (`workflow_dispatch`) once and record the run id and
       outcome in this phase file's notes.
 
 ## Verify
 
-- [ ] `node .beaver/scripts/validate-plans.mjs` (passes) and `npm test` (not run by `dev`) still green locally (the
+- [x] `node .beaver/scripts/validate-plans.mjs` (passes) and `npm test` (not run by `dev`) still green locally (the
       workflow change is YAML-only, but the fixture helpers it calls must exist and run).
 - [x] Each fixture helper invoked by the matrix runs successfully **locally** first, with the
       exact argument shape the workflow uses.
-- [ ] A `workflow_dispatch` run on GitHub: all five `scaffold` matrix entries green, and the
+- [x] A `workflow_dispatch` run on GitHub: all five `scaffold` matrix entries green, and the
       `docker-build` job green.
-- [ ] `docker compose config` in a fullstack fixture prints a valid config (no interpolation
+- [x] `docker compose config` in a fullstack fixture prints a valid config (no interpolation
       warnings for `APP_PORT` / `HOST_UID` / `HOST_GID`).
 
 ## Notes / risks
@@ -61,10 +61,8 @@ a separate job proves the Docker branch builds — the only automation that can 
 
 ## Completion notes
 
-Done 2026-12-03 by `dev`. Only `.github/workflows/weekly-scaffold.yml` changed. The
-`workflow_dispatch` run (last step, and the GitHub-side Verify items) is NOT done, so the phase
-stays `in_progress`; `docker compose config` / `docker build` were not run by `dev` (Docker is
-run by the parent).
+Done 2026-12-03 by `dev`. Only `.github/workflows/weekly-scaffold.yml` changed in the first
+pass (ci.yml and the action bumps came in the follow-up below).
 
 **Fixture parameters** (auth `JWT`, testing `STANDARD`, layout default `FSD`, ai default `NOT_USING`):
 
@@ -98,4 +96,22 @@ green. backend-go and fullstack-go `server/`: `go vet/build/test` green.
 `GO111MODULE=on` (not an issue on the runner). YAML validated by parsing it (python `yaml`; 2
 jobs, 5-row matrix, `needs: scaffold`).
 
-Pending: trigger `workflow_dispatch` once and record the run id and outcome here.
+**Docker, local** (Docker Desktop 28.4.0, 2026-12-03): fullstack-node and fullstack-go fixtures.
+`docker compose config` exit 0 with no `APP_PORT` / `HOST_UID` / `HOST_GID` warnings; image built;
+`compose up` -> `/health` ok, register/login/create note via API ok; `down` + `up` again -> note
+still present, `data/db.json` and `data/users.json` in `./data`.
+
+**Transient Go failure:** one local `docker build .` of the Go fixture failed once in
+`go mod download` with a transient `proxy.golang.org` stream error (INTERNAL_ERROR while fetching
+fasthttp); the immediately following compose build of the same Dockerfile succeeded. If
+`docker-build (fullstack-go)` goes red on CI with that error, rerun before filing a backlog entry.
+
+**GitHub run 47137510592** on `feat/backend-fullstack` at commit d7a2365: conclusion success.
+Jobs: scaffold (react-vite, backend-node, backend-go, fullstack-node, fullstack-go) all success;
+docker-build (fullstack-node, fullstack-go) both success. Repo checks: tsc/build/dogfood/validators
+exit 0, vitest 917/917. The Weekly Scaffold workflow had been auto-disabled by GitHub
+(`disabled_inactivity`) and was re-enabled on 2026-12-03.
+
+**Follow-up in the same phase:** actions bumped to node24 majors (checkout@v5, setup-node@v5,
+setup-go@v6, also in ci.yml) and setup-go `cache-dependency-path` set to the fixture go.sum, to
+clear the 8 warnings of run 47137510592; a second dispatch run must confirm (not yet run).
