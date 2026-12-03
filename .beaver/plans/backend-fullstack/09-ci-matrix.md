@@ -112,6 +112,4 @@ docker-build (fullstack-node, fullstack-go) both success. Repo checks: tsc/build
 exit 0, vitest 917/917. The Weekly Scaffold workflow had been auto-disabled by GitHub
 (`disabled_inactivity`) and was re-enabled on 2026-12-03.
 
-**Follow-up in the same phase:** actions bumped to node24 majors (checkout@v5, setup-node@v5,
-setup-go@v6, also in ci.yml) and setup-go `cache-dependency-path` set to the fixture go.sum, to
-clear the 8 warnings of run 47137510592; a second dispatch run must confirm (not yet run).
+**Follow-up in the same phase:** actions bumped to node24 majors (checkout@v5, setup-node@v5, setup-go@v6, also in ci.yml). Run 47139218894 (commit e5a3aa4): all 7 jobs success, Node 20 deprecation warnings gone; ci.yml run 47139206338 success. The remaining warning on the Go jobs (setup-go `Restore cache failed: Some specified paths were not resolved`) came from `cache-dependency-path` pointing at the fixture's go.sum under `$RUNNER_TEMP`, outside the workspace that setup-go's cache resolves against. Fixed by `cache: false` on setup-go: the fixture is generated fresh each run, so a Go module cache gives little. Not yet re-run.

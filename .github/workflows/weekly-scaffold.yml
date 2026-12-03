@@ -46,7 +46,7 @@ jobs:
         if: matrix.lang == 'go'
         with:
           go-version-file: ${{ runner.temp }}/fixture/${{ matrix.shape == 'fullstack' && 'server/' || '' }}go.mod
-          cache-dependency-path: ${{ runner.temp }}/fixture/${{ matrix.shape == 'fullstack' && 'server/' || '' }}go.sum
+          cache: false
 
       - name: Build and test (react-vite, backend node)
         if: matrix.shape == 'react-vite' || (matrix.shape == 'backend' && matrix.lang == 'node')
