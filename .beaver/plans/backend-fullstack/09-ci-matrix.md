@@ -1,7 +1,7 @@
 ---
 phase: 09
 title: CI — weekly-scaffold matrix + separate docker-build job
-status: pending
+status: in_progress
 depends_on: [04, 05, 07]
 ---
 
@@ -12,32 +12,32 @@ a separate job proves the Docker branch builds — the only automation that can 
 
 ## Steps
 
-- [ ] Convert the existing single scaffold job into a `strategy.matrix` with
+- [x] Convert the existing single scaffold job into a `strategy.matrix` with
       `fail-fast: false` and five entries: `react-vite`, `backend × {go, node}`,
       `fullstack × {go, node}`. Each entry carries a `lang` key.
-- [ ] Gate `actions/setup-go@v5` on `matrix.lang == 'go'`; keep `actions/setup-node` for all
+- [x] Gate `actions/setup-go@v5` on `matrix.lang == 'go'`; keep `actions/setup-node` for all
       entries (the fullstack Go entry still builds `web/`).
-- [ ] Per-entry verification commands:
+- [x] Per-entry verification commands:
       - Node-flavoured entries: `npm install && npm run build && npm run test:run`
       - Go-flavoured entries: `go vet ./... && go build ./... && go test ./...`
       - fullstack Go: `web/` gets the npm commands, `server/` gets the Go commands
-- [ ] Invoke the right fixture helper per entry:
+- [x] Invoke the right fixture helper per entry:
       `test/helpers/scaffold-fixture.ts` (react-vite),
       `test/helpers/scaffold-backend-fixture.ts <dir> <LANG>`,
       `test/helpers/scaffold-fullstack-fixture.ts <dir> <LANG>`.
-- [ ] Add a **separate** job `docker-build` with `needs: scaffold`, running `docker build .`
+- [x] Add a **separate** job `docker-build` with `needs: scaffold`, running `docker build .`
       and `docker compose config` inside the scaffolded fullstack fixtures. Keeping it
       separate means a slow or flaky Docker layer never blocks the fast scaffold signal.
-- [ ] Confirm the workflow keeps the existing failure convention: a weekly-scaffold failure
+- [x] Confirm the workflow keeps the existing failure convention: a weekly-scaffold failure
       files a backlog entry rather than blocking push CI (precedent: `backlog/0019`).
 - [ ] Trigger the workflow manually (`workflow_dispatch`) once and record the run id and
       outcome in this phase file's notes.
 
 ## Verify
 
-- [ ] `node .beaver/scripts/validate-plans.mjs` and `npm test` still green locally (the
+- [ ] `node .beaver/scripts/validate-plans.mjs` (passes) and `npm test` (not run by `dev`) still green locally (the
       workflow change is YAML-only, but the fixture helpers it calls must exist and run).
-- [ ] Each fixture helper invoked by the matrix runs successfully **locally** first, with the
+- [x] Each fixture helper invoked by the matrix runs successfully **locally** first, with the
       exact argument shape the workflow uses.
 - [ ] A `workflow_dispatch` run on GitHub: all five `scaffold` matrix entries green, and the
       `docker-build` job green.
@@ -58,3 +58,44 @@ a separate job proves the Docker branch builds — the only automation that can 
   (major-version drift — a bad pin produces a project that does not compile, and only the
   weekly run notices).
 - Rollback: the change is confined to `.github/workflows/weekly-scaffold.yml`.
+
+## Completion notes
+
+Done 2026-12-03 by `dev`. Only `.github/workflows/weekly-scaffold.yml` changed. The
+`workflow_dispatch` run (last step, and the GitHub-side Verify items) is NOT done, so the phase
+stays `in_progress`; `docker compose config` / `docker build` were not run by `dev` (Docker is
+run by the parent).
+
+**Fixture parameters** (auth `JWT`, testing `STANDARD`, layout default `FSD`, ai default `NOT_USING`):
+
+| Matrix entry | Generate | Verify |
+|---|---|---|
+| react-vite (node) | `scaffold-fixture.ts "$RUNNER_TEMP/fixture"` | `npm install --fetch-retries=3 && npm run build && npm run test:run` |
+| backend-node | `scaffold-backend-fixture.ts <dir> NODE_EXPRESS JWT STANDARD` | same npm trio at fixture root |
+| backend-go | `scaffold-backend-fixture.ts <dir> GO_FIBER JWT STANDARD` | `go vet ./... && go build ./... && go test ./...` |
+| fullstack-node | `scaffold-fullstack-fixture.ts <dir> NODE_EXPRESS JWT STANDARD` | root: `npm install --fetch-retries=3 && npm run build && npm test` (root has `test`, not `test:run`; workspaces web+server) |
+| fullstack-go | `scaffold-fullstack-fixture.ts <dir> GO_FIBER JWT STANDARD` | `web/`: npm trio (`test:run`); `server/`: Go trio |
+
+All invoked as `npx tsx --tsconfig tsconfig.json test/helpers/<helper>.ts ...`.
+`setup-go@v5` runs after fixture generation with `go-version-file` pointing at the fixture's
+`go.mod` (`server/go.mod` for fullstack); gated on `matrix.lang == 'go'`.
+
+**docker-build** (`needs: scaffold`, matrix node/go over the fullstack fixture): copies
+`.env.example` to `.env` and `server/.env.example` to `server/.env`, generates `JWT_SECRET` with
+`openssl rand -hex 32` in the job (masked, no secret in YAML), sets `HOST_UID/HOST_GID` from
+`id -u`/`id -g` in `.env`, then `docker compose config` and `docker build .` at the fixture root
+(root `Dockerfile`, context `.`).
+
+**Failure convention** (confirmed against `backlog/0019`): a weekly-scaffold failure is filed
+as a manual backlog entry (0019 was filed by hand after run 28730532593); the repo has no
+auto-issue step, none was added, and the workflow is not part of push CI.
+
+**Local verification** (scratch fixtures outside the repo, each run with the workflow's exact
+commands): react-vite, backend-node, fullstack-node (root), fullstack-go `web/`: build and tests
+green. backend-go and fullstack-go `server/`: `go vet/build/test` green.
+
+**Notes:** the dev machine has `GO111MODULE=off` globally, so local Go runs need
+`GO111MODULE=on` (not an issue on the runner). YAML validated by parsing it (python `yaml`; 2
+jobs, 5-row matrix, `needs: scaffold`).
+
+Pending: trigger `workflow_dispatch` once and record the run id and outcome here.
