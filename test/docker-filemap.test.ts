@@ -111,8 +111,8 @@ describe('docker filemap', () => {
           expect(dockerfile?.content).toContain('FROM golang:1.27-bookworm AS build');
         });
 
-        it(`${name}: Go runtime stage is alpine:3.20`, () => {
-          expect(dockerfile?.content).toContain('FROM alpine:3.20 AS runtime');
+        it(`${name}: Go runtime stage is alpine:3.24`, () => {
+          expect(dockerfile?.content).toContain('FROM alpine:3.24 AS runtime');
           expect(dockerfile?.content).not.toMatch(/^FROM\s+(scratch|.*distroless)/im);
         });
       }

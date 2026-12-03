@@ -118,6 +118,23 @@ src/scaffold/
 | eslint-plugin-react-hooks | 5.2.0 |
 | eslint-plugin-react-refresh | 0.4.19 |
 | globals | 15.15.0 |
+| express | 5.2.1 |
+| cors | 2.8.6 |
+| @types/cors | 2.8.19 |
+| dotenv | 17.4.2 |
+| tsx | 4.23.11 |
+| @types/node | 22.20.1 |
+| @types/express | 5.0.6 |
+| supertest | 7.2.2 |
+| @types/supertest | 7.2.1 |
+| vitest | 5.1.2 |
+| @vitest/coverage-v8 | 5.1.2 |
+| go (go.mod directive) | 1.26.0 |
+| github.com/gofiber/fiber/v3 | v3.7.0 |
+| github.com/joho/godotenv | v1.5.1 |
+| golang (Docker build image) | `golang:1.27-bookworm` |
+| node (Docker base image) | `node:22-bookworm-slim` |
+| alpine (Docker runtime image) | `alpine:3.24` |
 
 ### Adding New Project Types
 

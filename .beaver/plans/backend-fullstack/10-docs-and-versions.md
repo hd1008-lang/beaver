@@ -1,7 +1,7 @@
 ---
 phase: 10
 title: Docs — pinned versions table, feature specs, README
-status: pending
+status: done
 depends_on: [04, 05, 07]
 ---
 
@@ -13,77 +13,95 @@ something to hit.
 
 ## Steps
 
-- [ ] **Edit the versions table at `test/helpers/beaver-sections.md:84+`, then run
+- [x] **Edit the versions table at `test/helpers/beaver-sections.md:84+`, then run
       `npx tsx test/helpers/regen-dogfood.ts`.** Do **NOT** hand-edit `AGENTS.md` — it is
       regen-managed and a manual edit fails `test/golden-dogfood.test.ts`.
-- [ ] Rows to add, with the confidence flags from the design doc resolved to real verified
-      pins before writing them down. **The implemented Node pins differ from this design table:**
-      `src/scaffold/backend/templates/node/package-json.ts` has express 5.2.1, cors 2.8.6,
-      dotenv 17.4.2, tsx 4.23.11, @types/node 22.20.1, @types/express 5.0.6, @types/cors 2.8.19,
-      supertest 7.2.2, @types/supertest 7.2.1 (typescript 5.8.3 and vitest 3.2.4 match). Record
-      what the templates emit, not the design values. The Go rows follow the Phase 05 decision
-      of 2026-11-29; copy them from the emitted `go.mod` and `docker.ts`.
-      | Package | Design pin | Action |
+- [x] Add these rows to the versions table in `test/helpers/beaver-sections.md:84-107`. They are
+      exactly what the templates emit (checked against the code 2026-12-03). All of them were
+      installed and built/tested green on 2026-12-03, locally and in weekly-scaffold run
+      47140447035 (all 5 scaffold shapes + 2 docker-build jobs), so no registry re-check is
+      needed. Note: that table currently has **no** vitest or @vitest/coverage-v8 row, so both
+      are added here (the React + Vite template already emits them).
+      | Package | Version to record | Source file |
       |---|---|---|
-      | typescript | 5.8.3 | **reuse** the existing row — no new row |
-      | vitest | 3.2.4 | **reuse** the existing FE pin — no new row |
-      | tsx | 4.21.0 | add (high confidence) |
-      | cors / @types/cors | 2.8.5 / 2.8.17 | add; verify the `@types` patch |
-      | express | 5.1.0 | ⚠️ **verify** — the reference `translate` repo uses 4.21.2 |
-      | @types/express | match express major | ⚠️ verify |
-      | dotenv | 16.4.7 | ⚠️ verify (17.x exists) |
-      | supertest / @types/supertest | 7.x / 6.0.3 | ⚠️ verify patch |
-      | @types/node | 22.x | ⚠️ verify — must match the Docker base tag |
-      | go (go.mod directive) | 1.26.0 | add — must not exceed the toolchain in `golang:1.27-bookworm` |
-      | golang (Docker build image) | `golang:1.27-bookworm` | add |
-      | github.com/gofiber/fiber/v3 | v3.7.0 | add (replaces v2: deprecated upstream) |
-      | github.com/joho/godotenv | v1.5.1 | add (high confidence) |
-      | testify, google/uuid, standalone Go cors/logger/recover | — | **not added** — deliberate |
-- [ ] Verify the Docker base tags against current LTS/stable and record the checked values:
+      | express | 5.2.1 | `src/scaffold/backend/templates/node/package-json.ts` |
+      | cors | 2.8.6 | `src/scaffold/backend/templates/node/package-json.ts` |
+      | @types/cors | 2.8.19 | `src/scaffold/backend/templates/node/package-json.ts` |
+      | dotenv | 17.4.2 | `src/scaffold/backend/templates/node/package-json.ts` |
+      | tsx | 4.23.11 | `src/scaffold/backend/templates/node/package-json.ts` |
+      | @types/node | 22.20.1 | `src/scaffold/backend/templates/node/package-json.ts` |
+      | @types/express | 5.0.6 | `src/scaffold/backend/templates/node/package-json.ts` |
+      | supertest | 7.2.2 | `src/scaffold/backend/templates/node/package-json.ts` (with testing) |
+      | @types/supertest | 7.2.1 | `src/scaffold/backend/templates/node/package-json.ts` (with testing) |
+      | vitest | 5.1.2 | `src/scaffold/backend/templates/node/package-json.ts` (with testing); `src/scaffold/react-vite/templates/package-json.ts:50` |
+      | @vitest/coverage-v8 | 5.1.2 | `src/scaffold/react-vite/templates/package-json.ts:51` |
+      | go (go.mod directive) | 1.26.0 | `src/scaffold/backend/templates/go/go-mod.ts` |
+      | github.com/gofiber/fiber/v3 | v3.7.0 | `src/scaffold/backend/templates/go/go-mod.ts` |
+      | github.com/joho/godotenv | v1.5.1 | `src/scaffold/backend/templates/go/go-mod.ts` |
+      | golang (Docker build image) | `golang:1.27-bookworm` | `src/scaffold/shared/docker.ts` |
+      | node (Docker base image) | `node:22-bookworm-slim` | `src/scaffold/shared/docker.ts` |
+      | alpine (Docker runtime image) | `alpine:3.20` | `src/scaffold/shared/docker.ts` |
+      - typescript 5.8.3: **reuse** the existing row — no new row.
+      - testify, google/uuid, standalone Go cors/logger/recover: **not added** — deliberate.
+      Root `AGENTS.md`'s "Pinned Library Versions" section is the rendered copy of this table;
+      it changes only through the regen run in the step above.
+- [x] Verify the Docker base tags against current LTS/stable and record the checked values:
       `node:22-bookworm-slim`, `golang:1.27-bookworm`, `alpine:3.20`.
       ⚠️ **Evaluate bumping `alpine:3.20`:** last pushed 2026-04, while 3.23/3.24 are pushed
       2026-11 (checked 2026-11-29). If bumped, change `src/scaffold/shared/docker.ts` (image and
       R3c comment), the alpine assertion in `test/docker-filemap.test.ts`, its snapshot and R3c in
       `00-overview.md` together, and prove it with a real `docker build` + run. Otherwise record
       why not. R3c is kept either way: alpine with a shell, never distroless/scratch.
-- [ ] Delegate to the `docs-writer` agent: write
+- [x] Delegate to the `docs-writer` agent: write
       `.beaver/docs/features/backend/backend.spec.en.md` from `.beaver/docs/_template.md`
       (cart fields, menu flow, Go/Node layouts, Repository contract, JSON store limits, Docker
       model, kit write-scopes).
-- [ ] Delegate to `docs-writer`: write `.beaver/docs/features/fullstack/fullstack.spec.en.md`
+- [x] Delegate to `docs-writer`: write `.beaver/docs/features/fullstack/fullstack.spec.en.md`
       covering the composition model (`prefix()`, `ai: 'NOT_USING'` suppression, root-file
       builders, the path-collision audit table, CORS + `VITE_API_URL` wiring).
-- [ ] After both specs exist, run `node .beaver/scripts/build-docs-index.mjs` and
+- [x] After both specs exist, run `node .beaver/scripts/build-docs-index.mjs` and
       `node .beaver/scripts/lint-docs-frontmatter.mjs`. `INDEX.md` is generated — never edit
       it by hand.
-- [ ] Update the generated projects' own `README.md` text if the version/limits wording drifted
+- [x] Update the generated projects' own `README.md` text if the version/limits wording drifted
       from what Phases 04/05/07 emit (the single-process JSON-store limitation must appear in
       both the generated README and the generated `AGENTS.md`).
-- [ ] **Confirm the deferred backlog entry exists**: confirm
+- [x] **Confirm the deferred backlog entry exists**: confirm
       `backlog/0021-mysql-repository-adapter.md` exists and is still accurate (it was filed
       from `00-overview.md` § "First-touch dev tasks"). Do this before the plan is archived;
       prose in archived plans is invisible to future agents.
 
 ## Verify
 
-- [ ] `npx tsx test/helpers/regen-dogfood.ts --check` reports 0 differing / 0 missing /
+- [x] `npx tsx test/helpers/regen-dogfood.ts --check` reports 0 differing / 0 missing /
       0 orphaned.
-- [ ] `npm test` green — `test/golden-dogfood.test.ts` in particular (it is what catches a
+- [x] `npm test` green — `test/golden-dogfood.test.ts` in particular (it is what catches a
       hand-edited `AGENTS.md`).
-- [ ] `git status --porcelain AGENTS.md` shows the file changed **only** as a result of the
+- [x] `git status --porcelain AGENTS.md` shows the file changed **only** as a result of the
       regen run, and its versions table matches `test/helpers/beaver-sections.md`.
-- [ ] `node .beaver/scripts/lint-docs-frontmatter.mjs` exits 0 and the two new specs appear in
+- [x] `node .beaver/scripts/lint-docs-frontmatter.mjs` exits 0 and the two new specs appear in
       `.beaver/docs/INDEX.md` under `features/backend` and `features/fullstack`.
-- [ ] `node .beaver/scripts/validate-plans.mjs` exits 0 (no errors), and
+- [x] `node .beaver/scripts/validate-plans.mjs` exits 0 (no errors), and
       `node .beaver/scripts/validate-structure.mjs` exits 0 and reports agent memory within
       budget.
-- [ ] Every ⚠️ row above is resolved to a concrete verified version — no ⚠️ left in the
+- [x] Every ⚠️ row above is resolved to a concrete verified version — no ⚠️ left in the
       committed table.
+
+## Completion notes (2026-12-03)
+
+- Table: 17 rows added to `test/helpers/beaver-sections.md` (typescript reused); `regen-dogfood.ts` rewrote only `AGENTS.md`; `--check` = 25 rendered / 0 differing / 0 missing / 0 orphaned. The embedded kit table changed too, so the `filemap-snapshots` "testing: full content" snapshot was updated.
+- Docker tags verified on Docker Hub (2026-12-03): `node:22-bookworm-slim` (pushed 2026-11-24), `golang:1.27-bookworm` (pushed 2026-11-24). Alpine: 3.20 was last pushed 2026-04-17 (end of its support window); the current stable series is 3.24 (3.24.4, pushed 2026-11-08).
+- Decision: **bumped `alpine:3.20` -> `alpine:3.24`** (minor tag, so it receives patch rebuilds). Changed together: `src/scaffold/shared/docker.ts` (image + R3c comment), `test/docker-filemap.test.ts`, the `docker-filemap` snapshot, R3c in `00-overview.md`, and the alpine table row (then regen). Only the Go runtime stage uses alpine; it still needs a shell, cp, chown and `apk add ca-certificates`. Plans 02/05 still mention 3.20 as history; left untouched.
+- README step: generated README (Node, Go, fullstack) compared with phases 04/05/07 - no drift (Go 1.26 matches the pin; the single-process JSON-store limitation is in every README under "Database limitation" and in every generated `AGENTS.md` via the backend, Go and fullstack kit text). No template changes.
+- Backlog `0021-mysql-repository-adapter.md` exists and is accurate (status open; the mysql menu row is still `disabled: true`).
+- Alpine bump confirmed: 3.20 -> 3.24 (Docker Hub: 3.24 updated 2026-11-08, 3.20 last pushed 2026-04-17). Fullstack Go was run for real in Docker with alpine 3.24: health, auth, note create, and restart keeps data.
+- Closed 2026-12-03: both docs-writer specs (`features/backend/backend.spec.en.md`, `features/fullstack/fullstack.spec.en.md`) are in INDEX.md; lint-docs-frontmatter, validate-plans and validate-structure exit 0; tsc/build 0, vitest 917/917, regen-dogfood --check 0/0/0; status set to `done`.
 
 ## Notes / risks
 
-- Carries **R4**. This is the phase where wrong pins get baked in permanently. Every ⚠️ row
-  must be checked against the registry (npm / Go module proxy), not assumed.
+- Carries **R4**. This is the phase where pins get recorded permanently. The pins listed above
+  were proven by the 2026-12-03 runs (local install/build/test and weekly-scaffold run
+  47140447035), so the remaining risk is drift between the templates and the recorded table,
+  or upstream breakage over time, which weekly-scaffold now catches.
 - The versions table lives in **two** places by design: the source of truth
   `test/helpers/beaver-sections.md:84+`, and the rendered `AGENTS.md`. Only ever edit the
   first and regen.
@@ -97,17 +115,8 @@ something to hit.
 
 All phases done — this plan is ready to close. To finish:
 
-1. Stage the changes. `commit_boundary` in `00-overview.md` is **per-phase**, so this is one
-   commit per phase, in phase order. Suggested messages:
-   - phases 01-03: already committed at Gate 0 of plan 0020 (phase 04 code was committed as
-     WIP (227d3a0), unverified)
-   - `feat(scaffold): Backend API × Node (Express + JSON repository)`
-   - `feat(scaffold): Backend API × Go (Fiber + JSON repository)`
-   - `feat(scaffold): backend Beaver Kit adapter (Go/Node write-scopes)`
-   - `feat(scaffold): Fullstack composition (web/ + server/ + Docker)`
-   - `feat(scaffold): fullstack Beaver Kit adapter`
-   - `ci: matrix weekly-scaffold + separate docker-build job`
-   - `docs: pin backend/fullstack versions and add feature specs`
+1. Stage the changes. Phases 01-09 are already committed (last: 79f8ec9). Commit phase 10 as
+   `docs: pin backend/fullstack versions and add feature specs`.
 2. Commit.
 3. Archive the plan: `git mv .beaver/plans/backend-fullstack/ .beaver/plans/.archive/backend-fullstack/`
 4. Commit the archive move, e.g. `chore: archive plan backend-fullstack`.

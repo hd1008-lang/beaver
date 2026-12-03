@@ -140,7 +140,7 @@ CI. **"I read the code and it looks fine" is not acceptable verification here.**
 line away kills every image at startup; (b) `chown -R "${HOST_UID:-1000}"` requires the
 container to still be root at `ENTRYPOINT` — adding a `USER` directive to "harden" it breaks
 this silently; (c) a distroless/scratch base has no shell, so the entrypoint cannot run —
-that is why the Go image uses `alpine:3.20`. All three are exactly the kind of "obvious
+that is why the Go image uses `alpine:3.24`. All three are exactly the kind of "obvious
 improvement" a later contributor will want to revert.
 
 **R4 — major-version drift.** Express 4→5 is source-incompatible, and Go is on Fiber v3 by
@@ -196,4 +196,4 @@ Park-triggered backlog entries (Phases 05 and 09) are described inside those pha
 | 07 | fullstack-composition | done | 9/9 | 2026-12-02 |
 | 08 | fullstack-kit-adapter | done | 7/7 | 2026-12-03 |
 | 09 | ci-matrix | done | 7/7 | 2026-12-03 |
-| 10 | docs-and-versions | pending | 0/8 | 2026-08-09 |
+| 10 | docs-and-versions | done | 8/8 | 2026-12-03 |

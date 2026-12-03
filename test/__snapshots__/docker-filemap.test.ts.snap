@@ -47,7 +47,7 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -o /out/server ./cmd/server
 
-FROM alpine:3.20 AS runtime
+FROM alpine:3.24 AS runtime
 # alpine, not distroless/scratch — the entrypoint needs a shell plus cp/chown
 RUN apk add --no-cache ca-certificates
 WORKDIR /app
@@ -129,7 +129,7 @@ RUN go mod download
 COPY server/ ./
 RUN CGO_ENABLED=0 go build -trimpath -o /out/server ./cmd/server
 
-FROM alpine:3.20 AS runtime
+FROM alpine:3.24 AS runtime
 # alpine, not distroless/scratch — the entrypoint needs a shell plus cp/chown
 RUN apk add --no-cache ca-certificates
 WORKDIR /app

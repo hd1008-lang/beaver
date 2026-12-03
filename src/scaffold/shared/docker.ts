@@ -27,7 +27,7 @@ const CONTAINER_PORT: Record<DockerLanguage, number> = {
 //      at startup.
 //  (b) no `USER` directive — the entrypoint's `chown -R "${HOST_UID:-1000}"`
 //      requires the container to still be root at ENTRYPOINT time.
-//  (c) `alpine:3.20` (Go runtime), never distroless/scratch — the entrypoint
+//  (c) `alpine:3.24` (Go runtime), never distroless/scratch — the entrypoint
 //      needs a shell plus `cp`/`chown`.
 
 // A fresh scaffold has no package-lock.json yet, and `npm ci` exits EUSAGE without
@@ -63,7 +63,7 @@ RUN go mod download
 ${goCopyAll}
 RUN CGO_ENABLED=0 go build -trimpath -o /out/server ./cmd/server
 
-FROM alpine:3.20 AS runtime
+FROM alpine:3.24 AS runtime
 # alpine, not distroless/scratch — the entrypoint needs a shell plus cp/chown
 RUN apk add --no-cache ca-certificates
 WORKDIR /app
